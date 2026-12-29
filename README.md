@@ -34,3 +34,7 @@ To check it, run `npx playwright install chromium` once, then `node tests/run.js
 ## Putting it online
 
 Cloudflare deploys every push to `main` as the Worker `meteora`. `src/worker.js` asks for one shared password before it serves anything. The password is a secret on the Worker named `PASSWORD`, and it never goes in this repository. Changing it signs everyone out.
+
+## License
+
+[Apache 2.0](LICENSE), except for a few stills of the 2006 island. [NOTICE](NOTICE) lists those and the public data the island uses.

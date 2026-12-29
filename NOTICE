@@ -1,0 +1,20 @@
+Meteora
+Copyright 2026 The Meteora authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Not covered by that license:
+
+- The seven stills in public/art.js. They show a Second Life island from 2006
+  and the work of the people who built it. They're here for history, and their
+  rights stay with their owners.
+
+Public data and images from others:
+
+- Weather observations: National Weather Service (api.weather.gov).
+- Earth images: NASA.
+- Coastlines and state lines: us-atlas, from US Census Bureau data.
+- Ice core and tree ring records: NOAA National Centers for Environmental
+  Information. The sources are named in the game beside each one.
+
+Meteora is not an official NOAA product, and NOAA has not endorsed it.
