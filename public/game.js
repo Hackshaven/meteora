@@ -9,7 +9,7 @@ const globe=makeGlobe(S),map=makeMap(S),bal=makeBalloon(S),beach=makeBeach(S),ic
 
 const P={x:46,z:12,y:7,h:-1.6,v:0,step:0};let yaw=0,pitch=.24,mode='walk',T=0,ride=0,near=null,melt=0,meltTo=0,shake=0,dragged=0,ts=null,sv={v:0,vy:0,h:-Math.PI/2};
 sv.x=-304;sv.z=69;sv.y=-.4;
-function floor(x,z,py=P.y){if(room)return room.floor(x,z);let y=height(x,z);const up=liftAt(x,z);if(up>y&&up<py+1.1)return up;for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w&&!(P.air&&py>-40&&py<h-.6))y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2:7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,d<11.2?8.28:d<17.6?7.88:7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
+function floor(x,z,py=P.y){if(room)return room.floor(x,z);let y=height(x,z);const up=liftAt(x,z);if(up>y&&up<py+1.1)return up;for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w&&!(P.air&&py>-40&&py<h-.6))y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2:7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
 
 /* Field log */
 const LOG=[

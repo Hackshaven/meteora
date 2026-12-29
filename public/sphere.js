@@ -70,11 +70,11 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
 
   /* The kiosk and the screen */
   const g=new THREE.Group();S.add(g);const fix=new THREE.Group();g.add(fix);
-  const KI={x:-19.3,z:7.2},SC={x:-24.6,z:-3.4},ky=height(KI.x,KI.z),desk=new THREE.Group();desk.position.set(KI.x,Math.max(ky,G.floor(KI.x,KI.z)),KI.z);desk.rotation.y=1.95;fix.add(desk);
+  const KI={x:-19.3,z:7.2},SC={x:-20.2,z:-6.6},ky=height(KI.x,KI.z),desk=new THREE.Group();desk.position.set(KI.x,Math.max(ky,G.floor(KI.x,KI.z)),KI.z);desk.rotation.y=1.95;fix.add(desk);
   mesh(cyl(.55,.7,.18,24),'#0b3a4a',0,.09,0,desk);mesh(cyl(.2,.28,1.1,14),'#f4f6f5',0,.65,0,desk);const top=new THREE.Group();top.position.set(0,1.32,0);top.rotation.x=.75;desk.add(top);mesh(box(1.7,1.12,.14),'#0b3a4a',0,0,0,top);
   const cv=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;const t=new THREE.CanvasTexture(e);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return[e.getContext('2d'),t]};
   const [kk,kt]=cv(512,320),[k,st]=cv(1024,1024);const kp=mesh(new THREE.PlaneGeometry(1.5,.94),'#fff',0,0,.08,top);kp.material=new THREE.MeshBasicMaterial({map:kt});kp.castShadow=false;
-  const sg=new THREE.Group();sg.position.set(SC.x,G.floor(SC.x,SC.z),SC.z);sg.rotation.y=1.13;sg.scale.setScalar(.64);fix.add(sg);for(const x of [-2.6,2.6])mesh(cyl(.16,.2,1.6,12),'#f4f6f5',x,.8,0,sg);mesh(box(7,.22,1.3),'#0b3a4a',0,.11,0,sg);mesh(box(6.9,6.9,.3),'#0b3a4a',0,4.9,0,sg);
+  const sg=new THREE.Group();sg.position.set(SC.x,G.floor(SC.x,SC.z),SC.z);sg.rotation.y=.75;sg.scale.setScalar(.64);fix.add(sg);for(const x of [-2.6,2.6])mesh(cyl(.16,.2,1.6,12),'#f4f6f5',x,.8,0,sg);mesh(box(7,.22,1.3),'#0b3a4a',0,.11,0,sg);mesh(box(6.9,6.9,.3),'#0b3a4a',0,4.9,0,sg);
   const sp=mesh(new THREE.PlaneGeometry(6.5,6.5),'#fff',0,4.9,.16,sg);sp.material=new THREE.MeshBasicMaterial({map:st});sp.castShadow=false;fuse(fix,[kp,sp]);
   const F=(k,s,w=600)=>k.font=`${w} ${s}px Overpass,system-ui,sans-serif`;
   function lines(k,t,x,y,w,lh,max){const o=[];let l='';for(const q of t.split(' ')){const n=l?l+' '+q:q;if(k.measureText(n).width>w&&l){o.push(l);l=q}else l=n}o.push(l);if(o.length>max){o.length=max;o[max-1]=o[max-1].replace(/[\s,.;:]*\S*$/,'')+'…'}o.forEach((s,i)=>k.fillText(s,x,y+i*lh));return y+o.length*lh}
@@ -116,7 +116,7 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
   G.WIN.globe[1]='The night side is a map of people: coasts, rivers and highways drawn in light. This is where it is night on Earth at this moment.';
   G.globe.tv={load,earth,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
 
-  let tick2=0;return{solid:[[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.1,1.9,5.5]],stop:shut,
+  let tick2=0;return{solid:[[SOS.x,SOS.z,4.4,4.4,15.6],[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.7,1.7,5.5]],stop:shut,
     tick(dt,T){const d=Math.hypot(P.x-SOS.x,P.z-SOS.z),near=d<130&&!G.room;g.visible=d<260;if(T>cloudNext&&d<200)clouds();if(!sharpened&&T>2&&d<200){sharpened=1;sharp()}
       if(vid&&cur){if(near&&want&&vid.paused&&!document.hidden&&vid.readyState>1&&!vid.busy){vid.busy=1;const v=vid;v.play().catch(()=>{want=0}).finally(()=>v.busy=0)}else if(!near&&!vid.paused)vid.pause();if(cur.movie)vid.volume=clamp(1.15-d/90)}
       if((tick2-=dt)>0)return;tick2=.4;const [a,b]=sunAt(new Date());u.sun.value.set(Math.cos(a*DEG)*Math.cos(b*DEG),Math.sin(a*DEG),-Math.cos(a*DEG)*Math.sin(b*DEG));
