@@ -1,0 +1,3 @@
+module.exports=async(p,shot)=>{const {ev,run,at,btn,card}=await require('./helpers').setup(p);const go=id=>ev(id=>{meteora.G.go(meteora.G.LOG.find(l=>l.id===id))},id).then(()=>p.waitForTimeout(500)).then(()=>run(1.5));
+await go('dart');await shot('d0');await card();await btn('Send');await run(14);await shot('d1');await run(12);await card();await shot('d2');await run(16);await btn('Keep');await run(1);
+await go('kelp');await shot('d3');await card();await btn('Orca leaves');await btn('Orca leaves');await btn('Add otters');await run(10);await shot('d4');await run(25);await card();await shot('d5')}

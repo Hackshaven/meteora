@@ -1,0 +1,13 @@
+{
+  "name": "meteora",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "three": "0.160.0",
+    "wrangler": "4.177.0"
+  }
+}

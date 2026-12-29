@@ -1,0 +1,6 @@
+module.exports=async(p,shot)=>{await p.click('#go');await p.waitForTimeout(300);const ev=(f,a)=>p.evaluate(f,a);
+await ev(()=>{meteora.set({melt:1});meteora.run(6);meteora.P.x=141;meteora.P.z=-138;meteora.set({yaw:-.7});meteora.run(.5)});console.log('warm:',(await p.textContent('#card')).slice(-90));
+await p.keyboard.press('e');await p.waitForTimeout(700);
+console.log(await ev(()=>{const m=meteora,o=[],F=()=>{const f=m.fl();return f?[f.ph,f.x|0,f.z|0,f.y|0,+f.h.toFixed(2)]:'none'},hold=(k,s)=>{m.key(k,1);m.run(s);m.key(k,0);o.push([k,...F()])};m.run(13);o.push(['start',...F()]);hold('a',2);hold('d',3);hold('w',6);hold('s',9);hold('a',14);let t=0;while(m.fl().ph!='eye'&&t<150){m.run(.5);t+=.5}o.push(['eye reached after',t,...F()]);let mx=0;m.key('d',1);for(let i=0;i<60;i++){m.run(.25);const f=m.fl();mx=Math.max(mx,Math.hypot(f.x-2300,f.z-350))}m.key('d',0);o.push(['max r in eye',mx|0]);m.run(4);return o.map(x=>JSON.stringify(x)).join('\n')}));
+await shot('z1');await p.keyboard.press('e');await ev(()=>meteora.run(11.5));await p.keyboard.press('e');
+console.log(await ev(()=>{const m=meteora;m.key('a',1);let t=0;while(m.fl().ph!='wait'&&t<3)m.run(.5),t+=.5;m.key('a',0);t=0;while(m.fl()&&!m.fl().busy&&t<90)m.run(.5),t+=.5;return 'home leg '+t+' '+JSON.stringify(m.fl())}))}

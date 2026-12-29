@@ -1,0 +1,36 @@
+# Meteora
+
+A single-player 3D science island for the web browser. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 21 activities. There's a guided tour and a treasure hunt too.
+
+It's inspired by an island in Second Life from 2006. It isn't a copy, and it isn't an official NOAA product.
+
+## How it's put together
+
+There's no build step. `public/` holds the whole site: plain scripts plus three.js 0.160.0 from jsDelivr and the Overpass font from Google Fonts.
+
+| File | What's in it |
+| --- | --- |
+| `index.html` | Page, styles and the order scripts load in |
+| `data.js`, `art.js` | Data snapshots and pictures |
+| `land.js` | Ground, water, areas and signposts (`POSTS`) |
+| `game.js` | Movement, camera, field log (`LOG`, `SPOT`, `WIN`) and the main loop |
+| `exhibits.js` | The first activities and the monorail |
+| `storm.js`, `skyward.js`, `prairie.js`, `forecast.js` | Hurricane flight, space weather and satellites, tornado, forecasting |
+| `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
+| `past.js` | Ice cores and tree rings |
+| `hunt.js` | Treasure hunt and cave |
+| `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
+
+A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby signpost, and a tour stop.
+
+The weather is a saved snapshot, not live.
+
+## Running it
+
+`npm install`, put `PASSWORD="anything"` in a file called `.dev.vars`, then `npm run dev`.
+
+To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
+
+## Putting it online
+
+Cloudflare deploys every push to `main` as the Worker `meteora`. `src/worker.js` asks for one shared password before it serves anything. The password is a secret on the Worker named `PASSWORD`, and it never goes in this repository. Changing it signs everyone out.

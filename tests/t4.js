@@ -1,0 +1,1 @@
+module.exports=async(p,shot)=>{await p.click('#go2');await p.waitForTimeout(400);for(const j of [4,6]){await p.evaluate(j=>{while(!document.querySelector('.ttop span').textContent.startsWith('Stop '+(j+1)+' '))document.getElementById('tnext').click();meteora.run(6)},j);await shot('r'+j)}}

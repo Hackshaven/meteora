@@ -1,0 +1,1 @@
+module.exports=async(p,shot)=>{const f=+(process.env.F||0),n=+(process.env.N||21);await p.click('#go2');await p.waitForTimeout(400);if(f)await p.evaluate(f=>{for(let j=0;j<f;j++)document.getElementById('tnext').click()},f);for(let j=f;j<Math.min(21,f+n);j++){await p.evaluate(()=>meteora.run(5.5));await shot('t'+String(j).padStart(2,'0'));if(j<20)await p.click('#tnext')}}

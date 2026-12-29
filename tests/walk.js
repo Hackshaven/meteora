@@ -1,0 +1,2 @@
+// walks a player along waypoints without drawing each frame
+module.exports=(p,r)=>p.evaluate(r=>{const P=meteora.P;if(r[0]){[P.x,P.z]=r[0]}let i=1,t=0,bad='';meteora.key('w',1);meteora.run(60,()=>{if(i>=r.length){meteora.key('w',0);return}const [x,z]=r[i],dx=x-P.x,dz=z-P.z;meteora.set({yaw:Math.atan2(-dx,-dz)});if(Math.hypot(dx,dz)<1.5)i++;t+=.05});meteora.key('w',0);meteora.run(.3);return(i<r.length?'STUCK near '+[P.x|0,P.z|0]+' going to '+r[i]:'arrived in '+t.toFixed(0)+' s')+' card '+meteora.state().cardId},r);
