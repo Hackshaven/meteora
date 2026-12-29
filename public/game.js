@@ -209,7 +209,7 @@ function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint
   let ix=st.x+(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),iy=st.y+(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);const playing=!$('play').hidden;if(G.tour)ix=iy=0;
   tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
   U.sea.value=sea.y;U.ts.value.set(sea.on,sea.recede,sea.amp,sea.wx);
-  globe.ball.rotation.y+=dt*.12;ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y+=dt*.5;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);beach.buoy.position.y=waterAt(262,122)+.1*Math.sin(T);beach.buoy.rotation.z=Math.sin(T*.9)*.07;
+  globe.turn(dt);ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y+=dt*.5;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);beach.buoy.position.y=waterAt(262,122)+.1*Math.sin(T);beach.buoy.rotation.z=Math.sin(T*.9)*.07;
   {const w=mode==='walk'&&!room,a=w&&!!P.air;if(!w)P.fly=P.air=0;document.body.classList.toggle('air',a);$('fly').hidden=!w||!!G.camera||!!cine;$('fly').textContent=P.fly?'Land':'Fly';if(mode!=='sub'){$('lift').hidden=!a;if(!a)up=dn=0}$('up').textContent=mode==='sub'?'Rise':'Up';$('dn').textContent=mode==='sub'?'Dive':'Down'}
   let alt=0,dep=0;me.g.visible=mode!=='sub'&&mode!=='fly';deep.snow.visible=mode==='sub'&&sv.y<-3||uw();
   if(playing&&mode==='walk')walk(dt,ix,iy);else if(mode==='balloon')alt=balloon(dt);else if(mode==='rail')ride2(dt);else if(mode==='fly')fly(dt,ix,iy);else if(mode==='sub')dep=dive(dt,ix,iy);else if(G.modes[mode]){me.g.visible=false;alt=G.modes[mode](dt,ix,iy)||0}

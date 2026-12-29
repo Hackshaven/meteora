@@ -1,10 +1,9 @@
 // Plays scenes from this folder in a simulated browser and prints anything unexpected.
 //   node tests/run.js d:n7 m:q2        d is a desktop window, m is a phone-sized one
 // Set BASE_URL to test a running site; otherwise it serves public/ itself.
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '../public'), out = path.join(__dirname, 'out');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const out = path.join(__dirname, 'out');
 const three = path.join(__dirname, '../node_modules/three/build/three.min.js');
-const types = { '.html': 'text/html', '.js': 'text/javascript' };
 const quiet = /GL Driver|deprecated|ERR_FAILED/;
 
 async function play(browser, base, spec) {
@@ -14,6 +13,8 @@ async function play(browser, base, spec) {
   p.on('console', m => { if (/error|warn/.test(m.type()) && !quiet.test(m.text())) say(m.type(), m.text().slice(0, 400)); });
   p.on('pageerror', e => { bad++; say('PAGE ERROR', e.message); });
   await p.route('**/three@0.160.0/**', r => r.fulfill({ path: three, contentType: 'text/javascript' }));
+  await p.route('**/hls.js@*/**', r => r.fulfill({ path: path.join(__dirname, '../node_modules/hls.js/dist/hls.min.js'), contentType: 'text/javascript' }));
+  await p.route('**/metadata.sosexplorer.gov/clouds*', async r => { try { const a = await fetch(r.request().url()); await r.fulfill({ status: a.status, headers: { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*', 'Last-Modified': a.headers.get('last-modified') }, body: Buffer.from(await a.arrayBuffer()) }); } catch { await r.abort(); } });
   await p.route('**/fonts.g*/**', r => r.abort());
   await p.goto(base);
   await p.waitForFunction('window.meteora', null, { timeout: 60000 });
@@ -27,11 +28,7 @@ async function play(browser, base, spec) {
   fs.mkdirSync(out, { recursive: true });
   let base = process.env.BASE_URL, server;
   if (!base) {
-    server = http.createServer((q, r) => {
-      const f = path.join(root, path.normalize(q.url === '/' ? '/index.html' : q.url.split('?')[0]));
-      fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); r.end(b); });
-    });
-    await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+    server = await (await import('./serve.mjs')).serve(0); // answers /tv/ from TerraViz, so the globe scenes need the internet
     base = `http://127.0.0.1:${server.address().port}/`;
   }
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });

@@ -13,6 +13,9 @@ Public data and images from others:
 
 - Weather observations: National Weather Service (api.weather.gov).
 - Earth images: NASA.
+- Live clouds, sharper Earth maps and globe datasets: TerraViz and NOAA's
+  Science On a Sphere catalog, loaded while you play and not stored here. Each
+  dataset keeps its own credit and terms, shown with it in the game.
 - Coastlines and state lines: us-atlas, from US Census Bureau data.
 - Ice core and tree ring records: NOAA National Centers for Environmental
   Information. The sources are named in the game beside each one.

@@ -18,6 +18,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `storm.js`, `skyward.js`, `prairie.js`, `forecast.js` | Hurricane flight, space weather and satellites, tornado, forecasting |
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
 | `past.js` | Ice cores and tree rings |
+| `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
 | `hunt.js` | Treasure hunt and cave |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
 
@@ -25,9 +26,17 @@ A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby si
 
 The weather is a saved snapshot, not live.
 
+## The big globe
+
+The globe starts as the live Earth: the real day and night line, city lights, and a cloud picture that's replaced about every ten minutes. The kiosk beside it loads any dataset from [TerraViz](https://terraviz.zyra-project.org), including its videos, dates, color scales and descriptions.
+
+TerraViz doesn't let other websites read its catalog directly, so `src/worker.mjs` passes it along under `/tv/`. The Worker only answers this site, only fetches from the hosts it lists, and stores nothing. If TerraViz is down, the globe stays on the live Earth.
+
 ## Running it
 
 `npm install`, then `npm run dev`.
+
+`node tests/serve.mjs 8124` does the same without Wrangler, for places where Wrangler can't reach the internet.
 
 To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
 
