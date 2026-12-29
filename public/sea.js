@@ -55,7 +55,7 @@ MODS.push(G=>{
         if((hc+=dt)>.16){hc=0;hist.push(waterAt(DART.x,DART.z)-sea.y+.12*Math.sin(t*.8)+.05*Math.sin(t*2.3));if(hist.length>120)hist.shift();chart()}
         if(on&&wet&&on.t>5&&!document.getElementById('dcv')){G.card('<h2>Listening for the wave</h2><canvas id="dcv" width="720" height="190" role="img" aria-label="Height of the water above the sensor over time"></canvas>');G.cardId='shift';chart()}
         if(on&&wet&&on.t>24&&!sawWave&&Math.hypot(P.x-DART.x,P.z-DART.z)<40){sawWave=1;G.found('dart')}}
-      FS.forEach(f=>f.tick(dt,t,P,wet));GS.forEach(f=>f.tick(dt,t,P,!!P.fly&&!wet));swam=FS.some(f=>f.with>.9)&&wet?swam+dt:0;if(swam>4&&!G.got().has('fish')&&!G.ts()&&G.cardId!=='found')G.found('fish');
+      FS.forEach(f=>f.tick(dt,t,P,wet));GS.forEach(f=>f.tick(dt,t,P,!!P.fly&&!wet));swam=!G.tour&&FS.some(f=>f.with>.9)&&wet?swam+dt:0;if(swam>4&&!G.got().has('fish')&&!G.ts()&&G.cardId!=='found')G.found('fish');
       tu.visible=Math.hypot(P.x+138,P.z-130)<120;if(tu.visible){tn+=dt*.05;const x=-138+Math.cos(tn)*20,z=134+Math.sin(tn)*24;tu.position.set(x,-1.7+sea.y*.6+.25*Math.sin(t*.5),z);tu.rotation.y=Math.atan2(-Math.sin(tn)*20,Math.cos(tn)*24);fl.forEach((f,i)=>f.rotation.z=(i?-1:1)*.55*Math.sin(t*1.6))}
       const kd=Math.hypot(P.x-KELP.x,P.z-KELP.z),sub=G.mode==='sub'&&Math.hypot(G.sv().x-KELP.x,G.sv().z-KELP.z)<150;kg.visible=kd<150&&G.mode!=='sub'||sub;
       if(run&&kd<45){step(dt*.8);if((ec+=dt)>.25){ec=0;hs.push({...E});if(hs.length>200)hs.shift();eco()}good=E.k>.68&&E.o>.02?good+dt*.8:Math.max(0,good-dt*2);if(good>10&&!G.got().has('kelp')&&G.cardId==='kelp')G.found('kelp')}
