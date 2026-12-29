@@ -1,4 +1,5 @@
 // The island itself: terrain, water, sky, trees. World units are metres; +x is east, +z is south.
+const MODS=[];// extra lands and games add themselves here
 const V=THREE.Vector3, C=THREE.Color, TAU=Math.PI*2;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
 const sst=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -7,17 +8,17 @@ const bump=(x,z,cx,cz,a,s)=>a*Math.exp(-((x-cx)**2+(z-cz)**2)/(2*s*s));
 
 // One island, five climates. The arrangement borrows from the 2006 island: a plaza in the middle, ridges hiding each land from the next.
 const spline=(pts,closed,n)=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>new V(x,0,z)),closed,'centripetal').getSpacedPoints(n).map(p=>[p.x,p.z]);
-const COAST=spline([[-70,-216],[-36,-229],[20,-223],[90,-227],[170,-231],[250,-228],[302,-210],[314,-178],[300,-146],[264,-120],[240,-92],[232,-60],[240,-25],[236,5],[218,30],[202,52],[190,80],[191,114],[182,152],[152,184],[110,197],[70,190],[36,200],[-4,214],[-50,206],[-84,188],[-101,160],[-104,128],[-98,100],[-112,81],[-140,76],[-164,88],[-176,116],[-190,140],[-222,143],[-248,118],[-255,80],[-242,44],[-216,22],[-198,0],[-203,-28],[-214,-52],[-206,-76],[-176,-84],[-140,-79],[-113,-87],[-99,-108],[-93,-140],[-91,-176],[-84,-205]],true,190);
+const COAST=spline([[-70,-216],[-36,-229],[20,-223],[90,-227],[170,-231],[250,-228],[306,-226],[352,-218],[374,-190],[368,-152],[336,-126],[296,-118],[264,-112],[240,-92],[232,-60],[240,-25],[236,5],[218,30],[202,52],[190,80],[191,114],[182,152],[152,184],[110,197],[70,190],[36,200],[-4,214],[-50,206],[-84,188],[-101,160],[-104,128],[-98,100],[-112,81],[-140,76],[-164,88],[-176,116],[-190,140],[-222,143],[-248,118],[-255,80],[-242,44],[-216,22],[-198,0],[-203,-28],[-214,-52],[-206,-76],[-176,-84],[-140,-79],[-113,-87],[-99,-108],[-93,-140],[-91,-176],[-84,-205]],true,205);
 const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)};
 const lineD=(x,z,l)=>{let d=1e9;for(let i=1;i<l.length;i++)d=Math.min(d,segD(x,z,l[i-1],l[i]));return d};
 function shoreD(x,z){let d=1e9,c=false;for(let i=0,j=COAST.length-1;i<COAST.length;j=i++){const a=COAST[j],b=COAST[i];d=Math.min(d,segD(x,z,a,b));if((b[1]>z)!==(a[1]>z)&&x<(a[0]-b[0])*(z-b[1])/(a[1]-b[1])+b[0])c=!c}return c?d:-d}
 const ICE_RIDGE=[[-78,-212],[-68,-170],[-72,-122],[-94,-84]], STORM_RIDGE=[[100,62],[135,51],[172,44],[208,30]];
 const HUB={x:20,z:8},SOS={x:-42,z:0},MAP={x:150,z:-108,y:7.75},BAL={x:84,z:-148},SPIN={x:176,z:43},HALL={x:70,z:54},ACRE={x:34,z:150},VENT={x:-400,z:64},FIRE={x:-207,z:68};
 // Level ground: x, z, half width, half depth, height, blend
-const PADS=[[12,6,46,40,7,12],[SOS.x,SOS.z,30,30,7,12],[HALL.x,HALL.z,22,21,7,10],[MAP.x,MAP.z,26,18,7,8],[130,-150,74,26,7,12],[130,-198,168,12,7,12],[-160,-68,5,5,5.75,12],[140,52,6,6,17,15],[SPIN.x,SPIN.z,9,9,17,13],[ACRE.x,ACRE.z,24,10,7,12],[148,120,12,40,5.2,14]];
+const PADS=[[12,6,46,40,7,12],[SOS.x,SOS.z,30,30,7,12],[HALL.x,HALL.z,22,21,7,10],[MAP.x,MAP.z,26,18,7,8],[130,-150,74,26,7,12],[130,-198,168,12,7,12],[-160,-68,5,5,5.75,12],[140,52,6,6,17,15],[SPIN.x,SPIN.z,9,9,17,13],[ACRE.x,ACRE.z,24,10,7,12],[148,120,12,40,5.2,14],[-20,-108,15,13,8,11],[330,-172,30,32,6,14],[-30,184,11,11,7,12],[-193,68,4.5,4.5,30,7]];
 const padD=(x,z,p)=>Math.hypot(Math.max(Math.abs(x-p[0])-p[2],0),Math.max(Math.abs(z-p[1])-p[3],0));
 // Boardwalks: from, to, half width, deck height
-const DECKS=[[[-245,84],[-300,72],2.6,1.7,1],[[-138,69],[-141,122],2.3,1.7,1],[[-160,-68],[-151,-128],2.4,5.9,0],[[-151,-128],[-146,-133],5,5.9,0]];// last number: floats with the sea
+const DECKS=[[[-245,84],[-300,72],2.6,1.7,1],[[-138,69],[-141,122],2.3,1.7,1],[[-160,-68],[-151,-128],2.4,5.9,0],[[-151,-128],[-146,-133],5,5.9,0],[[-196,-18],[-246,-18],3.4,1.7,1]];// last number: floats with the sea
 // Paths wander between neighbours instead of running out from the middle
 const PATHS=[
  {w:3.8,c:'#d9c69c',p:[[-60,-26],[-88,-34],[-112,-45],[-138,-47],[-156,-58],[-160,-70]]},
@@ -29,19 +30,23 @@ const PATHS=[
  {w:3.2,c:'#cdb27e',p:[[174,-98],[206,-72],[214,-36],[201,0],[186,27],[176,43],[158,51],[140,52],[127,66],[130,84],[133,100]]},
  {w:6.4,c:'#5b6165',line:1,p:[[20,46],[26,78],[58,98],[104,101],[130,112],[133,138],[120,162],[86,172],[52,162]]},
  {w:3.4,c:'#e8dcc0',p:[[131,112],[148,107],[166,112],[182,118]]},
+ {w:3.4,c:'#cdbf9f',p:[[-12,-34],[-15,-58],[-20,-80],[-20,-97]]},
+ {w:3.2,c:'#d6c08a',p:[[204,-148],[236,-144],[268,-154],[296,-157]]},
+ {w:3.2,c:'#c9b180',p:[[-34,134],[-28,150],[-30,170]]},
+ {w:3,c:'#cdbf9f',p:[[-183,-11],[-190,-16],[-199,-18]]},
  {w:3,c:'#c9b180',p:[[56,98],[48,124],[34,146],[6,152],[-34,134],[-60,98],[-88,62],[-102,37]]}].map(q=>({...q,l:spline(q.p,false,48)}));
 const BRICK=spline([[58,-28],[30,-37],[-8,-33],[-34,-37],[-66,-31],[-81,0],[-66,29],[-36,37],[-14,34],[2,46],[24,51],[44,38],[62,24],[67,-4]],true,120);
 // Climates blend into each other as you cross between lands
 const CLIMATES=[
  {n:'Ice Bay',at:[[-150,-150],[-100,-150],[-160,-70]],t:12,low:'#d3e6ee',top:'#6aa3c6',sun:2,far:430},
  {n:'Coral Coast',at:[[-205,80],[-140,100],[-150,40],[-260,70]],t:84,low:'#bfeee2',top:'#1b8fc8',sun:3,far:900},
- {n:'Prairie Airfield',at:[[60,-165],[150,-160],[250,-180],[150,-110],[215,-70]],t:68,low:'#ecdfbd',top:'#3f8cc6',sun:3,far:1100},
+ {n:'Prairie Airfield',at:[[60,-165],[150,-160],[250,-180],[150,-110],[215,-70],[320,-170],[360,-180]],t:68,low:'#ecdfbd',top:'#3f8cc6',sun:3,far:1100},
  {n:'Storm Coast',at:[[165,60],[150,120],[190,130],[110,120]],t:61,low:'#8b9ba2',top:'#4b5e6a',sun:1,far:360},
  {n:'Meteora Plaza',at:[[0,10],[-40,0],[60,20],[20,130],[-50,130],[30,-50],[-40,-60]],t:66,low:'#bfe0e2',top:'#2f86b8',sun:2.6,far:900}];
 function climate(x,z){const w=CLIMATES.map(c=>Math.exp(-Math.min(...c.at.map(p=>Math.hypot(x-p[0],z-p[1])))/13)),s=w.reduce((a,b)=>a+b,1e-30);return w.map(v=>v/s)}
 
 function height(x,z){
-  const d=x<-330||x>380||Math.abs(z)>290?-60:shoreD(x,z);
+  const d=x<-330||x>396||Math.abs(z)>290?-60:shoreD(x,z);
   let h=d>0?7*sst(-2,26,d):-15*sst(0,38,-d);
   if(d>0){h+=(Math.sin(x*.05+1)*Math.cos(z*.045)+.5*Math.sin(x*.12+z*.1))*1.7*sst(14,34,d);
     const rough=.86+.16*Math.sin(x*.13+z*.08)+.12*Math.sin(x*.31-z*.24),rise=sst(0,14,d),fd=Math.hypot(x-FIRE.x,z-FIRE.z);
@@ -57,6 +62,22 @@ function height(x,z){
 const AREA={x0:-560,x1:400,z0:-300,z1:300};
 
 // The monorail loops through every land
+// Signposts: where they stand, then each board with the point it aims at
+const POSTS=(()=>{const I='#2f7fa6',C='#11846f',A='#9a6b12',T='#46545c',M='#0b3a4a',R='#b3401d';return[
+ [-78,-8,['Ice Bay',-90,-34,I],['Coral Coast',-90,24,C],['Meteora Plaza',-50,2,M]],
+ [33,-31,['Prairie Airfield',52,-62,A],['Space weather',-12,-37,M],['Meteora Plaza',22,-2,M]],
+ [14,45,['Storm Coast',26,80,T],['Forecast center',42,50,R],['Science sphere',-20,14,M]],
+ [-7,-40,['Space weather',-16,-62,M],['Prairie Airfield',38,-35,A],['Ice Bay',-60,-28,I]],
+ [-145,-41,['Glacier overlook',-159,-62,I],['Working waterfront',-168,-32,R],['Meteora Plaza',-112,-43,M]],
+ [-179,-14,['Working waterfront',-199,-18,R],['Ice Bay',-166,-36,I],['Coral Coast',-179,14,C]],
+ [-167,39,['Mauna Loa',-196,22,C],['Deep dive',-222,36,C],['Ice Bay',-179,12,I],['Meteora Plaza',-140,47,M]],
+ [-127,50,['Coral nursery',-139,60,C],['Mauna Loa',-152,47,C],['Meteora Plaza',-100,34,M]],
+ [50,-108,['Weather balloon',66,-119,A],['Weather map',90,-98,A],['Meteora Plaza',46,-88,M]],
+ [183,-113,['Tornado Alley',206,-148,R],['Storm Coast',204,-74,T],['Hurricane flight',141,-138,A],['Weather map',168,-107,A]],
+ [139,103,['Tsunami beach',160,110,T],['Prairie Airfield',131,84,A],['Meteora Plaza',104,99,M]],
+ [50,104,['Satellite launch',45,128,R],['Storm Coast',100,102,T],['Meteora Plaza',28,80,M]],
+ [-38,139,['Satellite launch',-28,154,R],['Coral Coast',-60,98,C],['Storm Coast',6,150,T]],
+ [-250,79,['Deep dive',-275,76,C],['Deep-sea expedition',-241,95,R],['Mauna Loa',-222,34,C]]]})();
 const RAIL=spline([[-4,58],[-60,52],[-112,58],[-128,24],[-170,4],[-172,-36],[-138,-34],[-96,-26],[-52,-62],[6,-70],[40,-122],[104,-120],[190,-86],[224,-52],[222,-4],[188,14],[132,26],[104,64],[112,120],[70,140],[24,112]],true,260);
 const RAILY=(()=>{const y=RAIL.map(([x,z])=>Math.max(height(x,z),height(x+4,z),height(x-4,z),height(x,z+4),height(x,z-4))+7);for(let k=0;k<30;k++){const o=y.slice();for(let i=0;i<y.length;i++){const n=y.length;y[i]=Math.max((o[(i+n-1)%n]+o[i]+o[(i+1)%n])/3,o[i]-.6)}}return y})();
 function railAt(u){const n=RAIL.length,f=((u%1+1)%1)*n,i=Math.floor(f)%n,j=(i+1)%n,t=f-Math.floor(f);return[mix(RAIL[i][0],RAIL[j][0],t),mix(RAILY[i],RAILY[j],t),mix(RAIL[i][1],RAIL[j][1],t)]}
@@ -147,6 +168,13 @@ const lam=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
 function mesh(g,m,x=0,y=0,z=0,parent){const o=new THREE.Mesh(g,typeof m==='string'?lam(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent&&parent.add(o);return o}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=16)=>new THREE.CylinderGeometry(a,b,h,s), ball=(r,s=20)=>new THREE.SphereGeometry(r,s,Math.ceil(s*.7));
 
+// Join the parts of g that never move into one mesh per kind of surface, so a phone draws a building in one go
+function fuse(g,keep=[]){
+  const sk=new Set(keep),b={},inv=new THREE.Matrix4(),M=new THREE.Matrix4(),N=new THREE.Matrix3(),v=new THREE.Vector3();g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();
+  const go=o=>{if(sk.has(o)||!o.visible)return;for(const c of [...o.children])go(c);const m=o.material;if(o===g||!o.isMesh||o.isInstancedMesh||o.children.length||!m.color||m.map||m.transparent||m.wireframe||m.side||m.flatShading||m.vertexColors||!(m.isMeshLambertMaterial||m.isMeshBasicMaterial))return;const e=m.emissive&&m.emissive.getHex()?m.emissive.getHexString()+m.emissiveIntensity:'';(b[m.type+e+o.castShadow+m.fog]??=[]).push(o)};go(g);
+  for(const l of Object.values(b)){if(l.length<2)continue;const P=[],Q=[],K=[];for(const o of l){const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry,p=q.attributes.position,n=q.attributes.normal,c=o.material.color;M.multiplyMatrices(inv,o.matrixWorld);N.getNormalMatrix(M);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(N).normalize();Q.push(v.x,v.y,v.z);K.push(c.r,c.g,c.b)}o.removeFromParent()}
+    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));q.setAttribute('color',new THREE.Float32BufferAttribute(K,3));const m=l[0].material.clone();m.color.set('#fff');m.vertexColors=true;const o=new THREE.Mesh(q,m);o.castShadow=l[0].castShadow;o.receiveShadow=true;g.add(o)}
+}
 function scatter(scene,geo,mat,list,shadow=true){
   const m=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D(),c=new C();
   list.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(p.rx||0,p.r||0,p.rz||0);o.scale.set(p.s,p.sy||p.s,p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(p.c)m.setColorAt(i,c.set(p.c))});
@@ -154,7 +182,7 @@ function scatter(scene,geo,mat,list,shadow=true){
 }
 function makePlants(scene){
   const lines=PATHS.map(p=>[p.l.filter((_,i)=>i%2===0),p.w]);
-  const clear=(x,z)=>PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
+  const clear=(x,z)=>POSTS.every(p=>Math.hypot(x-p[0],z-p[1])>6)&&Math.hypot(x+193,z-66)>17&&!(x>268&&z<-105)&&!(Math.abs(x+30)<17&&z>150)&&!(Math.abs(x+240)<10&&Math.abs(z-94)<9)&&!(x>30&&x<60&&z>38&&z<62)&&PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
   const pine=[],oak=[],palm=[],flower=[],tuft=[];
   for(let i=0;i<15000;i++){const x=-256+rnd()*566,z=-226+rnd()*440,y=height(x,z);if(y<1.5)continue;const w=climate(x,z),k=w.indexOf(Math.max(...w)),f=rnd();
     if(k===0?f>.6:k===1?f>.75:k===2?f>.62:k===3?f>.5:f>.6)continue;if(!clear(x,z))continue;const sl=Math.abs(height(x+1,z)-y)+Math.abs(height(x,z+1)-y);if(sl>1.7)continue;const s=.8+rnd()*.8,r=rnd()*TAU,q=rnd();
