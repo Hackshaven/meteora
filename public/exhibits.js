@@ -149,11 +149,16 @@ function makeWeather(scene){
     if(flakes.visible){const a=sg.attributes.position;for(let i=0;i<N;i++)a.setXYZ(i,wrap(p[i*3]+Math.sin(t*.6+i)*1.2+t*1.2,c.x),wrap(p[i*3+1]-t*2.6,c.y),wrap(p[i*3+2]+Math.cos(t*.5+i),c.z));a.needsUpdate=true;flakes.material.opacity=Math.min(.95,snow)}
     if(rain.visible){const a=rg.attributes.position;for(let i=0;i<N;i++){const x=wrap(p[i*3]-t*7,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2],c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x+.28+this.vx*.035,y+1.3,z+this.vz*.035)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,wet*.55)}}};
 }
-const STOPS=[{n:'Meteora Plaza',x:-6,z:50},{n:'Coral Coast',x:-124,z:36},{n:'Ice Bay',x:-134,z:-42},{n:'Prairie Airfield',x:98,z:-114},{n:'Storm Coast',x:108,z:94}];
 function makeRail(scene){
   const n=RAIL.length,pts=RAIL.map(([x,z],i)=>new V(x,RAILY[i],z)),curve=new THREE.CatmullRomCurve3(pts,true);const b=mesh(new THREE.TubeGeometry(curve,520,.42,6,true),'#eef0ea',0,0,0,scene);b.receiveShadow=false;
   const posts=[];for(let i=0;i<n;i+=4){const [x,z]=RAIL[i],y=height(x,z);if(PATHS.some(p=>lineD(x,z,p.l)<p.w/2+.6))continue;posts.push({x,y:(y+RAILY[i])/2-.3,z,s:1,sy:RAILY[i]-y+.6})}scatter(scene,cyl(.28,.42,1,8),lam('#dfe2dc'),posts);
-  for(const s of STOPS){let d=1e9;RAIL.forEach((p,i)=>{const e=Math.hypot(p[0]-s.x,p[1]-s.z);if(e<d){d=e;s.u=i/n}});const [x,y,z]=railAt(s.u),a=railAt(s.u+.004),r=Math.atan2(a[0]-x,a[2]-z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=r;scene.add(g);mesh(box(2.6,.3,13),'#c69a63',3,-.5,0,g);mesh(box(4,.25,14),'#ff6a3d',3,4,0,g);for(const q of [-5.5,5.5])mesh(cyl(.13,.13,4.4,6),'#ffffff',4,1.8,q,g);const gy=height(x,z);for(const q of [-5,5])mesh(cyl(.2,.2,y-gy,6),'#ffffff',3.4,-(y-gy)/2-.6,q,g);fuse(g);s.gx=x+Math.cos(r)*7;s.gz=z-Math.sin(r)*7}
+  for(const s of STOPS){const g=new THREE.Group();g.position.set(s.x,s.y,s.z);g.rotation.y=s.r;scene.add(g);const L=s.len,W='#f4f6f5',O='#ff6a3d';
+    mesh(box(2.9,.3,13),'#c69a63',3,-.5,0,g);mesh(box(4,.25,14),O,3,4,0,g);for(const q of [-5.5,5.5])mesh(cyl(.13,.13,4.4,6),W,4,1.8,q,g);
+    for(const q of [-5,5])for(const a of [2.2,4]){const [x,z]=s.at(a,q),d=s.y-height(x,z);mesh(cyl(.2,.24,d,8),W,a,-d/2-.6,q,g)}
+    for(const q of [-1,1]){mesh(box(.1,.1,4.9),O,4.35,.65,q*4.05,g);for(const k of [1.7,4,6.3])mesh(box(.1,1,.1),W,4.35,.15,q*k,g)}for(const q of [-6.45,6.45]){mesh(box(2.7,.1,.1),O,3,.65,q,g);mesh(box(.1,1,.1),W,1.75,.15,q,g)}
+    // The stairs down to the ground
+    const n=Math.ceil(L/.42);for(let i=0;i<n;i++){const a=(i+.5)*L/n;mesh(box(L/n+.06,.12,2.8),i%2?'#c69a63':'#bb8f59',4.4+a,-.41-a*SLOPE,0,g)}const hy=Math.hypot(L,L*SLOPE),an=-Math.atan(SLOPE);
+    for(const q of [-1.45,1.45]){const b=mesh(box(hy,.34,.12),W,4.4+L/2,-.55-L*SLOPE/2,q,g),h=mesh(box(hy,.1,.1),O,4.4+L/2,.62-L*SLOPE/2,q,g);b.rotation.z=h.rotation.z=an;for(let k=0;k<=L;k+=2.2)mesh(box(.08,1,.08),W,4.4+k,.12-k*SLOPE,q,g);for(let k=4;k<L-2;k+=5){const [x,z]=s.at(4.4+k,q),d=s.y-.7-k*SLOPE-height(x,z);if(d>.5)mesh(cyl(.13,.15,d,6),W,4.4+k,-.7-k*SLOPE-d/2,q,g)}}fuse(g)}
   const cars=[];for(let i=0;i<3;i++){const c=new THREE.Group();scene.add(c);const m=mesh(new THREE.CapsuleGeometry(1.25,4.2,8,16),'#ff6a3d',0,1.35,0,c);m.rotation.x=Math.PI/2;const w=mesh(new THREE.CapsuleGeometry(1.28,3.7,8,16),'#153f4e',0,1.75,0,c);w.rotation.x=Math.PI/2;w.scale.set(1,1,.62);const t=mesh(box(1.7,.3,5),'#ffffff',0,2.62,0,c);cars.push(c)}
   return{len:curve.getLength(),set(u){cars.forEach((c,i)=>{const v=u-i*6.9/this.len,[x,y,z]=railAt(v),a=railAt(v+.003);c.position.set(x,y,z);c.lookAt(a[0],a[1],a[2])})}};
 }

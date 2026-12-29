@@ -21,14 +21,15 @@ const padD=(x,z,p)=>Math.hypot(Math.max(Math.abs(x-p[0])-p[2],0),Math.max(Math.a
 const DECKS=[[[-245,84],[-300,72],2.6,1.7,1],[[-138,69],[-141,122],2.3,1.7,1],[[-160,-68],[-151,-128],2.4,5.9,0],[[-151,-128],[-146,-133],5,5.9,0],[[-196,-18],[-246,-18],3.4,1.7,1]];// last number: floats with the sea
 // Paths wander between neighbours instead of running out from the middle
 const PATHS=[
- {w:3.8,c:'#d9c69c',p:[[-60,-26],[-88,-34],[-112,-45],[-138,-47],[-156,-58],[-160,-70]]},
+ {w:3.8,c:'#d9c69c',p:[[-60,-26],[-88,-34],[-112,-50],[-138,-53],[-154,-60],[-160,-70]]},
+ {w:3,c:'#cdbf9f',p:[[-22,34],[-25,50],[-21,64],[-15,71]]},
  {w:3.6,c:'#e8d6a4',p:[[-74,14],[-100,34],[-124,44],[-150,46],[-172,34],[-196,20],[-222,33],[-240,58],[-246,84]]},
  {w:3,c:'#e8d6a4',p:[[-132,45],[-139,57],[-138,70]]},
- {w:3,c:'#cdbf9f',p:[[-138,-47],[-168,-34],[-184,-10],[-180,14],[-172,33]]},
+ {w:3,c:'#cdbf9f',p:[[-138,-53],[-168,-34],[-184,-10],[-180,14],[-172,33]]},
  {w:3.6,c:'#d6c08a',p:[[38,-34],[52,-60],[45,-90],[64,-116],[76,-128]]},
  {w:3.2,c:'#d6c08a',p:[[55,-106],[90,-98],[126,-107]]},
  {w:3.2,c:'#cdb27e',p:[[174,-98],[206,-72],[214,-36],[201,0],[186,27],[176,43],[158,51],[140,52],[127,66],[130,84],[133,100]]},
- {w:6.4,c:'#5b6165',line:1,p:[[20,46],[26,78],[58,98],[104,101],[130,112],[133,138],[120,162],[86,172],[52,162]]},
+ {w:3.8,c:'#cdbf9f',p:[[20,46],[26,78],[58,98],[104,101],[130,112],[133,138],[120,162],[90,170],[66,158],[52,136],[46,126]]},
  {w:3.4,c:'#e8dcc0',p:[[131,112],[148,107],[166,112],[182,118]]},
  {w:3.4,c:'#cdbf9f',p:[[-12,-34],[-15,-58],[-20,-80],[-20,-97]]},
  {w:3.2,c:'#d6c08a',p:[[204,-148],[236,-144],[268,-154],[296,-157]]},
@@ -68,7 +69,7 @@ const POSTS=(()=>{const I='#2f7fa6',C='#11846f',A='#9a6b12',T='#46545c',M='#0b3a
  [33,-31,['Prairie Airfield',52,-62,A],['Space weather',-12,-37,M],['Meteora Plaza',22,-2,M]],
  [14,45,['Storm Coast',26,80,T],['Forecast center',42,50,R],['Science sphere',-20,14,M]],
  [-7,-40,['Space weather',-16,-62,M],['Prairie Airfield',38,-35,A],['Ice Bay',-60,-28,I]],
- [-145,-41,['Glacier overlook',-159,-62,I],['Working waterfront',-168,-32,R],['Meteora Plaza',-112,-43,M]],
+ [-143,-45.5,['Glacier overlook',-159,-62,I],['Working waterfront',-168,-32,R],['Meteora Plaza',-112,-49,M]],
  [-179,-14,['Working waterfront',-199,-18,R],['Ice Bay',-166,-36,I],['Coral Coast',-179,14,C]],
  [-167,39,['Mauna Loa',-196,22,C],['Deep dive',-222,36,C],['Ice Bay',-179,12,I],['Meteora Plaza',-140,47,M]],
  [-127,50,['Coral nursery',-139,60,C],['Mauna Loa',-152,47,C],['Meteora Plaza',-100,34,M]],
@@ -81,6 +82,10 @@ const POSTS=(()=>{const I='#2f7fa6',C='#11846f',A='#9a6b12',T='#46545c',M='#0b3a
 const RAIL=spline([[-4,58],[-60,52],[-112,58],[-128,24],[-170,4],[-172,-36],[-138,-34],[-96,-26],[-52,-62],[6,-70],[40,-122],[104,-120],[190,-86],[224,-52],[222,-4],[188,14],[132,26],[104,64],[112,120],[70,140],[24,112]],true,260);
 const RAILY=(()=>{const y=RAIL.map(([x,z])=>Math.max(height(x,z),height(x+4,z),height(x-4,z),height(x,z+4),height(x,z-4))+7);for(let k=0;k<30;k++){const o=y.slice();for(let i=0;i<y.length;i++){const n=y.length;y[i]=Math.max((o[(i+n-1)%n]+o[i]+o[(i+1)%n])/3,o[i]-.6)}}return y})();
 function railAt(u){const n=RAIL.length,f=((u%1+1)%1)*n,i=Math.floor(f)%n,j=(i+1)%n,t=f-Math.floor(f);return[mix(RAIL[i][0],RAIL[j][0],t),mix(RAILY[i],RAILY[j],t),mix(RAIL[i][1],RAIL[j][1],t)]}
+// Monorail stations: a platform beside the track, and stairs straight out to the ground
+const SLOPE=.72,STOPS=[['Meteora Plaza',-6,50],['Coral Coast',-124,36],['Ice Bay',-134,-42],['Prairie Airfield',98,-114],['Storm Coast',108,94]].map(([n,px,pz])=>{const s={n};let d=1e9;RAIL.forEach((p,i)=>{const e=Math.hypot(p[0]-px,p[1]-pz);if(e<d){d=e;s.u=i/RAIL.length}});[s.x,s.y,s.z]=railAt(s.u);const a=railAt(s.u+.004),r=s.r=Math.atan2(a[0]-s.x,a[2]-s.z),C=Math.cos(r),N=Math.sin(r);s.at=(a,b)=>[s.x+C*a+N*b,s.z-N*a+C*b];s.top=s.y-.35;s.len=1;while(s.len<30&&s.top-s.len*SLOPE>height(...s.at(4.4+s.len,0)))s.len+=.1;[s.gx,s.gz]=s.at(3,0);s.foot=s.at(5.6+s.len,0);
+  s.lift=(x,z)=>{const X=(x-s.x)*C-(z-s.z)*N,Z=(x-s.x)*N+(z-s.z)*C;return X>1.7&&X<=4.4&&Math.abs(Z)<6.4?s.top:X>4.4&&X<4.4+s.len&&Math.abs(Z)<1.35?s.top-(X-4.4)*SLOPE:-99};const [fx,fz]=s.at(5+s.len,2.6);POSTS.push([fx,fz,[n+' station',...s.at(3,2.6),'#b3401d']]);return s});
+const liftAt=(x,z)=>{for(const s of STOPS)if(Math.abs(x-s.x)<36&&Math.abs(z-s.z)<36){const h=s.lift(x,z);if(h>-99)return h}return -99};
 // Water height, matched in the shader below
 const sea={y:0,on:0,recede:0,amp:0,wx:300};
 function waterAt(x,z){
@@ -182,7 +187,7 @@ function scatter(scene,geo,mat,list,shadow=true){
 }
 function makePlants(scene){
   const lines=PATHS.map(p=>[p.l.filter((_,i)=>i%2===0),p.w]);
-  const clear=(x,z)=>POSTS.every(p=>Math.hypot(x-p[0],z-p[1])>6)&&Math.hypot(x+193,z-66)>17&&!(x>268&&z<-105)&&!(Math.abs(x+30)<17&&z>150)&&!(Math.abs(x+240)<10&&Math.abs(z-94)<9)&&!(x>30&&x<60&&z>38&&z<62)&&PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
+  const clear=(x,z)=>STOPS.every(s=>{for(let a=2;a<s.len+7;a+=3){const q=s.at(a,0);if(Math.hypot(x-q[0],z-q[1])<6)return false}return true})&&POSTS.every(p=>Math.hypot(x-p[0],z-p[1])>6)&&Math.hypot(x+193,z-66)>17&&!(x>268&&z<-105)&&!(Math.abs(x+30)<17&&z>150)&&!(Math.abs(x+240)<10&&Math.abs(z-94)<9)&&!(x>30&&x<60&&z>38&&z<62)&&PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
   const pine=[],oak=[],palm=[],flower=[],tuft=[];
   for(let i=0;i<15000;i++){const x=-256+rnd()*566,z=-226+rnd()*440,y=height(x,z);if(y<1.5)continue;const w=climate(x,z),k=w.indexOf(Math.max(...w)),f=rnd();
     if(k===0?f>.6:k===1?f>.75:k===2?f>.62:k===3?f>.5:f>.6)continue;if(!clear(x,z))continue;const sl=Math.abs(height(x+1,z)-y)+Math.abs(height(x,z+1)-y);if(sl>1.7)continue;const s=.8+rnd()*.8,r=rnd()*TAU,q=rnd();

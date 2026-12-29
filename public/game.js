@@ -9,7 +9,7 @@ const globe=makeGlobe(S),map=makeMap(S),bal=makeBalloon(S),beach=makeBeach(S),ic
 
 const P={x:46,z:12,y:7,h:-1.6,v:0,step:0};let yaw=0,pitch=.24,mode='walk',T=0,ride=0,near=null,melt=0,meltTo=0,shake=0,dragged=0,ts=null,sv={v:0,vy:0,h:-Math.PI/2};
 sv.x=-304;sv.z=69;sv.y=-.4;
-function floor(x,z){if(room)return room.floor(x,z);let y=height(x,z);for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w)y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2:7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,d<11.2?8.28:d<17.6?7.88:7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
+function floor(x,z,py=P.y){if(room)return room.floor(x,z);let y=height(x,z);const up=liftAt(x,z);if(up>y&&up<py+1.1)return up;for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w)y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2:7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,d<11.2?8.28:d<17.6?7.88:7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
 
 /* Field log */
 const LOG=[
@@ -52,7 +52,7 @@ function finale(){setCard('<h2>You explored Meteora</h2><p>From the Sun to the s
 function drawLog(){$('logb').textContent=`Field log ${got.size}/${LOG.length}`;$('log').innerHTML='<h2>Field log</h2><button id="mapo">Open the map</button>'+mods.map(m=>m.LOGHTML?m.LOGHTML():'').join('')+'<ol>'+LOG.map((l,i)=>`<li><button data-i="${i}" class="${got.has(l.id)?'done':''}"><i>${i+1}</i><span>${l.n}</span><small>${l.t}</small></button></li>`).join('')+'</ol><p>Choose one to find it on the map.</p><button id="wipe">Start the log over</button>'}
 $('logb').onclick=()=>{const o=$('log').hidden;$('log').hidden=!o;$('logb').setAttribute('aria-expanded',o)};
 $('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='wipe'){got.clear();try{localStorage.removeItem('meteora')}catch{}mods.forEach(m=>m.wipe&&m.wipe());drawLog();return}G.openMap(LOG[b.dataset.i])};
-function go(l){if(G.stop)G.stop();if(mode==='fly')return fade(()=>{endFly();P.x=l.x;P.z=l.z;P.h=l.look+Math.PI;yaw=l.look;near=null});if(mode!=='walk'||ts)return say(ts?'Get to high ground first':'Finish this ride first');fade(()=>{G.drop();P.x=l.x;P.z=l.z;P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
+function go(l){if(G.stop)G.stop();if(mode==='fly')return fade(()=>{endFly();P.x=l.x;P.z=l.z;if(l.y)P.y=l.y;P.h=l.look+Math.PI;yaw=l.look;near=null});if(mode!=='walk'||ts)return say(ts?'Get to high ground first':'Finish this ride first');fade(()=>{G.drop();P.x=l.x;P.z=l.z;if(l.y)P.y=l.y;P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
 function fade(f){$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},260)}
 
 /* Tsunami */
@@ -112,20 +112,22 @@ let sent=0;
 function walk(dt,ix,iy){
   const l=Math.min(1,Math.hypot(ix,iy)),sp=11*l;P.v=mix(P.v,sp,1-Math.exp(-dt*10));
   if(l>.05){const a=Math.atan2(ix,iy)+yaw,d=Math.atan2(Math.sin(a-P.h),Math.cos(a-P.h));P.h+=d*(1-Math.exp(-dt*11));
-    const dx=Math.sin(a)*P.v*dt,dz=Math.cos(a)*P.v*dt,can=(x,z)=>{if(room)return room.can(x,z);const y=floor(x,z);if(y-floor(P.x,P.z)>(DECKS.some(d=>segD(x,z,d[0],d[1])<d[2])?2.6:Math.max(.75,P.v*dt*1.5)))return false;if(!ts&&y<sea.y-.9&&y<=floor(P.x,P.z))return false;if(ts&&x>222&&z>80)return false;if(SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3]))return false;return x>-305&&x<385&&Math.abs(z)<240};
+    const dx=Math.sin(a)*P.v*dt,dz=Math.cos(a)*P.v*dt,can=(x,z)=>{if(room)return room.can(x,z);const y=floor(x,z);if(liftAt(P.x,P.z)>P.y-1&&P.y-y>1.3)return false;if(y-floor(P.x,P.z)>(DECKS.some(d=>segD(x,z,d[0],d[1])<d[2])?2.6:Math.max(.75,P.v*dt*1.5)))return false;if(!ts&&y<sea.y-.9&&y<=floor(P.x,P.z))return false;if(ts&&x>222&&z>80)return false;if(SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3]))return false;return x>-305&&x<385&&Math.abs(z)<240};
     if(can(P.x+dx,P.z+dz)){P.x+=dx;P.z+=dz}else if(can(P.x+dx,P.z))P.x+=dx;else if(can(P.x,P.z+dz))P.z+=dz;
     if(dragged<=0&&matchMedia('(pointer:coarse)').matches)yaw-=ix*dt*1.1}
   if(Math.hypot(P.x-SPIN.x,P.z-SPIN.z)<6.2){const a=.5*dt,x=P.x-SPIN.x,z=P.z-SPIN.z;P.x=SPIN.x+x*Math.cos(a)+z*Math.sin(a);P.z=SPIN.z+z*Math.cos(a)-x*Math.sin(a);P.h+=a;yaw+=a*.5}
   const f=floor(P.x,P.z);P.y=P.y>f?mix(P.y,f,1-Math.exp(-dt*14)):mix(P.y,f,1-Math.exp(-dt*22));
   P.step+=P.v*dt*1.5;const s=Math.sin(P.step)*.85*Math.min(1,P.v/6);me.ll.rotation.x=s;me.rl.rotation.x=-s;me.la.rotation.x=-s*.9;me.ra.rotation.x=s*.9;me.la.rotation.z=me.ra.rotation.z=0;
   me.g.position.set(P.x,P.y+Math.abs(Math.cos(P.step))*.06*Math.min(1,P.v/5),P.z);me.g.rotation.y=P.h}
-STOPS.forEach((s,i)=>{SPOT['stop'+i]={n:s.n+' station',p:'The monorail loops through every land on the island.',a:()=>[['Ride the monorail',()=>fade(()=>{setCard();mode='rail';ru=s.u;yaw=undefined;say('Drag to look around',4)})]]}});
-let ru=0,railCard=-1;
-function ride2(dt){ru+=13*dt/rail.len;const u=ru-6.9/rail.len,[x,y,z]=railAt(u),a=railAt(u+.004),h=Math.atan2(a[0]-x,a[2]-z);if(yaw===undefined){yaw=h+Math.PI+.42;pitch=.42;jump=1}if(dragged<=0)yaw+=Math.atan2(Math.sin(h+Math.PI+.42-yaw),Math.cos(h+Math.PI+.42-yaw))*(1-Math.exp(-dt*1.2));me.g.position.set(x,y+2.75,z);me.g.rotation.y=h;P.x=x;P.z=z;P.y=y;
-  const k=STOPS.findIndex(s=>{const d=((s.u-ru)%1+1.5)%1-.5;return Math.abs(d)*rail.len<26});if(k!==railCard){railCard=k;if(k<0)setCard();else{const s=STOPS[k];setCard(`<h2>${esc(s.n)}</h2>`,'',[['Get off here',()=>fade(()=>{mode='walk';P.x=s.gx;P.z=s.gz;P.y=floor(P.x,P.z);jump=1;railCard=-1;near={id:'stop'+k};setCard();cardId='stop'+k})]])}}}
+STOPS.forEach((s,i)=>{SPOT['stop'+i]={n:s.n+' station',p:'The monorail loops through every land on the island.',a:()=>[['Ride the monorail',()=>fade(()=>{setCard();mode='rail';ru=s.u+6.9/rail.len;yaw=undefined;say('Drag to look around',4)})]]}});
+let ru=0,railCard=-1,tr=.02,tw=0,tat=null;
+// The train keeps looping while you walk. It waits at each station, and stays if you are on the platform
+function train(dt){const L=rail.len;if(mode==='rail'){tw=0;return tr=ru}if(tw>0){if(tat.lift(P.x,P.z)<P.y-1||mode!=='walk')tw-=dt;if(tw<=0)tr+=.6/L;return tr}const m=9*dt;for(const s of STOPS){const d=(((s.u+6.9/L-tr)%1+1)%1)*L;if(d<=m){tat=s;tw=6;return tr=(tr+d/L)%1}}return tr=(tr+m/L)%1}
+function ride2(dt){ru+=13*dt/rail.len;const u=ru-6.9/rail.len,[x,y,z]=railAt(u),a=railAt(u+.004),h=Math.atan2(a[0]-x,a[2]-z);if(yaw===undefined){yaw=h+Math.PI+.42;pitch=.42;jump=1}if(dragged<=0)yaw+=Math.atan2(Math.sin(h+Math.PI+.42-yaw),Math.cos(h+Math.PI+.42-yaw))*(1-Math.exp(-dt*1.2));me.g.position.set(x,y+2.75,z);me.g.rotation.y=h;P.x=x;P.z=z;P.y=y;P.h=h;
+  const k=STOPS.findIndex(s=>{const d=((s.u+6.9/rail.len-ru)%1+1.5)%1-.5;return Math.abs(d)*rail.len<26});if(k!==railCard){railCard=k;if(k<0)setCard();else{const s=STOPS[k];setCard(`<h2>${esc(s.n)}</h2>`,'',[['Get off here',()=>fade(()=>{mode='walk';P.x=s.gx;P.z=s.gz;P.y=s.top;yaw=s.r+Math.PI+.12;P.h=s.r;pitch=.24;jump=1;railCard=-1;near={id:'stop'+k};setCard();cardId='stop'+k})]])}}}
 function stations(){
   if(mode!=='walk'||ts||cardId==='found'||G.busy)return;
-  const l=room?room.spots():LOG.map(s=>({id:s.id,n:s.n,r:s.r,d:Math.hypot(P.x-s.x,P.z-s.z)}));if(!room)l.push(...mods.flatMap(m=>m.spots?m.spots():[]),{id:'acre',r:7,d:Math.hypot(P.x-41,P.z-147.4)},{id:'spin',r:7,d:Math.hypot(P.x-SPIN.x,P.z-SPIN.z)},{id:'reef',r:9,d:Math.hypot(P.x+141,P.z-114)},...STOPS.map((s,i)=>({id:'stop'+i,r:7,d:Math.hypot(P.x-s.gx,P.z-s.gz)})));
+  const l=room?room.spots():LOG.map(s=>({id:s.id,n:s.n,r:s.r,d:Math.hypot(P.x-s.x,P.z-s.z)}));if(!room)l.push(...mods.flatMap(m=>m.spots?m.spots():[]),{id:'acre',r:7,d:Math.hypot(P.x-41,P.z-147.4)},{id:'spin',r:7,d:Math.hypot(P.x-SPIN.x,P.z-SPIN.z)},{id:'reef',r:9,d:Math.hypot(P.x+141,P.z-114)},...STOPS.map((s,i)=>({id:'stop'+i,r:7,d:P.y>s.top-1?Math.hypot(P.x-s.gx,P.z-s.gz):99})));
   const c=l.filter(s=>s.d<s.r).sort((a,b)=>a.d-b.d)[0]||null,id=c?c.id:null;if(id===(near&&near.id)&&(cardId===id||!id))return;
   near=c;if(!c)return setCard();
   const s=SPOT[id];setCard(`<h2>${esc(s.n||c.n)}</h2><p>${esc(s.p)}</p>`+(s.melt?`<label for="warm">Warming<input id="warm" type="range" min="0" max="1" step="0.01" value="${meltTo}"></label>`:'')+(s.html?s.html():''),'',s.a());cardId=id;if(s.wire)s.wire();
@@ -193,7 +195,7 @@ function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint
   if(playing&&mode==='walk')walk(dt,ix,iy);else if(mode==='balloon')alt=balloon(dt);else if(mode==='rail')ride2(dt);else if(mode==='fly')fly(dt,ix,iy);else if(mode==='sub')dep=dive(dt,ix,iy);else if(G.modes[mode]){me.g.visible=false;alt=G.modes[mode](dt,ix,iy)||0}
   if(mode!=='sub'&&!room){deep.sub.position.set(-304.5,-.35+sea.y+.1*Math.sin(T),71);deep.sub.rotation.set(0,.22,0);deep.lamp.intensity=0}
   document.body.classList.toggle('ride',mode==='balloon'||mode==='rail'||!!G.ride);if(playing){stations();onMap();for(let i=later.length;i--;)if(T>later[i][0])later.splice(i,1)[0][1]();for(const m of mods)m.tick&&m.tick(dt,T)}
-  {const fw=mode==='fly'?fl.air:null,g=fw?[0,0,.6,0,.4]:playing&&!room&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);clouds.visible=wx.storm.visible=!fw||fw.band+fw.wall+fw.eye<.25;wx.off=G.space;if(room||G.space)clouds.visible=wx.storm.visible=false;wx.tick(T,cam,CW[0]*(1-melt*.8),fw?fw.band*.7+fw.wall*1.4:CW[3]*(.8+melt*.6));rail.set(mode==='rail'?ru:T*.011)}
+  {const fw=mode==='fly'?fl.air:null,g=fw?[0,0,.6,0,.4]:playing&&!room&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);clouds.visible=wx.storm.visible=!fw||fw.band+fw.wall+fw.eye<.25;wx.off=G.space;if(room||G.space)clouds.visible=wx.storm.visible=false;wx.tick(T,cam,CW[0]*(1-melt*.8),fw?fw.band*.7+fw.wall*1.4:CW[3]*(.8+melt*.6));rail.set(train(dt))}
   /* camera */
   if(!playing){const a=T*(calm?0:.04)-.75;cp.set(Math.sin(a)*(innerWidth<innerHeight?400:320),innerWidth<innerHeight?190:135,Math.cos(a)*(innerWidth<innerHeight?400:320));ct.set(0,innerWidth<innerHeight?-60:-14,0);cam.position.copy(cp)}
   else if(cine){cam.position.set(212+Math.sin(T*.2)*4,16,160);ct.set(156,4,122);cp.copy(cam.position);jump=1}
