@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meteora island</title>
+<meta name="claude:search" content="A single-player 3D science island to explore in the browser. Walk or run around, ride a weather balloon to the stratosphere, outrun a tsunami, melt a glacier, dive to a hydrothermal vent, walk across a weather map and view a giant globe, filling in a field log. A bright, stylized game world inspired by a 2006 virtual island in Second Life. Virtual world prototype, educational game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{--deep:#0b3a4a;--sand:#fff4dc;--coral:#ff6a3d;--ink:#10303b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#8fc7d6}
+body{color:var(--ink);color-scheme:light;font:16px/1.45 Overpass,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#logb{white-space:nowrap}button{font:600 16px/1.2 Overpass,system-ui,sans-serif;min-height:46px;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;color:var(--ink);background:var(--sand);touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+h1,h2,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%!important;height:100%!important}
+#signs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#signs div{position:absolute;left:0;top:0;background:#14654a;color:#fff;border:2px solid #fff;border-radius:7px;padding:4px 9px 2px;font-weight:600;font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 6px #0004;will-change:transform}
+#signs small{font-size:13px;font-weight:400;margin-left:6px}#signs .done{background:#3f5e66}
+#start{position:fixed;inset:0;display:grid;align-content:end;justify-items:start;gap:12px;padding:0 max(6vw,20px) clamp(28px,9vh,90px);color:#fff;background:linear-gradient(#0b3a4a00 30%,#0b3a4ae0)}
+#start h1{font-size:clamp(52px,12vw,120px);line-height:.95;font-weight:800;letter-spacing:-.03em}
+#start p{font-size:clamp(17px,2.2vw,21px);max-width:44ch}
+#start button{background:var(--coral);color:#210b02;font-size:19px;min-height:56px;padding:14px 28px}#start small{font-size:14px;max-width:60ch;opacity:.9}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}#top>*{pointer-events:auto}
+#read{display:flex;gap:18px;background:var(--deep);color:#fff;border-radius:10px;padding:8px 16px 6px;font-size:13px;line-height:1.2}#read b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#card{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--sand);border-radius:14px;padding:16px 18px;box-shadow:0 6px 24px #0005;display:grid;gap:10px}
+#card p{font-size:16px}#card .acts{display:flex;flex-wrap:wrap;gap:8px}#card .acts button{background:#e9d9b4}#card .acts .go{background:var(--coral);color:#210b02;flex:1 1 auto}
+#card a{color:#0b5a75;font-weight:600}#card label{display:grid;gap:4px;font-weight:600;font-size:15px}#card input{width:100%;height:34px;accent-color:var(--coral)}
+#card.found{border-top:8px solid var(--coral)}
+#log{z-index:5;position:fixed;right:12px;top:66px;width:min(350px,calc(100% - 24px));max-height:calc(100% - 84px);overflow:auto;background:var(--sand);border-radius:14px;padding:16px;box-shadow:0 6px 24px #0005}
+#log ol{list-style:none;margin:10px 0 0;padding:0}#log li button{width:100%;text-align:left;background:none;display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:9px 4px;border-radius:8px;border-top:1px solid #10303b22}
+#log li button:hover{background:#e9d9b4}#log i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);margin-top:1px}#log .done i{background:var(--coral);border-color:var(--coral)}#log small{grid-column:2;font-weight:400;font-size:14px;line-height:1.3}
+#log p{font-size:14px;margin-top:10px}
+#stick{position:fixed;left:18px;bottom:22px;width:120px;height:120px;border-radius:50%;background:#0b3a4a55;border:2px solid #ffffffb0;touch-action:none;display:none;place-items:center}#stick i{width:50px;height:50px;border-radius:50%;background:var(--sand);box-shadow:0 2px 6px #0005}
+#lift{position:fixed;right:16px;bottom:30px;display:grid;gap:8px}#lift button{width:84px;min-height:54px;touch-action:none}
+#fade{position:fixed;inset:0;background:#fff4dc;opacity:0;pointer-events:none;transition:opacity .25s}
+#hint{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:9px 16px 7px;font-weight:600;max-width:calc(100% - 24px);text-align:center}
+@media(pointer:coarse){#stick{display:grid}#card{bottom:158px}body.ride #card{bottom:18px}body.dive #card{bottom:158px}}
+@media(max-height:520px){#card{bottom:10px;left:auto;right:10px;transform:none;width:min(380px,56%);padding:12px 14px}body.dive #card{right:112px;bottom:10px}#lift{bottom:14px}#hint{top:64px}}
+@media(max-width:600px){#read{gap:10px;padding:8px 10px 6px}#read b{font-size:15px}#logb{padding:10px 12px;font-size:15px}#card h2{font-size:20px}#card p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#fade{transition:none}}
+</style></head><body>
+<div id="view" role="application" aria-label="3D island. Move with the arrow keys or W A S D, drag to look, press E to act." tabindex="0"></div>
+<div id="signs" aria-hidden="true"></div>
+<div id="play" hidden>
+<div id="top"><div id="read" hidden></div><span></span><button id="logb" aria-expanded="false">Field log 0/6</button></div>
+<div id="hint" role="status" hidden></div>
+<section id="log" hidden aria-label="Field log"></section>
+<section id="card" hidden aria-live="polite"></section>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="lift" hidden><button id="up">Rise</button><button id="dn">Dive</button></div>
+</div>
+<section id="start"><h1>Meteora</h1><p>An island where you can ride the sky, outrun the sea and dive to where the planet leaks heat.</p><button id="go" disabled>Raising the island…</button><small>A concept inspired by NOAA's 2006 island in Second Life. Not an official NOAA product.</small></section>
+<div id="fade"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="data.js"></script>
+<script src="land.js"></script>
+<script src="exhibits.js"></script>
+<script src="game.js"></script>
+</body></html>
