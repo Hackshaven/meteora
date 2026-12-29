@@ -21,11 +21,11 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
 #include <fog_fragment>
 }`});ball0.castShadow=false;
 
-  /* Which way the globe faces. The kiosk is on the east side, looking up a little */
-  let spin=1,lonTo=null,latTo=0;const face=(lat,lon)=>{lonTo=lon;latTo=lat;spin=0},free=()=>{spin=1;lonTo=null};
+  /* Which way the globe faces. It stands north up, still, with the Americas toward the kiosk, until somebody turns it */
+  const HOME=-95;let spin=0,lonTo=HOME,tilt=0;const face=lon=>{lonTo=lon;tilt=0;spin=0},pole=lat=>{lonTo=-90;tilt=lat*DEG+.32;spin=0},free=()=>{spin=1;lonTo=null;tilt=0},hold=()=>{spin=0;lonTo=null},moved=()=>spin||lonTo!==HOME||tilt!==0;ball0.rotation.set(0,-Math.PI/2-HOME*DEG,0);
   const sunAt=d=>{const n=(d-Date.UTC(d.getUTCFullYear(),0,0))/864e5;return[23.44*Math.sin(TAU/365.25*(n-80)),(12-(d.getUTCHours()+d.getUTCMinutes()/60))*15]};
   const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-  globe.turn=dt=>{if(lonTo===null){ball0.rotation.y+=dt*.12*spin;ball0.rotation.x+=(.55-ball0.rotation.x)*(1-Math.exp(-dt*2))}else{const e=1-Math.exp(-dt*2.2);ball0.rotation.y+=angle(ball0.rotation.y,-Math.PI/2-lonTo*DEG)*e;ball0.rotation.x+=(latTo*DEG+.32-ball0.rotation.x)*e}};
+  globe.turn=dt=>{const e=1-Math.exp(-dt*2.2);ball0.rotation.x+=(tilt-ball0.rotation.x)*e;if(spin)ball0.rotation.y+=dt*.12;else if(lonTo!==null)ball0.rotation.y+=angle(ball0.rotation.y,-Math.PI/2-lonTo*DEG)*e};
   // Sharper maps than the ones in art.js, once somebody is close enough to see them
   const sharp=()=>{const B='https://terraviz.zyra-project.org/assets/basemaps/earth_';pic(B+'diffuse_2048.jpg',t=>{u.day.value.dispose();u.day.value=t});pic(B+'lights_2048.jpg',t=>{u.night.value.dispose();u.night.value=t;u.glow.value=1.5})};let sharpened=0;
   // A new cloud picture comes out every ten minutes
@@ -34,15 +34,15 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
   /* Loading a dataset */
   let cur=null,busy='',err='',turn=0,want=1,vid=null,hls=null,dirty=1,legend=null,shown='';const refresh=()=>{dirty=1;if(G.cardId==='globe')G.cardId=''};
   function clear(){turn++;if(hls){hls.destroy();hls=null}if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid=null}if(u.data.value!==blank)u.data.value.dispose();u.data.value=blank;u.has.value=0;u.live.value=1;cur=null;busy='';legend=null}
-  function earth(){clear();err='';free();refresh()}
+  function earth(){clear();err='';face(HOME);refresh()}
   const script=s=>new Promise((ok,no)=>{if(window.Hls)return ok();const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=()=>no(Error('The video player did not load'));document.head.append(e)});
   const plain=s=>{const t=document.createElement('template');t.innerHTML=String(s).replace(/<(br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi,'\n\n');return t.content.textContent.replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/(\*\*|__)(.+?)\1/g,'$2').split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)};
   // Datasets that carry measurements come as shades of gray, and this strip of color says what each shade means
   function strip(s){const o=new Uint8Array(1024),p=s.stops,lo=s.dataMinLuma||0;let j=0;for(let i=0;i<256;i++){const t=i<=lo?0:(i-lo)/(255-lo);while(j<p.length-2&&p[j+1].t<t)j++;const a=p[j],b=p[j+1]||a,f=b.t>a.t?clamp((t-a.t)/(b.t-a.t)):0;for(let c=0;c<4;c++)o[i*4+c]=Math.round(a.rgba[c]+(b.rgba[c]-a.rgba[c])*f);if(i<lo||i/255<(s.transparentRange||0))o[i*4+3]=0}const t=raw(new THREE.DataTexture(o,256,1));t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
   async function load(id,title){
-    clear();free();err='';const me=turn;busy=title;want=1;refresh();const mine=()=>me===turn;
+    clear();if(!spin)face(HOME);err='';const me=turn;busy=title;want=1;refresh();const mine=()=>me===turn;
     const fail=m=>{if(!mine())return;earth();err=m;G.say(m,6);refresh()};
-    const ready=(tex,d)=>{if(!mine())return;busy='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.n+b.s)/2,(b.w+b.e)/2);
+    const ready=(tex,d)=>{if(!mine())return;busy='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
       if(d.legend){const i=new Image;i.onload=()=>{if(mine()){legend=i;dirty=1}};i.src='/tv/legend/'+d.id}refresh();
       if(!G.got().has('globe'))G.after(9,()=>{if(cur===d&&G.cardId==='globe'&&!G.got().has('globe')){G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')}})};
     try{
@@ -99,11 +99,11 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
     try{if(!all){const r=await fetch('/tv/list');if(!r.ok)throw 0;all=(await r.json()).sort((a,b)=>b.w-a.w||a.t.localeCompare(b.t))}if($('tvl'))rows()}catch{if($('tvn'))$('tvn').textContent='TerraViz did not answer, so there is nothing to load just now. The live Earth still works.'}}
   function about(){const d=cur;if(!d)return;el.hidden=false;document.body.classList.add('tvon');
     el.innerHTML=`<header><h2 tabindex="-1">${esc(d.title)}</h2><button id="tvx">Close</button></header>${d.notice?`<p class="tvw">${esc(d.notice)}</p>`:''}${d.scale?'<canvas id="tvb" width="600" height="74" role="img" aria-label="Color scale from '+esc(span(d.scale).join(' to '))+'"></canvas>':d.legend?`<img class="tvleg" alt="Legend for ${esc(d.title)}" src="/tv/legend/${esc(d.id)}">`:''}
-<div class="tvc">${vid?'<button data-do="back">Back 10 s</button><button data-do="on">Forward 10 s</button>':''}<button data-do="spin">${spin?'Hold it still':'Let it spin'}</button><button data-do="north">North Pole</button><button data-do="south">South Pole</button></div>
+<div class="tvc">${vid?'<button data-do="back">Back 10 s</button><button data-do="on">Forward 10 s</button>':''}<button data-do="spin">${spin?'Hold it still':'Let it spin'}</button><button data-do="north">North Pole</button><button data-do="south">South Pole</button><button data-do="home">North up</button></div>
 ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description for this one yet.</p>'}<p><small>Credit: ${esc(credit(d))}${d.license?'. License: '+esc(d.license):''}${d.terms?'. '+esc(d.terms):''}</small></p><p><a href="${esc(d.page)}" target="_blank" rel="noopener">Open it in TerraViz</a></p>`;
     el.scrollTop=0;el.querySelector('h2').focus({preventScroll:true});const b=$('tvb');if(b){const k=b.getContext('2d'),[x,y]=span(d.scale);k.fillStyle='#0b3a4a';k.fillRect(0,0,600,36);bar(k,d.scale,0,0,600,36);k.fillStyle='#10303b';F(k,24);k.fillText(x,2,66);k.textAlign='right';k.fillText(y,598,66)}}
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tvx')return shut();if('tag'in b.dataset){tag=b.dataset.tag;for(const x of $('tvt').children)x.setAttribute('aria-pressed',x===b);if(all)rows();return}if(b.dataset.id){const d=all.find(x=>x.id===b.dataset.id);shut();load(d.id,d.t);return}
-    const o=b.dataset.do;if(o==='back'||o==='on'){if(vid&&vid.duration){const n=vid.duration;vid.currentTime=((vid.currentTime+(o==='on'?10:-10))%n+n)%n}}else if(o==='north')face(90,-90);else if(o==='south')face(-90,-90);else if(o==='spin'){if(spin){spin=0;lonTo=null}else free()}
+    const o=b.dataset.do;if(o==='back'||o==='on'){if(vid&&vid.duration){const n=vid.duration;vid.currentTime=((vid.currentTime+(o==='on'?10:-10))%n+n)%n}}else if(o==='north')pole(90);else if(o==='south')pole(-90);else if(o==='spin'){spin?hold():free()}else if(o==='home')face(HOME);
     const s=el.querySelector('[data-do=spin]');if(s)s.textContent=spin?'Hold it still':'Let it spin'};
   el.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};// arrows scroll the list, not the visitor
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){e.stopImmediatePropagation();shut()}},true);document.addEventListener('visibilitychange',()=>{if(vid&&document.hidden)vid.pause()});
@@ -112,7 +112,7 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
   G.SPOT.globe={get n(){return cur?cur.title:'Science sphere'},get p(){return cur?cur.notice||(vid?'':'A still picture of the whole planet.'):busy?`Loading ${busy}…`:err||'This is the Earth right now. It is night where the globe is dark'+(u.hasCloud.value?', and the clouds are from a recent satellite picture.':'.')},
     html:()=>cur?`<p id="tvd">${esc(when())}</p>`:'',wire(){const p=$('card').querySelectorAll('p');p.forEach(e=>{if(!e.textContent&&e.id!=='tvd')e.remove()});const d=$('tvd');if(d)d.hidden=!d.textContent},
     a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',earth]]
-      :busy?[['Stop loading',earth]]:[['Load a dataset',pick,1],['Turn to the night side',()=>{const [a,b]=sunAt(new Date());face(-a*.6+12,b+180);G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],...lonTo!==null||!spin?[['Let it spin',()=>{free();refresh()}]]:[]]};
+      :busy?[['Stop loading',earth]]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}]]};
   G.WIN.globe[1]='The night side is a map of people: coasts, rivers and highways drawn in light. This is where it is night on Earth at this moment.';
   G.globe.tv={load,earth,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
 
