@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:r
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').append(R.domElement);
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,1.5,7000);S.fog=new THREE.Fog('#bfe0e2',140,900);
 const hemi=new THREE.HemisphereLight('#dff1f6','#b59a6a',1.5),sun=new THREE.DirectionalLight('#ffe2b4',2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:260});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;S.add(hemi,sun,sun.target);
-makeLand(S);makeWater(S);const sky=makeSky(S);makePlants(S);const clouds=makeClouds(S);makePlaza(S);makeAirfield(S);
+makeLand(S);makeWater(S);const sky=makeSky(S);makePlants(S);const clouds=makeClouds(S);makePlaza(S);const p3=makeAirfield(S),hur=makeHurricane(S);
 const globe=makeGlobe(S),map=makeMap(S),bal=makeBalloon(S),beach=makeBeach(S),ice=makeGlacier(S),deep=makeDeep(S),ex=makeExtras(S),reef=makeReef(S),wx=makeWeather(S),rail=makeRail(S),me=makePerson(S);
 
 const P={x:46,z:12,y:7,h:-1.6,v:0,step:0};let yaw=0,pitch=.24,mode='walk',T=0,ride=0,near=null,melt=0,meltTo=0,shake=0,dragged=0,ts=null,sv={v:0,vy:0,h:-Math.PI/2};
@@ -16,6 +16,7 @@ const LOG=[
  {id:'globe',n:'Science sphere',t:'See the planet by day and by night',x:-13,z:2,r:13,look:1.5},
  {id:'map',n:'Weather map',t:'Find the coldest city on the map',x:121,z:-107,r:7,look:-Math.PI/2},
  {id:'balloon',n:'Weather balloon',t:'Ride to the edge of space',x:84,z:-136,r:9,look:.05},
+ {id:'flight',n:'Hurricane flight',t:'Fly the P-3 through the wall and into the eye',x:141,z:-138,r:10,look:-.7},
  {id:'wave',n:'Tsunami beach',t:'Feel the quake, then outrun the wave',x:180,z:117,r:14,look:-Math.PI/2},
  {id:'ice',n:'Glacier overlook',t:'Melt the ice and watch the shore',x:-150,z:-128,r:15,look:-.75},
  {id:'vent',n:'Deep dive',t:'Reach the vent on the sea floor',x:-293,z:73.5,r:11,look:1.35}];
@@ -28,13 +29,14 @@ const SPOT={
  vent:{p:'The yellow submersible is ready. Follow the shelf west, then go down until the light runs out.',a:()=>[['Climb aboard',board]]},
  acre:{n:'The first acre',p:"NOAA's first patch of Second Life was a donated acre under a random highway, with a small globe on it. Everything else on this island grew from that.",a:()=>[]},
  hall:{n:'Crawford Hall',p:'The original was a conference hall that worked in both directions. Talks given here streamed out to the world, and real talks streamed in.',a:()=>[]},
- p3:{n:'P-3 Orion',p:'In the original you could board one of these and fly into a hurricane. This one is still parked: the flight is not built yet.',a:()=>[]},
+ flight:{get p(){return 'NOAA flies P-3s like this one straight through hurricanes. There is one far offshore, and the crew has a seat for you. A real mission lasts 8 to 10 hours. This one takes about two minutes.'+(melt>.4?' The ocean is warmer since you melted Ice Bay, so this storm is stronger.':'')},a:()=>[['Take off',()=>fade(takeoff)]]},
  reef:{n:'Lagoon reef',get p(){return melt>.4?'The coral has turned pale. When water stays too warm, corals lose the algae that feed and color them. Cool Ice Bay down again and the color comes back here, though a real reef can take years.':'A healthy reef in warm, clear water. What happens in Ice Bay reaches here too: warm the planet there, then come back and look down.'},a:()=>[]},
  spin:{n:'Hurricane merry-go-round',p:"The 2006 island had one of these too. It drew in more first-time visitors than the tsunami did.",a:()=>[]}};
 const WIN={
  globe:['City lights','The night side is a map of people: coasts, rivers and highways drawn in light. The real Science On a Sphere shows hundreds of datasets on a globe like this one.','https://sos.noaa.gov','Science On a Sphere'],
  map:['Coldest on the map','',"https://www.weather.gov",'See the weather now'],
  balloon:['Above 99% of the air','A real balloon starts about 5 feet wide and swells to 20 or more as the pressure drops. Then it bursts, and an orange parachute brings the instruments down.','https://www.weather.gov/upperair/factsheet','How weather balloons work'],
+ flight:['Inside the eye','The sonde radioed back pressure, temperature, humidity and wind all the way to the sea. One NOAA flight director compares the eyewall to riding a roller coaster through a car wash. You have to cross it again to get home.','https://oceantoday.noaa.gov/hurricanehunters/','Meet the hurricane hunters'],
  wave:['You outran it','You had three warnings: the shaking, the buoy and the sea pulling back. Any one of them means go to high ground now and stay there.','https://www.noaa.gov/explainers/us-tsunami-warning-system','How tsunami warnings work'],
  ice:['The shore moved','That is the Storm Coast, on the far side of the island. The reef is paler now and the storm is stronger, too. Losing the whole Greenland Ice Sheet would raise the real ocean about 7.4 meters, or 23 feet.','https://nsidc.org/learn/parts-cryosphere/ice-sheets/why-ice-sheets-matter','Why ice sheets matter'],
  vent:['Life without sunlight','Vent water can top 400°C, but the pressure down here keeps it from boiling. Microbes live on its chemicals, and the tubeworms live on the microbes.','https://oceanexplorer.noaa.gov/edu/materials/hydrothermal-vents-fact-sheet.pdf','About hydrothermal vents']};
@@ -43,14 +45,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let sayT=0,cardId='';
 function say(t,s=4){$('hint').textContent=t;$('hint').hidden=!t;sayT=s}
 let cine=0;function setCard(h='',cls='',acts=[]){cardId='';cine=0;const c=$('card');c.hidden=!h;c.className=cls;c.innerHTML=h;if(acts.length){const d=document.createElement('div');d.className='acts';acts.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;if(!i)b.className='go';b.onclick=()=>{f();$('view').focus({preventScroll:true})};d.append(b)});c.append(d)}}
-function found(id,p){const first=!got.has(id);got.add(id);try{localStorage.setItem('meteora',JSON.stringify([...got]))}catch{}drawLog();const w=WIN[id],all=first&&got.size===6;
+function found(id,p){const first=!got.has(id);got.add(id);try{localStorage.setItem('meteora',JSON.stringify([...got]))}catch{}drawLog();const w=WIN[id],all=first&&got.size===LOG.length;
   setCard(`<h2>${esc(w[0])}</h2><p>${esc(p||w[1])}</p><p><a href="${w[2]}" target="_blank" rel="noopener">${esc(w[3])}</a></p>`,'found',[[all?'What did I explore?':'Keep exploring',()=>{near=null;all?finale():setCard()}]]);cardId='found'}
-function finale(){setCard('<h2>You explored Meteora</h2><p>Sky, sea, ice and the deep, all on one island. There is still something under the highway, if you have not found it.</p>','found',[['Keep exploring',()=>{near=null;setCard()}]]);cardId='found'}
+function finale(){setCard('<h2>You explored Meteora</h2><p>Sky, storm, sea, ice and the deep, all on one island. There is still something under the highway, if you have not found it.</p>','found',[['Keep exploring',()=>{near=null;setCard()}]]);cardId='found'}
 let chart='';const spot=(x,z)=>`left:${(clamp((x+320)/650)*100).toFixed(1)}%;top:${((z+240)/470*100).toFixed(1)}%`;
-function drawLog(){$('logb').textContent=`Field log ${got.size}/6`;$('log').innerHTML='<h2>Field log</h2><div id="chart"><img alt="Map of the island from above" src="'+chart+'">'+LOG.map((l,i)=>`<b style="${spot(l.x,l.z)}">${i+1}</b>`).join('')+'<u></u></div><ol>'+LOG.map((l,i)=>`<li><button data-i="${i}" class="${got.has(l.id)?'done':''}"><i>${i+1}</i><span>${l.n}</span><small>${l.t}</small></button></li>`).join('')+'</ol><p>Choose one to go there.</p><button id="wipe">Start the log over</button>'}
+function drawLog(){$('logb').textContent=`Field log ${got.size}/${LOG.length}`;$('log').innerHTML='<h2>Field log</h2><div id="chart"><img alt="Map of the island from above" src="'+chart+'">'+LOG.map((l,i)=>`<b style="${spot(l.x,l.z)}">${i+1}</b>`).join('')+'<u></u></div><ol>'+LOG.map((l,i)=>`<li><button data-i="${i}" class="${got.has(l.id)?'done':''}"><i>${i+1}</i><span>${l.n}</span><small>${l.t}</small></button></li>`).join('')+'</ol><p>Choose one to go there.</p><button id="wipe">Start the log over</button>'}
 $('logb').onclick=()=>{const o=$('log').hidden;$('log').hidden=!o;if(o){const u=$('chart').lastChild;u.style.cssText=mode==='sub'?spot(sv.x,sv.z):spot(P.x,P.z)}$('logb').setAttribute('aria-expanded',o)};
 $('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='wipe'){got.clear();try{localStorage.removeItem('meteora')}catch{}drawLog();return}$('logb').click();go(LOG[b.dataset.i])};
-function go(l){if(mode!=='walk'||ts)return say(ts?'Get to high ground first':'Finish this ride first');fade(()=>{P.x=l.x;P.z=l.z;P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
+function go(l){if(mode==='fly')return fade(()=>{endFly();P.x=l.x;P.z=l.z;P.h=l.look+Math.PI;yaw=l.look;near=null});if(mode!=='walk'||ts)return say(ts?'Get to high ground first':'Finish this ride first');fade(()=>{P.x=l.x;P.z=l.z;P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
 function fade(f){$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},260)}
 
 /* Tsunami */
@@ -84,17 +86,18 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('a'))e.preventD
 
 /* Signs */
 const signs=LOG.map(l=>{const d=document.createElement('div');d.innerHTML=`${l.n}<small></small>`;$('signs').append(d);return{l,d,s:d.lastChild,p:new V(l.x,0,l.z)}}),q=new V();
-const SY={globe:70,map:29,balloon:20,wave:14,ice:44,vent:9},SX={globe:[SOS.x,SOS.z],map:[MAP.x,MAP.z],balloon:[BAL.x,BAL.z],wave:[178,118],ice:[-120,-160],vent:[-298,72]};
+const SY={globe:70,map:29,balloon:20,flight:17,wave:14,ice:44,vent:9},SX={globe:[SOS.x,SOS.z],map:[MAP.x,MAP.z],balloon:[BAL.x,BAL.z],flight:[150,-150],wave:[178,118],ice:[-120,-160],vent:[-298,72]};
 const ventSign=document.createElement('div');ventSign.textContent='Vent';$('signs').append(ventSign);
 function drawSigns(){const w=innerWidth,h=innerHeight,used=[];const put=(d,x,y,z)=>{q.set(x,y,z).project(cam);const px=(q.x+1)/2*w,py=(1-q.y)/2*h,b=d.offsetWidth/2||50;let ok=q.z<1&&px>b&&px<w-b&&py>64&&py<h*.72;if(ok&&used.some(u=>Math.abs(u[0]-px)<b+u[2]&&Math.abs(u[1]-py)<30))ok=false;if(ok)used.push([px,py,b]);d.style.visibility=ok?'visible':'hidden';if(ok)d.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`};
   const on=mode==='walk'&&!$('play').hidden&&!cine;signs.map(s=>({s,m:Math.hypot(P.x-s.l.x,P.z-s.l.z)})).sort((a,b)=>a.m-b.m).forEach(({s,m})=>{if(!on||m<22||m>330&&s.l.id!=='globe'||s.l.id==='map'&&onm){s.d.style.visibility='hidden';return}s.s.textContent=Math.round(m)+' m';s.d.className=got.has(s.l.id)?'done':'';put(s.d,SX[s.l.id][0],SY[s.l.id],SX[s.l.id][1])});
-  if(mode==='sub'){const m=Math.hypot(sv.x-VENT.x,sv.z-VENT.z,sv.y+52);ventSign.textContent='Vent';put(ventSign,VENT.x,height(VENT.x,VENT.z)+15,VENT.z);if(m<14)ventSign.style.visibility='hidden'}else ventSign.style.visibility='hidden'}
+  if(mode==='sub'){const m=Math.hypot(sv.x-VENT.x,sv.z-VENT.z,sv.y+52);ventSign.textContent='Vent';put(ventSign,VENT.x,height(VENT.x,VENT.z)+15,VENT.z);if(m<14)ventSign.style.visibility='hidden'}else if(mode==='fly'&&(fl.ph==='out'||fl.ph==='home')){const o=fl.ph==='out';ventSign.textContent=o?'The eye':'Meteora';put(ventSign,o?HC.x:0,o?230:120,o?HC.z:0)}else ventSign.style.visibility='hidden'}
 const show=a=>{$('read').hidden=!a;if(a)$('read').innerHTML=a.map(([l,v])=>`<span>${l}<b>${esc(v)}</b></span>`).join('')};
 
 /* Frame */
 const cp=new V(0,40,120),ct=new V(),tmp=new V(),low=new C(),top2=new C(),A=c=>new C(c);
 const COL={low:A('#bfe0e2'),top:A('#2f86b8'),hi:A('#0a2c5c'),space:A('#01030a'),w0:A('#1d8c9c'),w1:A('#04303f'),w2:A('#00060b')};
 CLIMATES.forEach(c=>{c.lowC=A(c.low);c.topC=A(c.top)});const bc=new C();function blend(k){bc.setRGB(0,0,0);CLIMATES.forEach((c,i)=>{const q=c[k+'C'];bc.r+=q.r*CW[i];bc.g+=q.g*CW[i];bc.b+=q.b*CW[i]});return bc}
+const FC={band:A('#84949d'),bandT:A('#5d6d77'),wall:A('#5f6e77'),eye:A('#d5e8ee'),eyeT:A('#2a7cc4')};
 function isa(m){let t,p;if(m<11000){t=15-.0065*m;p=1013.25*Math.pow(1-.0065*m/288.15,5.2559)}else if(m<20000){t=-56.5;p=226.32*Math.exp(-(m-11000)/6341.6)}else if(m<32000){t=-56.5+(m-20000)*.001;p=54.75*Math.pow(1+(m-20000)*.001/216.65,-34.163)}else{t=-44.5+(m-32000)*.0028;p=8.68*Math.pow(1+(m-32000)*.0028/228.65,-12.201)}return[t,p]}
 let sent=0;
 function walk(dt,ix,iy){
@@ -113,11 +116,39 @@ function ride2(dt){ru+=13*dt/rail.len;const u=ru-6.9/rail.len,[x,y,z]=railAt(u),
   const k=STOPS.findIndex(s=>{const d=((s.u-ru)%1+1.5)%1-.5;return Math.abs(d)*rail.len<26});if(k!==railCard){railCard=k;if(k<0)setCard();else{const s=STOPS[k];setCard(`<h2>${esc(s.n)}</h2>`,'',[['Get off here',()=>fade(()=>{mode='walk';P.x=s.gx;P.z=s.gz;P.y=floor(P.x,P.z);jump=1;railCard=-1;near={id:'stop'+k};setCard();cardId='stop'+k})]])}}}
 function stations(){
   if(mode!=='walk'||ts||cardId==='found')return;
-  const l=LOG.map(s=>({id:s.id,n:s.n,r:s.r,d:Math.hypot(P.x-s.x,P.z-s.z)}));l.push({id:'acre',r:7,d:Math.hypot(P.x-41,P.z-147.4)},{id:'spin',r:7,d:Math.hypot(P.x-SPIN.x,P.z-SPIN.z)},{id:'hall',r:6,d:Math.hypot(P.x-56,P.z-50)},{id:'p3',r:9,d:Math.hypot(P.x-150,P.z+143)},{id:'reef',r:9,d:Math.hypot(P.x+141,P.z-114)},...STOPS.map((s,i)=>({id:'stop'+i,r:7,d:Math.hypot(P.x-s.gx,P.z-s.gz)})));
+  const l=LOG.map(s=>({id:s.id,n:s.n,r:s.r,d:Math.hypot(P.x-s.x,P.z-s.z)}));l.push({id:'acre',r:7,d:Math.hypot(P.x-41,P.z-147.4)},{id:'spin',r:7,d:Math.hypot(P.x-SPIN.x,P.z-SPIN.z)},{id:'hall',r:6,d:Math.hypot(P.x-56,P.z-50)},{id:'reef',r:9,d:Math.hypot(P.x+141,P.z-114)},...STOPS.map((s,i)=>({id:'stop'+i,r:7,d:Math.hypot(P.x-s.gx,P.z-s.gz)})));
   const c=l.filter(s=>s.d<s.r).sort((a,b)=>a.d-b.d)[0]||null,id=c?c.id:null;if(id===(near&&near.id)&&(cardId===id||!id))return;
   near=c;if(!c)return setCard();
   const s=SPOT[id];setCard(`<h2>${esc(s.n||c.n)}</h2><p>${esc(s.p)}</p>`+(s.melt?`<label for="warm">Warming<input id="warm" type="range" min="0" max="1" step="0.01" value="${meltTo}"></label>`:''),'',s.a());cardId=id;
   if(s.melt)$('warm').oninput=e=>{meltTo=+e.target.value}}
+/* Hurricane flight */
+let fl=null;
+function takeoff(){setCard();mode='fly';fl={x:-14,z:-199,y:0,h:Math.PI/2,v:0,vy:0,bank:0,pit:0,ph:'roll',said:0,idle:9,sy:0,air:{eye:0,wall:0,band:0},w:0};hur.g.visible=true;p3.disc.forEach(d=>d.visible=true);p3.gear.forEach(w=>w.visible=true);yaw=-Math.PI/2;pitch=.14;dragged=0;jump=1;say('Cleared for takeoff',3)}
+function endFly(){mode='walk';fl=null;hur.g.visible=hur.sonde.visible=false;p3.home();wx.vx=wx.vz=0;shake=0;P.x=141;P.z=-138;P.y=7;P.h=-.7+Math.PI;yaw=-.7;pitch=.24;jump=1;near=LOG.find(l=>l.id==='flight');setCard();show(null)}
+const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+function fly(dt,ix,iy){const f=fl,ox=f.x-HC.x,oz=f.z-HC.z,r=Math.hypot(ox,oz),a=Math.atan2(ox,oz),peak=140+25*melt,was=f.h;
+  const A1=hur.air(r,a,T);for(const k in A1)f.air[k]+=(A1[k]-f.air[k])*(1-Math.exp(-dt*3));f.w=hur.wind(r,peak);const rough=f.air.wall+f.air.band*.35;
+  if(f.ph==='roll'){f.v+=13*dt;if(f.x>150){f.vy=mix(f.vy,15,1-Math.exp(-dt*1.2));f.pit=mix(f.pit,-.2,1-Math.exp(-dt*2))}if(f.y>34){f.ph='out';say(matchMedia('(pointer:coarse)').matches?'Steer with the round pad, or let the crew fly':'Steer with W A S D, or let the crew fly',6);p3.gear.forEach(w=>w.visible=false)}}
+  else if(f.ph==='land'){const down=f.x<250;f.y=down?0:Math.max(0,(f.x-250)*.125);f.pit=down?mix(f.pit,0,dt*3):-.05;if(down)f.v=Math.max(3,f.v-9*dt);f.h=-Math.PI/2;f.vy=0;if(f.v<=4&&!f.busy){f.busy=1;fade(()=>{if(mode==='fly')endFly();say('Welcome home. The parking brake is set',4)})}}
+  else{const goal=r<300?42:r<560?48:78;f.v=mix(f.v,goal,1-Math.exp(-dt*.8));const steer=Math.abs(ix)>.12||Math.abs(iy)>.12;f.idle=steer?0:f.idle+dt;const inEye=f.ph==='eye'||f.ph==='drop'||f.ph==='wait';
+    if(Math.abs(ix)>.12&&!(inEye&&r>215))f.h-=ix*dt*.62;
+    else if(f.idle>1.5||inEye){const to=inEye?a+Math.PI/2+clamp((r-140)/90,-.7,1.35):f.ph==='home'?Math.atan2(150-f.x,-199-f.z):a+Math.PI;f.h+=clamp(turn(f.h,to),-1,1)*dt*(inEye?.75:.55)}
+    if(f.ph==='out'&&r>2600)f.h+=clamp(turn(f.h,a+Math.PI),-1,1)*dt;
+    f.vy=mix(f.vy,Math.abs(iy)>.12?-iy*20:clamp((165-f.y)*.25,-12,14),1-Math.exp(-dt*1.6));f.pit=mix(f.pit,-f.vy*.011,1-Math.exp(-dt*2));f.y=clamp(f.y,40,260)}
+  f.y=Math.max(0,f.y+f.vy*dt);f.x+=Math.sin(f.h)*f.v*dt;f.z+=Math.cos(f.h)*f.v*dt;
+  if(f.ph!=='roll'&&f.ph!=='land'){const push=f.w/140*5*dt;f.x+=Math.cos(a)*push;f.z-=Math.sin(a)*push}
+  const dh=turn(was,f.h)/Math.max(dt,.001);f.bank=mix(f.bank,clamp(-dh*.85,-.6,.6),1-Math.exp(-dt*3));shake=(calm?.12:.95)*rough;
+  const j=calm?.15:1,by=rough*j*(Math.sin(T*5.1)*1.3+Math.sin(T*8.7)*.8),br=rough*j*(Math.sin(T*4.3)*.07+Math.sin(T*7.9)*.04);
+  p3.p.position.set(f.x,f.y+by,f.z);p3.p.rotation.set(f.pit,f.h,f.bank+br,'YXZ');p3.spin.forEach(s=>s.rotation.z+=dt*(f.ph==='land'&&f.v<20?9:31));me.g.position.set(f.x,f.y+7,f.z);wx.vx=Math.sin(f.h)*f.v;wx.vz=Math.cos(f.h)*f.v;
+  if(dragged<=0)yaw+=turn(yaw,f.h+Math.PI)*(1-Math.exp(-dt*2.6));
+  const O=[[1500,'The first rainbands. They spiral in toward the center'],[900,'The wind climbs the closer you get'],[570,'The eyewall. Hold on!']];while(f.ph==='out'&&f.said<3&&r<O[f.said][0])say(O[f.said++][1],5);
+  if(f.ph==='out'&&r<245){f.ph='eye';say('');setCard('<h2>The eye</h2><p>Quiet. Sinking air clears the clouds here, and the wind drops to almost nothing, with the strongest winds in the storm standing all around you.</p>','',[['Drop the sonde',()=>{setCard();f.ph='drop';f.sy=f.y-5;f.sx=f.x;f.sz=f.z;hur.sonde.visible=true;jump=1}]]);cardId='eye'}
+  if(f.ph==='drop'){f.sy-=dt*(calm?20:15);const k=clamp(f.sy/165);hur.sonde.position.set(f.sx+Math.sin(T*.5)*3,Math.max(1,f.sy+4),f.sz+Math.cos(T*.4)*3);hur.sonde.rotation.z=Math.sin(T*1.7)*.12;const m=k*2438;show([['Sonde height',Math.round(k*8000/50)*50+' ft'],['Pressure',Math.round((940-12*melt)*Math.exp(-m/8200))+' mb'],['Wind',Math.round(5+6*k+Math.sin(T)*1.5)+' mph']]);
+    if(f.sy<-1){hur.sonde.visible=false;f.ph='wait';jump=1;found('flight')}}
+  else{show([['Wind',Math.round(f.ph==='roll'||f.ph==='land'?9:f.w)+' mph'],['Altitude',Math.round(f.y/165*8000/50)*50+' ft'],['Air',f.air.eye>.5?'The eye':f.air.wall>.45?'Eyewall':r<1500&&f.ph!=='land'?'Rainbands':'Clear']]);
+    if(f.ph==='wait'&&cardId!=='found'){f.ph='home';say('Back through the wall. Hold on!',5)}
+    if(f.ph==='home'&&r>680&&!f.busy){f.busy=1;fade(()=>{if(mode!=='fly')return;Object.assign(f,{ph:'land',x:660,z:-199,y:51,h:-Math.PI/2,v:62,vy:0,bank:0,busy:0,air:{eye:0,wall:0,band:0}});p3.gear.forEach(w=>w.visible=true);yaw=Math.PI/2;pitch=.14;jump=1;say('On final approach to Meteora',4)})}}
+  hur.wall.visible=f.air.wall<.9;hur.tick(dt)}
 let cold=0,onm=false,CW=[0,0,0,0,1];
 function onMap(){const on=mode==='walk'&&Math.abs(P.x-MAP.x)<24&&Math.abs(P.z-MAP.z)<16,s=on?map.near(P.x,P.z):null;onm=on;map.cloud.opacity=on?.35:.9;map.pin.visible=!!s;if(!on){if(mode==='walk'||mode==='rail'){const k=CW.indexOf(Math.max(...CW));show([['Land',CLIMATES[k].n],['Air',Math.round(CLIMATES.reduce((a,c,i)=>a+c.t*CW[i],0)+melt*(CW[0]*30+8))+'°F']])}return}
   if(!s){show([['Walk to a column','…']]);return}map.pin.position.set(s.x,4.6+Math.sin(T*4)*.15,s.z);show([['City',CITY[s.id]||s.id],['Temperature',s.t+'°F'],['Sky',s.d||'Not reported']]);
@@ -149,15 +180,15 @@ function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint
   tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
   U.sea.value=sea.y;U.ts.value.set(sea.on,sea.recede,sea.amp,sea.wx);
   globe.ball.rotation.y+=dt*.12;ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y+=dt*.5;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);beach.buoy.position.y=waterAt(262,122)+.1*Math.sin(T);beach.buoy.rotation.z=Math.sin(T*.9)*.07;
-  let alt=0,dep=0;me.g.visible=mode!=='sub';deep.snow.visible=mode==='sub'&&sv.y<-3;
-  if(playing&&mode==='walk')walk(dt,ix,iy);else if(mode==='balloon')alt=balloon(dt);else if(mode==='rail')ride2(dt);else if(mode==='sub')dep=dive(dt,ix,iy);
+  let alt=0,dep=0;me.g.visible=mode!=='sub'&&mode!=='fly';deep.snow.visible=mode==='sub'&&sv.y<-3;
+  if(playing&&mode==='walk')walk(dt,ix,iy);else if(mode==='balloon')alt=balloon(dt);else if(mode==='rail')ride2(dt);else if(mode==='fly')fly(dt,ix,iy);else if(mode==='sub')dep=dive(dt,ix,iy);
   if(mode!=='sub'){deep.sub.position.set(-304.5,-.35+sea.y+.1*Math.sin(T),71);deep.sub.rotation.set(0,.22,0);deep.lamp.intensity=0}
   document.body.classList.toggle('ride',mode==='balloon'||mode==='rail');if(playing){stations();onMap()}
-  {const g=playing&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);wx.tick(T,cam,CW[0]*(1-melt*.8),CW[3]*(.8+melt*.6));rail.set(mode==='rail'?ru:T*.011)}
+  {const fw=mode==='fly'?fl.air:null,g=fw?[0,0,.6,0,.4]:playing&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);clouds.visible=wx.storm.visible=!fw||fw.band+fw.wall+fw.eye<.25;wx.tick(T,cam,CW[0]*(1-melt*.8),fw?fw.band*.7+fw.wall*1.4:CW[3]*(.8+melt*.6));rail.set(mode==='rail'?ru:T*.011)}
   /* camera */
   if(!playing){const a=T*(calm?0:.04)-.75;cp.set(Math.sin(a)*(innerWidth<innerHeight?400:320),innerWidth<innerHeight?190:135,Math.cos(a)*(innerWidth<innerHeight?400:320));ct.set(0,innerWidth<innerHeight?-60:-14,0);cam.position.copy(cp)}
   else if(cine){cam.position.set(212+Math.sin(T*.2)*4,16,160);ct.set(156,4,122);cp.copy(cam.position);jump=1}
-  else{const s=mode==='sub',b=mode==='balloon',f=s?tmp.set(sv.x,sv.y+1.5,sv.z):tmp.copy(me.g.position).setY(me.g.position.y+(b?3+ride*3:1.9)),D=mode==='rail'?14:s?(atVent?19:13):b?13+clamp(ride)*12:zoom,pt=b?clamp(pitch+.1,-.6,.55):pitch;
+  else{const s=mode==='sub',b=mode==='balloon',y3=mode==='fly',sd=y3&&fl.ph==='drop',f=sd?tmp.copy(hur.sonde.position).setY(hur.sonde.position.y+2):s?tmp.set(sv.x,sv.y+1.5,sv.z):y3?tmp.copy(me.g.position).setY(me.g.position.y+5):tmp.copy(me.g.position).setY(me.g.position.y+(b?3+ride*3:1.9)),D=sd?13:y3?(innerWidth<innerHeight?46:38):mode==='rail'?14:s?(atVent?19:13):b?13+clamp(ride)*12:zoom,pt=b?clamp(pitch+.1,-.6,.55):pitch;
     const want=new V(f.x+Math.sin(yaw)*Math.cos(pt)*D,f.y+Math.sin(pt)*D,f.z+Math.cos(yaw)*Math.cos(pt)*D);
     if(!b){const fl=s?height(want.x,want.z)+1:Math.max(Math.max(...[[0,0],[2,0],[-2,0],[0,2],[0,-2]].map(([a,b])=>height(want.x+a,want.z+b)))+1.5,waterAt(want.x,want.z)+.5);if(want.y<fl)want.y=fl;if(s&&sv.y<-3)want.y=Math.min(want.y,-1.1)}
     const k=b||jump?1:1-Math.exp(-dt*9);cp.lerp(want,k);ct.lerp(f,b||jump?1:1-Math.exp(-dt*14));jump=0;cam.position.copy(cp);if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}}
@@ -166,6 +197,8 @@ function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint
   const under=mode==='sub'&&cam.position.y<sea.y-.3,h=clamp(alt/35000);
   if(under){const a=clamp(-sv.y/22),b=clamp((-sv.y-18)/30);low.copy(COL.w0).lerp(COL.w1,a).lerp(COL.w2,b);S.fog.near=mix(8,3,b);S.fog.far=mix(105,46,b);SKY.top.value.copy(low);SKY.low.value.copy(low);SKY.glow.value=0;SKY.star.value=0;hemi.intensity=mix(1.5,.3,Math.max(a*.75,b));sun.intensity=mix(1.4,0,clamp(-sv.y/20));deep.lamp.intensity=mix(0,420,clamp((-sv.y-8)/22));deep.glow.intensity=b*380;deep.snow.position.set(cam.position.x,cam.position.y,cam.position.z)}
   else{const e=sst(0,.5,h);top2.copy(blend('top')).lerp(COL.hi,sst(0,.35,h)).lerp(COL.space,sst(.3,.9,h));low.copy(blend('low')).lerp(A('#7fb6d6'),e);const far=CLIMATES.reduce((a,c,i)=>a+c.far*CW[i],0)*(playing&&mode!=='balloon'?1:1.7);S.fog.near=mix(far*.16,900,e);S.fog.far=mix(far,4800,e);SKY.top.value.copy(top2);SKY.low.value.copy(low);SKY.glow.value=1-CW[3]*.85;SKY.star.value=sst(.55,1,h);hemi.intensity=1.5-CW[3]*.35;sun.intensity=CLIMATES.reduce((a,c,i)=>a+c.sun*CW[i],0);deep.glow.intensity=0}
+  if(mode==='fly'){const w=fl.air,B=w.band*(1-w.wall),L=x=>Math.log(x);low.lerp(FC.band,B*.85).lerp(FC.wall,w.wall).lerp(FC.eye,w.eye);top2.lerp(FC.bandT,B*.9).lerp(FC.wall,w.wall).lerp(FC.eyeT,w.eye);SKY.top.value.copy(top2);SKY.low.value.copy(low);
+    const far=Math.exp(mix(mix(mix(L(3000),L(950),B),L(85),w.wall),L(1900),w.eye));S.fog.near=far*mix(.14,.05,w.wall);S.fog.far=far;const d=Math.max(B*.75,w.wall);hemi.intensity=mix(1.5,.75,d);sun.intensity=mix(2.7,.25,d);SKY.glow.value=1-d;hur.lit.value=mix(.92,.62,d)+w.eye*.08}
   S.fog.color.copy(low);U.fogC.value.copy(low);U.fogR.value.set(S.fog.near,S.fog.far);sky.position.copy(cam.position);
   const c=playing?(mode==='sub'?tmp.set(sv.x,sv.y,sv.z):me.g.position):tmp.set(0,7,0);sun.target.position.copy(c);sun.position.copy(c).addScaledVector(U.sun.value,130);const e=playing?60:330;if(sun.shadow.camera.right!==e){Object.assign(sun.shadow.camera,{left:-e,right:e,top:e,bottom:-e});sun.shadow.camera.updateProjectionMatrix()}
   if(quiet)return;drawSigns();R.render(S,cam);
@@ -176,6 +209,6 @@ function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=
 {const o=new THREE.OrthographicCamera(-325,325,235,-235,1,600),pr=R.getPixelRatio();o.position.set(5,300,-5);o.up.set(0,0,-1);o.lookAt(5,0,-5);clouds.visible=wx.storm.visible=false;S.fog.near=U.fogR.value.x=4000;S.fog.far=U.fogR.value.y=5000;sun.position.copy(U.sun.value).multiplyScalar(400);Object.assign(sun.shadow.camera,{left:-330,right:330,top:330,bottom:-330,far:900});sun.shadow.camera.updateProjectionMatrix();R.setPixelRatio(1);R.setSize(780,564,false);R.render(S,o);chart=R.domElement.toDataURL('image/jpeg',.85);R.setPixelRatio(pr);clouds.visible=wx.storm.visible=true;fit()}
 drawLog();$('go').disabled=false;$('go').textContent=got.size?'Go back to the island':'Step onto the island';
 $('go').onclick=()=>fade(()=>{$('start').hidden=true;$('play').hidden=false;jump=1;yaw=1.5;view.focus({preventScroll:true});say(matchMedia('(pointer:coarse)').matches?'Use the round pad to walk. Drag anywhere to look':'Walk with W A S D or the arrow keys. Drag to look',7)});
-window.meteora={P,key(k,v){K[k]=v},run(s,f){quiet=1;for(let t=0;t<s;t+=.05){f&&f();step(.05)}quiet=0;step(.01)},sv:()=>sv,step,set(o){if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch;if('melt'in o)meltTo=o.melt;if('ride'in o)ride=o.ride;jump=1},state:()=>({mode,T,ride,melt,near:near&&near.id,cardId,got:[...got],ts:ts&&ts.t})};
+window.meteora={P,key(k,v){K[k]=v},run(s,f){quiet=1;for(let t=0;t<s;t+=.05){f&&f();step(.05)}quiet=0;step(.01)},sv:()=>sv,step,set(o){if('yaw'in o)yaw=o.yaw;if('pitch'in o)pitch=o.pitch;if('melt'in o)meltTo=o.melt;if('ride'in o)ride=o.ride;jump=1},fl:()=>fl,state:()=>({mode,T,ride,melt,near:near&&near.id,cardId,got:[...got],ts:ts&&ts.t})};
 requestAnimationFrame(frame);
 }

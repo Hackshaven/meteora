@@ -22,12 +22,13 @@ function makeAirfield(scene){
   const g=new THREE.Group();g.position.y=7;scene.add(g);
   const T=[112,-124];mesh(box(5,17,5),'#8a7a68',T[0],8.5,T[1],g);mesh(cyl(4.8,3.6,3.6,8),'#24404a',T[0],18.6,T[1],g);mesh(cyl(5.2,5.2,.5,8),'#f6f3ea',T[0],20.6,T[1],g);mesh(cyl(.08,.1,7,5),'#c9ced0',T[0],24,T[1],g);SOLID.push([T[0],T[1],3,3]);
   const plane=(x,z,r,s,props)=>{const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=r;p.scale.setScalar(s);g.add(p);const W='#f4f6f5',f=mesh(new THREE.CapsuleGeometry(1.5,17,8,18),W,0,3.4,0,p);f.rotation.x=Math.PI/2;mesh(box(3.06,.35,17),'#1d5fa8',0,3.3,0,p);const w=mesh(box(26,.32,3.2),'#dfe5e6',0,3.1,1,p);mesh(box(9,.25,2),'#dfe5e6',0,4.2,-9,p);const t=mesh(box(.3,4.6,2.8),W,0,6.4,-9,p);t.rotation.x=-.18;mesh(box(.32,1.2,2.5),'#d9532c',0,7.7,-9.3,p);
-    mesh(box(2.2,.8,.8),'#24404a',0,4.3,8.6,p);for(const q of props){const e=mesh(cyl(.6,.5,4,12),W,q,3.1,2.6,p);e.rotation.x=Math.PI/2;mesh(box(4,.34,.1),'#33383b',q,3.1,4.7,p);mesh(box(.34,4,.1),'#d9532c',q,3.1,4.72,p)}for(const q of [-3.6,3.6])mesh(cyl(.6,.6,.5,12),'#2b2f31',q,.6,1,p).rotation.z=Math.PI/2;mesh(cyl(.4,.4,.4,10),'#2b2f31',0,.4,7,p).rotation.z=Math.PI/2;return p};
-  plane(150,-150,.5,1.15,[-9.5,-5,5,9.5]);for(const [x,z] of [[108,-160],[120,-166],[186,-140]])plane(x,z,-.6,.42,[0]);SOLID.push([150,-150,4,7]);
+    mesh(box(2.2,.8,.8),'#24404a',0,4.3,8.6,p);const spin=[],gear=[],disc=[];for(const q of props){const e=mesh(cyl(.6,.5,4,12),W,q,3.1,2.6,p);e.rotation.x=Math.PI/2;{const d=mesh(new THREE.CircleGeometry(2.05,28),lam('#cfd6d8',{transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}),q,3.1,4.75,p);d.castShadow=false;d.visible=false;disc.push(d)}spin.push(mesh(box(4,.34,.1),'#33383b',q,3.1,4.7,p),mesh(box(.34,4,.1),'#d9532c',q,3.1,4.72,p))}for(const [x,y,z] of [[-3.6,.6,1],[3.6,.6,1],[0,.4,7]]){const w=mesh(cyl(y,y,.5,12),'#2b2f31',x,y,z,p),k=mesh(box(.22,2,.22),'#aab2b5',x,y+1.2,z,p);w.rotation.z=Math.PI/2;gear.push(w,k)}return{p,spin,gear,disc}};
+  const p3=plane(150,-150,.5,1.15,[-9.5,-5,5,9.5]);for(const [x,z] of [[108,-160],[120,-166],[186,-140]])plane(x,z,-.6,.42,[0]);SOLID.push([150,-150,4,7]);
   for(const x of [40,225]){mesh(cyl(.09,.12,7,6),'#c9ced0',x,3.5,-182,g);const s=mesh(new THREE.ConeGeometry(.8,3.6,10,1,true),lam('#ff7a2b',{side:THREE.DoubleSide}),x+1.7,6.8,-182,g);s.rotation.z=-1.4}
   for(let i=0;i<=26;i++)for(const z of [-210.5,-187.5])mesh(ball(.28,8),new THREE.MeshBasicMaterial({color:'#fff3b0'}),-34+i*12.6,.3,z,g).castShadow=false;
   // weather radar on the prairie
   const r=new THREE.Group();r.position.set(236,height(236,-160)-7,-160);g.add(r);for(let i=0;i<4;i++)mesh(cyl(.2,.3,13,6),'#c9ced0',i%2?2:-2,6.5,i>1?2:-2,r);mesh(ball(4.6,24),'#ffffff',0,16,0,r);
+  p3.home=()=>{p3.p.position.set(150,0,-150);p3.p.rotation.set(0,.5,0);p3.gear.forEach(w=>w.visible=true);p3.disc.forEach(d=>d.visible=false);p3.spin.forEach(s=>s.rotation.z=.6)};return p3;
 }
 function makeGlobe(scene){
   const g=new THREE.Group();g.position.set(SOS.x,7,SOS.z);g.rotation.y=Math.PI/2;g.scale.setScalar(1.6);scene.add(g);const dome=mesh(ball(12.5,48),new THREE.MeshPhongMaterial({color:'#f3f6f7',shininess:30}),0,24.6,0,g);dome.receiveShadow=false;for(let i=0;i<12;i++){const a=(i+.5)/12*TAU,l=mesh(cyl(.3,.4,11,8),'#ffffff',Math.cos(a)*11.9,15.2,Math.sin(a)*11.9,g);l.rotation.set(-Math.sin(a)*.12,0,Math.cos(a)*.12)}
@@ -144,9 +145,9 @@ function makeWeather(scene){
   const N=900,box3=48,p=new Float32Array(N*3);for(let i=0;i<N*3;i++)p[i]=rnd()*box3;const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(p.slice(),3));const flakes=new THREE.Points(sg,new THREE.PointsMaterial({color:'#ffffff',size:.17,transparent:true}));
   const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:'#cfe0e8',transparent:true}));for(const o of [flakes,rain]){o.frustumCulled=false;o.visible=false;scene.add(o)}
   const wrap=(v,c)=>((v-c)%box3+box3)%box3-box3/2+c;
-  return{cm,storm,tick(t,cam,snow,wet){flakes.visible=snow>.03;rain.visible=wet>.03;const c=cam.position;
+  return{cm,storm,vx:0,vz:0,tick(t,cam,snow,wet){flakes.visible=snow>.03;rain.visible=wet>.03;const c=cam.position;
     if(flakes.visible){const a=sg.attributes.position;for(let i=0;i<N;i++)a.setXYZ(i,wrap(p[i*3]+Math.sin(t*.6+i)*1.2+t*1.2,c.x),wrap(p[i*3+1]-t*2.6,c.y),wrap(p[i*3+2]+Math.cos(t*.5+i),c.z));a.needsUpdate=true;flakes.material.opacity=Math.min(.95,snow)}
-    if(rain.visible){const a=rg.attributes.position;for(let i=0;i<N;i++){const x=wrap(p[i*3]-t*7,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2],c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x+.28,y+1.3,z)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,wet*.55)}}};
+    if(rain.visible){const a=rg.attributes.position;for(let i=0;i<N;i++){const x=wrap(p[i*3]-t*7,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2],c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x+.28+this.vx*.035,y+1.3,z+this.vz*.035)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,wet*.55)}}};
 }
 const STOPS=[{n:'Meteora Plaza',x:-6,z:50},{n:'Coral Coast',x:-124,z:36},{n:'Ice Bay',x:-134,z:-42},{n:'Prairie Airfield',x:98,z:-114},{n:'Storm Coast',x:108,z:94}];
 function makeRail(scene){
