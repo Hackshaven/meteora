@@ -33,7 +33,7 @@ To check it, run `npx playwright install chromium` once, then `node tests/run.js
 
 ## Putting it online
 
-Cloudflare deploys every push to `main` as the Worker `meteora`. `src/worker.js` asks for one shared password before it serves anything. The password is a secret on the Worker named `PASSWORD`, and it never goes in this repository. Changing it signs everyone out.
+Cloudflare deploys every push to `main` as the Worker `meteora`, at <https://meteora.erichackathorn.workers.dev>. `src/worker.js` asks for one shared password before it serves anything. The password is a secret on the Worker named `PASSWORD`, and it never goes in this repository. Changing it signs everyone out.
 
 ## License
 
