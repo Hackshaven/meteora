@@ -15,7 +15,7 @@ function shoreD(x,z){let d=1e9,c=false;for(let i=0,j=COAST.length-1;i<COAST.leng
 const ICE_RIDGE=[[-78,-212],[-68,-170],[-72,-122],[-94,-84]], STORM_RIDGE=[[100,62],[135,51],[172,44],[208,30]];
 const HUB={x:20,z:8},SOS={x:-42,z:0},MAP={x:150,z:-108,y:7.75},BAL={x:84,z:-148},SPIN={x:176,z:43},HALL={x:70,z:54},ACRE={x:34,z:150},VENT={x:-400,z:64},FIRE={x:-207,z:68};
 // Level ground: x, z, half width, half depth, height, blend
-const PADS=[[12,6,46,40,7,12],[SOS.x,SOS.z,30,30,7,12],[HALL.x,HALL.z,22,21,7,10],[MAP.x,MAP.z,26,18,7,8],[130,-150,74,26,7,12],[130,-198,168,12,7,12],[-160,-68,5,5,5.75,12],[140,52,6,6,17,15],[SPIN.x,SPIN.z,9,9,17,13],[ACRE.x,ACRE.z,24,10,7,12],[148,120,12,40,5.2,14],[-20,-108,15,13,8,11],[330,-172,30,32,6,14],[-30,184,11,11,7,12],[-193,68,4.5,4.5,30,7],[-180,-55,4.6,4.6,6.5,3],[-175,-44,4,4,6.3,3],[-187,-47,3.6,3.6,5.9,3],[-168,-48,3.6,3.6,6.8,3],[-184,-37,3.2,3.2,5.4,3]];
+const PADS=[[12,6,46,40,7,12],[SOS.x,SOS.z,30,30,7,12],[HALL.x,HALL.z,22,21,7,10],[MAP.x,MAP.z,26,18,7,8],[130,-150,74,26,7,12],[130,-198,168,12,7,12],[-160,-68,5,5,5.75,12],[140,52,6,6,17,15],[SPIN.x,SPIN.z,9,9,17,13],[ACRE.x,ACRE.z,24,10,7,12],[148,120,12,40,5.2,14],[-20,-108,15,13,8,11],[330,-172,30,32,6,14],[-30,184,11,11,7,12],[-193,68,4.5,4.5,30,7],[-180,-55,4.6,4.6,6.5,3],[-175,-44,4,4,6.3,3],[-187,-47,3.6,3.6,5.9,3],[-168,-48,3.6,3.6,6.8,3],[-184,-37,3.2,3.2,5.4,3],[-128,-68,7.5,6,4.8,5],[63,-61,6,5,8.9,4]];
 const PONDS=[[-180,-55,5.6],[-175,-44,5],[-187,-47,4.6],[-168,-48,4.6],[-184,-37,4.2]].map(([x,z,r])=>{const p=PADS.find(p=>p[0]===x&&p[1]===z);return{x,z,r,y:p[4]}});
 const padD=(x,z,p)=>Math.hypot(Math.max(Math.abs(x-p[0])-p[2],0),Math.max(Math.abs(z-p[1])-p[3],0));
 // Boardwalks: from, to, half width, deck height
@@ -66,8 +66,9 @@ const AREA={x0:-560,x1:400,z0:-300,z1:300};
 // The monorail loops through every land
 // Signposts: where they stand, then each board with the point it aims at
 const POSTS=(()=>{const I='#2f7fa6',C='#11846f',A='#9a6b12',T='#46545c',M='#0b3a4a',R='#b3401d';return[
+ [-119,-55.5,['Ice core camp',-126,-64,I],['Glacier overlook',-140,-58,I],['Meteora Plaza',-98,-42,M]],
  [-78,-8,['Ice Bay',-90,-34,I],['Coral Coast',-90,24,C],['Meteora Plaza',-50,2,M]],
- [33,-31,['Prairie Airfield',52,-62,A],['Space weather',-12,-37,M],['Meteora Plaza',22,-2,M]],
+ [33,-31,['Prairie Airfield',52,-62,A],['Space weather',-12,-37,M],['Meteora Plaza',22,-2,M],['The old pine',50,-55,A]],
  [14,45,['Storm Coast',26,80,T],['Forecast center',42,50,R],['Science sphere',-20,14,M]],
  [-7,-40,['Space weather',-16,-62,M],['Prairie Airfield',38,-35,A],['Ice Bay',-60,-28,I]],
  [-143,-45.5,['Glacier overlook',-159,-62,I],['Working waterfront',-168,-32,R],['Meteora Plaza',-112,-49,M],['Beaver ponds',-166,-52,I]],
@@ -190,7 +191,7 @@ function scatter(scene,geo,mat,list,shadow=true){
 }
 function makePlants(scene){
   const lines=PATHS.map(p=>[p.l.filter((_,i)=>i%2===0),p.w]);
-  const clear=(x,z)=>STOPS.every(s=>{for(let a=2;a<s.len+7;a+=3){const q=s.at(a,0);if(Math.hypot(x-q[0],z-q[1])<6)return false}return true})&&POSTS.every(p=>Math.hypot(x-p[0],z-p[1])>6)&&Math.hypot(x+193,z-66)>17&&!(Math.abs(x+114)<14&&Math.abs(z+39)<9)&&PONDS.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+3)&&!(Math.abs(x+215)<7&&z>116&&z<150)&&!(x>268&&z<-105)&&!(Math.abs(x+30)<17&&z>150)&&!(Math.abs(x+240)<10&&Math.abs(z-94)<9)&&!(x>30&&x<60&&z>38&&z<62)&&PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
+  const clear=(x,z)=>STOPS.every(s=>{for(let a=2;a<s.len+7;a+=3){const q=s.at(a,0);if(Math.hypot(x-q[0],z-q[1])<6)return false}return true})&&POSTS.every(p=>Math.hypot(x-p[0],z-p[1])>6)&&Math.hypot(x+193,z-66)>17&&!(Math.abs(x+114)<14&&Math.abs(z+39)<9)&&PONDS.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+3)&&Math.hypot(x+126,z+66)>13&&Math.hypot(x-62,z+61)>12&&!(Math.abs(x+215)<7&&z>116&&z<150)&&!(x>268&&z<-105)&&!(Math.abs(x+30)<17&&z>150)&&!(Math.abs(x+240)<10&&Math.abs(z-94)<9)&&!(x>30&&x<60&&z>38&&z<62)&&PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
   const pine=[],oak=[],palm=[],flower=[],tuft=[];
   for(let i=0;i<15000;i++){const x=-256+rnd()*566,z=-226+rnd()*440,y=height(x,z);if(y<1.5)continue;const w=climate(x,z),k=w.indexOf(Math.max(...w)),f=rnd();
     if(k===0?f>.6:k===1?f>.75:k===2?f>.62:k===3?f>.5:f>.6)continue;if(!clear(x,z))continue;const sl=Math.abs(height(x+1,z)-y)+Math.abs(height(x,z+1)-y);if(sl>1.7)continue;const s=.8+rnd()*.8,r=rnd()*TAU,q=rnd();
