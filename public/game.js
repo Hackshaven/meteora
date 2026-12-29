@@ -44,14 +44,21 @@ let got=new Set();try{got=new Set(JSON.parse(localStorage.getItem('meteora')||'[
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let sayT=0,cardId='',room=null;
 function say(t,s=4){$('hint').textContent=t;$('hint').hidden=!t;sayT=s}
-let cine=0;function setCard(h='',cls='',acts=[]){cardId='';cine=0;const c=$('card');c.hidden=!h;c.className=cls;c.innerHTML=h;if(acts.length){const d=document.createElement('div');d.className='acts';acts.forEach(([n,f,stay],i)=>{const b=document.createElement('button');b.textContent=n;if(!i)b.className='go';b.onclick=()=>{f();if(!stay)$('view').focus({preventScroll:true})};d.append(b)});c.append(d)}}
+// Every card can be closed. It folds down to a small button with its name, or goes away for good if it only had news to give
+let folded=0,calmAt=[0,0,0],cardAt=[0,0,0];const hush=()=>{calmAt=[P.x,P.z,T+1]};// the card for this same spot starts folded, so one popup doesn't follow another
+function fold(on=1){folded=on&&!$('card').hidden?1:0;$('card').classList.toggle('folded',!!folded);const o=$('open'),t=$('card').querySelector('h2')?.textContent||'Card';o.hidden=!folded;o.textContent=t;o.setAttribute('aria-label','Show '+t)}
+function closeCard(){const c=$('card');if(c.hidden||folded)return;if(!c.classList.contains('found'))return fold();const b=[...c.querySelectorAll('.acts button')].pop();if(G.busy&&b)b.click();else{near=null;setCard()}hush()}
+let cine=0;function setCard(h='',cls='',acts=[]){const was=folded&&$('open').textContent;cardId='';cine=0;cardAt=[P.x,P.z,T];const c=$('card');c.hidden=!h;c.className=cls;c.innerHTML=h;if(acts.length){const d=document.createElement('div');d.className='acts';acts.forEach(([n,f,stay],i)=>{const b=document.createElement('button');b.textContent=n;if(!i)b.className='go';b.onclick=()=>{f();if(cls==='found'&&c.hidden)hush();if(!stay)$('view').focus({preventScroll:true})};d.append(b)});c.append(d)}
+  if(h){const x=document.createElement('button');x.className='x';x.setAttribute('aria-label','Close');x.textContent='×';x.onclick=()=>{closeCard();$('view').focus({preventScroll:true})};c.append(x)}
+  fold(h&&cls!=='found'&&(T<calmAt[2]&&Math.hypot(P.x-calmAt[0],P.z-calmAt[1])<4||was&&was===c.querySelector('h2')?.textContent))}
+$('open').onclick=()=>{calmAt[2]=0;fold(0)};$('hint').onclick=()=>say('');
 function found(id,p){if(G.tour)return;const first=!got.has(id);got.add(id);try{localStorage.setItem('meteora',JSON.stringify([...got]))}catch{}drawLog();const w=WIN[id],all=first&&got.size===LOG.length;
   setCard(`<h2>${esc(w[0])}</h2><p>${esc(p||w[1])}</p><p><a href="${w[2]}" target="_blank" rel="noopener">${esc(w[3])}</a></p>`,'found',[[all?'What did I explore?':'Keep exploring',()=>{near=null;all?finale():setCard()}]]);cardId='found'}
 function finale(){setCard('<h2>You explored Meteora</h2><p>From the Sun to the sea floor, all on one island. There is still something under the highway, if you have not found it.</p>','found',[['Keep exploring',()=>{near=null;setCard()}]]);cardId='found'}
 
-function drawLog(){$('logb').textContent=`Field log ${got.size}/${LOG.length}`;$('log').innerHTML='<h2>Field log</h2><button id="mapo">Open the map</button>'+mods.map(m=>m.LOGHTML?m.LOGHTML():'').join('')+'<ol>'+LOG.map((l,i)=>`<li><button data-i="${i}" class="${got.has(l.id)?'done':''}"><i>${i+1}</i><span>${l.n}</span><small>${l.t}</small></button></li>`).join('')+'</ol><p>Choose one to find it on the map.</p><button id="wipe">Start the log over</button>'}
+function drawLog(){$('logb').textContent=`Field log ${got.size}/${LOG.length}`;$('log').innerHTML='<h2>Field log</h2><button class="x" id="logx" aria-label="Close">×</button><button id="mapo">Open the map</button>'+mods.map(m=>m.LOGHTML?m.LOGHTML():'').join('')+'<ol>'+LOG.map((l,i)=>`<li><button data-i="${i}" class="${got.has(l.id)?'done':''}"><i>${i+1}</i><span>${l.n}</span><small>${l.t}</small></button></li>`).join('')+'</ol><p>Choose one to find it on the map.</p><button id="wipe">Start the log over</button>'}
 $('logb').onclick=()=>{const o=$('log').hidden;$('log').hidden=!o;$('logb').setAttribute('aria-expanded',o)};
-$('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tourgo'){G.startTour(b.textContent[0]==='B'?undefined:0);return}if(b.id==='wipe'){got.clear();try{localStorage.removeItem('meteora')}catch{}mods.forEach(m=>m.wipe&&m.wipe());drawLog();return}G.openMap(LOG[b.dataset.i])};
+$('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='logx')return $('logb').click();if(b.id==='tourgo'){G.startTour(b.textContent[0]==='B'?undefined:0);return}if(b.id==='wipe'){got.clear();try{localStorage.removeItem('meteora')}catch{}mods.forEach(m=>m.wipe&&m.wipe());drawLog();return}G.openMap(LOG[b.dataset.i])};
 function go(l){if(G.stop)G.stop();if(mode==='fly')return fade(()=>{endFly();P.x=l.x;P.z=l.z;P.fly=P.air=0;P.y=l.y??floor(l.x,l.z,-50);P.h=l.look+Math.PI;yaw=l.look;near=null});if(mode!=='walk'||ts)return say(ts?'Get to high ground first':'Finish this ride first');fade(()=>{G.drop();P.x=l.x;P.z=l.z;P.fly=P.air=0;P.y=l.y??floor(l.x,l.z,-50);P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
 function fade(f){$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},260)}
 
@@ -74,7 +81,7 @@ const depthM=y=>y>-.5?0:Math.pow(clamp(-y/60),1.7)*2500;
 
 /* Input */
 const K={},st={x:0,y:0,on:0};let up=0,dn=0;
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();if(k.startsWith('arrow')||k===' ')if(e.target.tagName!=='BUTTON'||k!==' ')e.preventDefault();K[k]=1;if(k==='e'&&!e.repeat&&!G.tour)$('card').querySelector('.go')?.click();if(k==='escape')$('log').hidden=true});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();if(k.startsWith('arrow')||k===' ')if(e.target.tagName!=='BUTTON'||k!==' ')e.preventDefault();K[k]=1;if(k==='e'&&!e.repeat&&!G.tour){if(folded)fold(0);else $('card').querySelector('.go')?.click()}if(k==='escape'){if(!$('log').hidden)$('log').hidden=true;else if($('map').hidden&&$('tv').hidden&&!G.tour)closeCard()}});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});addEventListener('blur',()=>{for(const k in K)K[k]=0});
 const stick=$('stick'),knob=stick.firstElementChild,mv=e=>{const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/44,y=(e.clientY-r.top-r.height/2)/44;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}st.x=x;st.y=y;knob.style.transform=`translate(${x*36}px,${y*36}px)`};
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);st.on=1;mv(e)};stick.onpointermove=e=>{if(st.on)mv(e)};stick.onpointerup=stick.onpointercancel=()=>{st.on=st.x=st.y=0;knob.style.transform=''};
@@ -145,11 +152,12 @@ function train(dt){const L=rail.len;if(mode==='rail'){tw=0;return tr=ru}if(tw>0)
 function ride2(dt){ru+=13*dt/rail.len;const u=ru-6.9/rail.len,[x,y,z]=railAt(u),a=railAt(u+.004),h=Math.atan2(a[0]-x,a[2]-z);if(yaw===undefined){yaw=h+Math.PI+.42;pitch=.42;jump=1}if(dragged<=0)yaw+=Math.atan2(Math.sin(h+Math.PI+.42-yaw),Math.cos(h+Math.PI+.42-yaw))*(1-Math.exp(-dt*1.2));me.g.position.set(x,y+2.75,z);me.g.rotation.y=h;P.x=x;P.z=z;P.y=y;P.h=h;
   const k=STOPS.findIndex(s=>{const d=((s.u+6.9/rail.len-ru)%1+1.5)%1-.5;return Math.abs(d)*rail.len<26});if(k!==railCard){railCard=k;if(k<0)setCard();else{const s=STOPS[k];setCard(`<h2>${esc(s.n)}</h2>`,'',[['Get off here',()=>fade(()=>{mode='walk';P.x=s.gx;P.z=s.gz;P.y=s.top;yaw=s.r+Math.PI+.12;P.h=s.r;pitch=.24;jump=1;railCard=-1;near={id:'stop'+k};setCard();cardId='stop'+k})]])}}}
 function stations(){
+  if(cardId==='found'&&mode==='walk'&&!room&&!G.busy&&T-cardAt[2]>6&&Math.hypot(P.x-cardAt[0],P.z-cardAt[1])>16)closeCard();// walked away from it
   if(mode!=='walk'||ts||cardId==='found'||G.busy)return;
   const high=P.air||P.y-floor(P.x,P.z)>3,l=room?room.spots():LOG.map(s=>({id:s.id,n:s.n,r:s.r,d:s.wet?Math.hypot(P.x-s.x,P.z-s.z,P.y-s.y):high?999:Math.hypot(P.x-s.x,P.z-s.z)}));if(!room)l.push(...mods.flatMap(m=>m.spots?m.spots():[]).filter(s=>s.air||!high),...high?[]:[{id:'acre',r:7,d:Math.hypot(P.x-41,P.z-147.4)},{id:'spin',r:7,d:Math.hypot(P.x-SPIN.x,P.z-SPIN.z)},{id:'reef',r:9,d:Math.hypot(P.x+141,P.z-114)},...STOPS.map((s,i)=>({id:'stop'+i,r:7,d:P.y>s.top-1?Math.hypot(P.x-s.gx,P.z-s.gz):99}))]);
   const c=l.filter(s=>s.d<s.r).sort((a,b)=>a.d-b.d)[0]||null,id=c?c.id:null;if(id===(near&&near.id)&&(cardId===id||!id))return;
-  near=c;if(!c)return setCard();
-  const s=SPOT[id];setCard(`<h2>${esc(s.n||c.n)}</h2><p>${esc(s.p)}</p>`+(s.melt?`<label for="warm">Warming<input id="warm" type="range" min="0" max="1" step="0.01" value="${meltTo}"></label>`:'')+(s.html?s.html():''),'',s.a());cardId=id;if(s.wire)s.wire();
+  const keep=folded&&near&&near.id===id;near=c;if(!c)return setCard();
+  const s=SPOT[id];setCard(`<h2>${esc(s.n||c.n)}</h2><p>${esc(s.p)}</p>`+(s.melt?`<label for="warm">Warming<input id="warm" type="range" min="0" max="1" step="0.01" value="${meltTo}"></label>`:'')+(s.html?s.html():''),'',s.a());cardId=id;if(s.wire)s.wire();if(keep)fold();
   if(s.melt)$('warm').oninput=e=>{meltTo=+e.target.value}}
 /* Hurricane flight */
 let fl=null;
@@ -224,7 +232,7 @@ function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint
     const want=new V(f.x+Math.sin(yaw)*Math.cos(pt)*D,f.y+Math.sin(pt)*D,f.z+Math.cos(yaw)*Math.cos(pt)*D);
     if(room)room.cam(want);else if(uw()){const g=height(want.x,want.z)+.7;want.y=Math.min(Math.max(want.y,g),waterAt(want.x,want.z)-.9)}else if(!b){const fl=s?height(want.x,want.z)+1:Math.max(Math.max(...[[0,0],[2,0],[-2,0],[0,2],[0,-2]].map(([a,b])=>height(want.x+a,want.z+b)))+1.5,waterAt(want.x,want.z)+.5);if(want.y<fl)want.y=fl;if(s&&sv.y<-3)want.y=Math.min(want.y,-1.1)}
     const k=b||jump?1:1-Math.exp(-dt*9);cp.lerp(want,k);ct.lerp(f,b||jump?1:1-Math.exp(-dt*14));jump=0;cam.position.copy(cp);if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}}
-  cam.lookAt(ct);{const c=playing&&!$('card').hidden&&!(near&&near.id==='globe'&&mode==='walk'),h=innerHeight,w=innerWidth;lift+=((G.tour?G.tour.lift:c?(w<h?.17:.13):0)-lift)*(1-Math.exp(-dt*5));cam.setViewOffset(w,h,0,lift*h,w,h)}
+  cam.lookAt(ct);{const c=playing&&!$('card').hidden&&!folded&&!(near&&near.id==='globe'&&mode==='walk'),h=innerHeight,w=innerWidth;lift+=((G.tour?G.tour.lift:c?(w<h?.17:.13):0)-lift)*(1-Math.exp(-dt*5));cam.setViewOffset(w,h,0,lift*h,w,h)}
   /* light and air */
   const swim=mode==='walk'&&!room,uy=G.tour?cam.position.y*.62:swim?P.y*.62:sv.y,under=(mode==='sub'||swim)&&cam.position.y<(swim?waterAt(cam.position.x,cam.position.z):sea.y)-.3,h=clamp(alt/35000);
   if(under){const a=clamp(-uy/22),b=clamp((-uy-18)/30);low.copy(COL.w0).lerp(COL.w1,a).lerp(COL.w2,b);S.fog.near=mix(8,3,b);S.fog.far=mix(105,46,b);SKY.top.value.copy(low);SKY.low.value.copy(low);SKY.glow.value=0;SKY.star.value=0;hemi.intensity=mix(1.5,.3,Math.max(a*.75,b));sun.intensity=mix(1.4,0,clamp(-uy/20));deep.lamp.intensity=swim?0:mix(0,420,clamp((-sv.y-8)/22));deep.glow.intensity=b*380;deep.snow.position.set(cam.position.x,cam.position.y,cam.position.z)}

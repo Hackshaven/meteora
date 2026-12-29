@@ -106,7 +106,7 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
     const o=b.dataset.do;if(o==='back'||o==='on'){if(vid&&vid.duration){const n=vid.duration;vid.currentTime=((vid.currentTime+(o==='on'?10:-10))%n+n)%n}}else if(o==='north')face(90,-90);else if(o==='south')face(-90,-90);else if(o==='spin'){if(spin){spin=0;lonTo=null}else free()}
     const s=el.querySelector('[data-do=spin]');if(s)s.textContent=spin?'Hold it still':'Let it spin'};
   el.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};// arrows scroll the list, not the visitor
-  addEventListener('keydown',e=>{if(e.key==='Escape')shut()});document.addEventListener('visibilitychange',()=>{if(vid&&document.hidden)vid.pause()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){e.stopImmediatePropagation();shut()}},true);document.addEventListener('visibilitychange',()=>{if(vid&&document.hidden)vid.pause()});
 
   G.LOG.find(l=>l.id==='globe').t='See the Earth right now, then load a dataset';
   G.SPOT.globe={get n(){return cur?cur.title:'Science sphere'},get p(){return cur?cur.notice||(vid?'':'A still picture of the whole planet.'):busy?`Loading ${busy}…`:err||'This is the Earth right now. It is night where the globe is dark'+(u.hasCloud.value?', and the clouds are from a recent satellite picture.':'.')},

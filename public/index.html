@@ -30,6 +30,9 @@ h1,h2,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}
 #log #hunt{border-top:1px solid #10303b22;margin-top:10px;padding-top:10px;display:grid;gap:8px}#log #hunt p{margin:0}
 #card canvas{display:block;width:100%;height:auto;border-radius:8px;background:#0b3a4a}#ret{position:fixed;left:50%;top:50%;width:96px;height:96px;margin:-48px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0b3a4a88;pointer-events:none}#ret.on{border-color:#ffd34d;border-width:6px}
 #card .acts button:disabled{opacity:.55;cursor:default}
+#card h2:first-child{padding-right:40px}#log .x{float:right;margin:-44px -10px 0 0}#card .x{position:absolute;top:4px;right:4px}:is(#card,#log) .x{width:46px;height:46px;padding:0;background:none;font-size:30px;line-height:1;font-weight:400}:is(#card,#log) .x:hover{background:#e9d9b4}#card.folded{display:none}
+#open{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:calc(100% - 24px);min-height:46px;padding:10px 18px;background:var(--sand);box-shadow:0 2px 8px #0004}#open::after{content:'';display:inline-block;margin-left:10px;border:6px solid transparent;border-bottom-color:currentColor;border-top:0;vertical-align:2px}
+@media(max-width:800px){#log:not([hidden])~:is(#card,#open),.tvon :is(#card,#open){display:none}}
 #card.found{border-top:8px solid var(--coral)}
 #log{z-index:5;position:fixed;right:12px;top:66px;width:min(350px,calc(100% - 24px));max-height:calc(100% - 84px);overflow:auto;background:var(--sand);border-radius:14px;padding:16px;box-shadow:0 6px 24px #0005}
 #log #mapo{width:100%;margin:10px 0 2px;background:var(--coral);color:#210b02}#log ol{list-style:none;margin:10px 0 0;padding:0}#log li button{width:100%;text-align:left;background:none;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;padding:9px 4px;border-radius:8px;border-top:1px solid #10303b22}
@@ -39,7 +42,7 @@ h1,h2,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}
 #lift{position:fixed;right:16px;bottom:30px;display:grid;gap:8px}#lift button{width:84px;min-height:54px;touch-action:none}
 #fly{position:fixed;right:16px;bottom:30px;width:152px;min-height:52px;background:var(--coral);color:#210b02;box-shadow:0 2px 8px #0004}body.air #lift{bottom:90px;grid-template-columns:1fr 1fr;width:152px}body.air #lift button{width:auto;padding:8px;min-height:52px}
 #start #go2{background:var(--sand);color:var(--ink)}#log #tourgo{width:100%;margin:8px 0 0;background:#e9d9b4}
-body.touring :is(#top,#card,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#log){display:none!important}
+body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#log){display:none!important}
 #tour{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 32px);overflow:auto;background:var(--sand);border-radius:14px;padding:10px 18px 16px;box-shadow:0 6px 24px #0005;display:grid;gap:8px}
 .ttop{display:flex;align-items:center;gap:12px;font-size:14px}.ttop .tland{flex:1;font-weight:600}.ttop button{background:none;padding:10px 0;text-decoration:underline;font-size:15px}.tbar{height:4px;border-radius:2px;background:#10303b22}.tbar i{display:block;height:100%;border-radius:2px;background:var(--coral)}
 #tour h2:focus{outline:none}#tour h2 small{font-size:13px;font-weight:600;background:var(--deep);color:#fff;border-radius:6px;padding:4px 7px 2px;vertical-align:middle}.twhy{font-size:15px;color:#2b4b56}
@@ -69,6 +72,7 @@ body.touring :is(#top,#card,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#log){dis
 #tvs{width:100%;height:48px;font:600 17px/1.2 Overpass,system-ui,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:4px 12px;background:#fff;color:var(--ink)}#tvt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#tvt button{min-height:44px;padding:8px 12px;font-size:15px}#tvt [aria-pressed=true]{background:var(--deep);color:#fff}
 #tvl{list-style:none;margin:6px 0 0;padding:0}#tvl button{width:100%;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:none;padding:8px 4px;border-radius:8px;border-top:1px solid #10303b22}#tvl button:hover{background:#e9d9b4}#tvl img,#tvl i{width:84px;height:56px;object-fit:cover;border-radius:6px;background:var(--deep)}#tvl small{display:block;font-weight:400;margin-top:2px}
 .tvc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tvc button{padding:8px 12px;font-size:15px}.tvleg{display:block;max-width:100%;max-height:240px;margin:8px 0;background:#fff;border-radius:6px}#tvb{width:100%;height:auto}.tvw{border-left:0;background:#ffd9c9;border-radius:8px;padding:10px 12px;font-weight:600}#tvd{font-weight:800;font-size:19px!important;font-variant-numeric:tabular-nums}
+@media(pointer:coarse){#open,body.dive #open{bottom:158px}body.ride #open{bottom:18px}}@media(max-height:520px){body #open,body.dive #open{left:auto;right:180px;bottom:14px;transform:none;max-width:calc(100% - 330px)}}
 </style></head><body>
 <div id="view" role="application" aria-label="3D island. Move with the arrow keys or W A S D, drag to look, press E to act." tabindex="0"></div>
 <div id="signs" aria-hidden="true"></div>
@@ -80,6 +84,7 @@ body.touring :is(#top,#card,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#log){dis
 <section id="map" hidden aria-label="Island map"><header><h2>Island map</h2><span></span><button id="mapzoom">Zoom in</button><button id="mapx">Close</button></header><div id="mapbox"><div id="mapin"><img id="mapimg" alt="The island from above"><canvas id="maproute" width="1420" height="940"></canvas><svg id="mapme" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 8 0 4-7 8z"/></svg></div></div><footer id="mapfoot" aria-live="polite"></footer></section>
 <section id="log" hidden aria-label="Field log"></section>
 <section id="card" hidden aria-live="polite"></section>
+<button id="open" hidden></button>
 <div id="stick" aria-hidden="true"><i></i></div>
 <button id="fly" hidden>Fly</button>
 <div id="lift" hidden><button id="up">Rise</button><button id="dn">Dive</button></div>
