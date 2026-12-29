@@ -27,13 +27,13 @@ The weather is a saved snapshot, not live.
 
 ## Running it
 
-`npm install`, put `PASSWORD="anything"` in a file called `.dev.vars`, then `npm run dev`.
+`npm install`, then `npm run dev`.
 
 To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
 
 ## Putting it online
 
-Cloudflare deploys every push to `main` as the Worker `meteora`, at <https://meteora.erichackathorn.workers.dev>. `src/worker.js` asks for one shared password before it serves anything. The password is a secret on the Worker named `PASSWORD`, and it never goes in this repository. Changing it signs everyone out.
+Cloudflare deploys every push to `main` as the Worker `meteora`, at <https://meteora.erichackathorn.workers.dev>. The site is open to anyone with the link. `public/_headers` asks search engines not to list it while it's a prototype.
 
 ## License
 

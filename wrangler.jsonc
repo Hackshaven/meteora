@@ -2,11 +2,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "meteora",
-  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  // The Worker answers for every file, so nothing loads without the password.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
-  "ratelimits": [{ "name": "TRIES", "namespace_id": "71043", "simple": { "limit": 10, "period": 60 } }]
+  "assets": { "directory": "./public" }
 }

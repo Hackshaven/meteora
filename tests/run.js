@@ -1,6 +1,6 @@
 // Plays scenes from this folder in a simulated browser and prints anything unexpected.
 //   node tests/run.js d:n7 m:q2        d is a desktop window, m is a phone-sized one
-// Set BASE_URL and PASSWORD to test a running Worker; otherwise it serves public/ itself.
+// Set BASE_URL to test a running site; otherwise it serves public/ itself.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../public'), out = path.join(__dirname, 'out');
 const three = path.join(__dirname, '../node_modules/three/build/three.min.js');
@@ -16,7 +16,6 @@ async function play(browser, base, spec) {
   await p.route('**/three@0.160.0/**', r => r.fulfill({ path: three, contentType: 'text/javascript' }));
   await p.route('**/fonts.g*/**', r => r.abort());
   await p.goto(base);
-  if (process.env.PASSWORD) { await p.fill('#p', process.env.PASSWORD); await p.click('button'); }
   await p.waitForFunction('window.meteora', null, { timeout: 60000 });
   await require('./' + scene)(p, n => p.screenshot({ path: path.join(out, `${spec.replace(':', '_')}_${n}.png`) }));
   await p.close();
