@@ -5,6 +5,7 @@ MODS.push(G=>{
   const {S,P,esc}=G,TW=G.twins,mph=v=>Math.round(v*1.15078),ft=m=>Math.round(m*3.28084);
   /* The storms, in the order of TWINS. One line is one report: the month, day, hour and minute (UTC), then temperature (°C), wind direction, wind and gust (knots),
      miles you can see, cloud cover, and weather, as airports code them, joined with +. A dash is something the airport didn't report.
+     top: the strongest gust, where a report names a higher one between readings than its own gust column (PK WND 27056/0104 in the 01:14 report from Utqiaġvik).
      Newport has two more: wave height (m) and seconds between waves. src: where the story comes from */
   const STORMS=[
     {n:'the storm of August 2000',s:'Arctic storm, 2000',y:2000,at:'the Utqiaġvik airport',step:4.6,top:56,rows:`
