@@ -77,7 +77,7 @@ const POSTS=(()=>{const I='#2f7fa6',C='#11846f',A='#9a6b12',T='#46545c',M='#0b3a
  [-127,50,['Coral nursery',-139,60,C],['Mauna Loa',-152,47,C],['Swim with the fish',-139,95,C],['Meteora Plaza',-100,34,M]],
  [50,-108,['Weather balloon',66,-119,A],['Weather map',90,-98,A],['Meteora Plaza',46,-88,M]],
  [183,-113,['Tornado Alley',206,-148,R],['Storm Coast',204,-74,T],['Hurricane flight',141,-138,A],['Weather map',168,-107,A]],
- [139,103,['Tsunami beach',160,110,T],['Prairie Airfield',131,84,A],['Tsunami sensor',185,115,T],['Meteora Plaza',104,99,M]],
+ [139,103,['Tsunami beach',160,110,T],['Prairie Airfield',131,84,A],['Tsunami sensor',185,115,T],['Waves offshore',172,147,T],['Meteora Plaza',104,99,M]],
  [50,104,['Satellite launch',45,128,R],['Storm Coast',100,102,T],['Meteora Plaza',28,80,M]],
  [-38,139,['Satellite launch',-28,154,R],['Coral Coast',-60,98,C],['Storm Coast',6,150,T]],
  [-250,79,['Deep dive',-275,76,C],['Deep-sea expedition',-241,95,R],['Mauna Loa',-222,34,C],['Monk seal beach',-222,112,C]]]})();
