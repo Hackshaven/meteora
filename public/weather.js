@@ -23,7 +23,7 @@ MODS.push(G=>{
 
   /* Everything on the table follows from where the map is centered and how far it's zoomed */
   let dirty=1,ml=null,ready=0,failed=0,skin=null,wait=0;const follow=[];
-  function layout(){dirty=0;v.z=clamp(v.z,Z[0],Z[1]);v.lng=clamp(v.lng,-168,-52);v.lat=clamp(v.lat,14,71);cx=mercX(v.lng);cy=mercY(v.lat);K=TW*512*2**v.z/W;real=EARTH*Math.cos(v.lat*Math.PI/180)/K;vs=Math.max(3e-4,1/real);
+  function layout(){dirty=0;v.z=clamp(v.z,Z[0],Z[1]);v.lng=clamp(v.lng,-168,-52);v.lat=clamp(v.lat,14,71);cx=mercX(v.lng);cy=mercY(v.lat);K=TW*512*2**v.z/W;real=EARTH*Math.cos(v.lat*Math.PI/180)/K;vs=Math.max(6e-4+6e-4*sst(4,6.5,v.z),1/real);
     const tz=clamp(Math.floor(v.z)+(phone?0:1),2,11);let lo=1e9;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const h=elev(cx+(i/NX-.5)*TW/K,cy+(j/NZ-.5)*TD/K,tz);hgt[j*(NX+1)+i]=h;if(h<lo)lo=h}
     base=lo*sst(4.5,6,v.z);for(let n=0;n<hgt.length;n++)hgt[n]=(hgt[n]-base)*vs;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)pos[((j+1)*VX+i+1)*3+1]=hgt[j*(NX+1)+i];
     {const w=$('wxs');if(w)w.textContent=Math.max(1,Math.round(vs*real))}geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();for(const f of follow)f();if(ml)ml.jumpTo({center:[v.lng,v.lat],zoom:v.z})}
@@ -117,7 +117,7 @@ MODS.push(G=>{
   const oldNear=map.near;map.floor=(x,z)=>ready?Math.max(0,lift(x-MAP.x,z-MAP.z)):0;
   map.near=(x,z)=>{if(!live())return oldNear(x,z);let b=null,d=1.7;for(const s of shownSt){const e=Math.hypot(x-MAP.x-s.x,z-MAP.z-s.z);if(e<d){d=e;b=s}}return b};
   let coldOnce=0;map.live=s=>{if(!live())return false;if(over&&sel){map.pin.visible=true;map.pin.position.set(sel.x,sel.top+.75,sel.z)}if(over||!s){const o=!over&&layers.warn?warnsAt(P.x-MAP.x,P.z-MAP.z)[0]:null;G.show(o?[['You are standing in',o.ev]]:radar.past&&layers.storm?[['Saved storm day','April 26, 2024']]:[['Live weather map','Reports as of '+clock(stAt)]]);if(!over||!sel)map.pin.visible=false;return true}
-    map.pin.visible=true;map.pin.position.set(s.x,s.top+.75+Math.sin(G.T*4)*.12,s.z);G.show([['Station',nameOf(s)],['Temperature',s.t+'°F'],['Sky',skyOf(s)]]);if(s===coldest&&!over&&Math.hypot(P.x-MAP.x-s.x,P.z-MAP.z-s.z)<1.5){if(!coldOnce){coldOnce=1;winCold(s)}}else if(G.cardId!=='found')coldOnce=0;return true};
+    map.pin.visible=true;map.pin.position.set(s.x,s.top+.75+Math.sin(G.T*4)*.12,s.z);G.show([[esc(nameOf(s).replace(/\/[^,]*/,'')),s.t+'°F, '+skyOf(s).toLowerCase()]]);if(s===coldest&&!over&&Math.hypot(P.x-MAP.x-s.x,P.z-MAP.z-s.z)<1.5){if(!coldOnce){coldOnce=1;winCold(s)}}else if(G.cardId!=='found')coldOnce=0;return true};
 
   /* Standing over the map: drag to move it, pinch or scroll to zoom, tap a column to read it */
   let over=0,spot=null;const pane=document.createElement('div');pane.id='over';pane.hidden=true;pane.tabIndex=0;pane.setAttribute('role','application');pane.setAttribute('aria-label','Weather map. Arrow keys move it, plus and minus zoom.');$('play').prepend(pane);
