@@ -137,15 +137,25 @@ function makeReef(scene){
   return{set(v){for(const q of mats)q.emissiveIntensity=.62*sst(.15,.8,v)}};
 }
 // Weather that belongs to a place: snow over the bay, rain and a standing storm over the coast
+// Rain, snow and the clouds that hang over each land. twins.js says how much of each there is
 function makeWeather(scene){
-  const l=[];for(let i=0;i<30;i++){const a=rnd()*TAU,r=Math.sqrt(rnd())*95,x=178+Math.cos(a)*r*1.1,z=98+Math.sin(a)*r,s=13+rnd()*12;for(let k=0;k<3;k++)l.push({x:x+(k-1)*s*.8,y:66+rnd()*14,z:z+(rnd()-.5)*s,s,sy:s*.4})}
-  const cm=new THREE.MeshLambertMaterial({color:'#77858d',emissive:'#4a565e',emissiveIntensity:.6,fog:false});const storm=scatter(scene,new THREE.IcosahedronGeometry(1,2),cm,l,false);storm.receiveShadow=false;
+  // One bank of clouds per land, in the order of CLIMATES: center, how far it reaches each way, and how low it hangs. The cloudier the place, the more of its bank is drawn
+  const storm=new THREE.Group();scene.add(storm);let seed2=77;const own=()=>(seed2=seed2*16807%2147483647)/2147483647;
+  const banks=[[-145,-128,85,80,72],[-185,84,85,80,76],[185,-155,165,58,70],[178,98,104,95,66],[12,28,95,88,84]].map(([cx,cz,rx,rz,y0],n)=>{const r=n===3?rnd:own,l=[];for(let i=0;i<30;i++){const a=r()*TAU,q=Math.sqrt(r()),x=cx+Math.cos(a)*q*rx,z=cz+Math.sin(a)*q*rz,s=13+r()*12;for(let k=0;k<3;k++)l.push({x:x+(k-1)*s*.8,y:y0+r()*14,z:z+(r()-.5)*s,s,sy:s*.4})}
+    const m=scatter(storm,new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({emissiveIntensity:.6,fog:false,transparent:true}),l,false);m.receiveShadow=false;m.computeBoundingSphere();m.frustumCulled=true;m.at=[cx,cz,rx+25,rz+25,y0];return m});
+  const PALE=new C('#eef3f5'),GREY=new C('#77858d'),DARK=new C('#525f67'),GLOW=[new C('#94a3ab'),new C('#7a8992'),new C('#3c474f')];
+  // cover: 0 is a clear sky and 1 is overcast. wet: rain or snow falling from it
+  const bank=(n,cover,wet)=>{const m=banks[n],c=m.material,a=sst(.3,.9,cover),b=clamp(wet*1.4);m.count=Math.round(30*clamp(cover))*3;m.visible=m.count>0;c.color.copy(PALE).lerp(GREY,a).lerp(DARK,b);c.emissive.copy(GLOW[0]).lerp(GLOW[1],a).lerp(GLOW[2],b)};
   const N=900,box3=48,p=new Float32Array(N*3);for(let i=0;i<N*3;i++)p[i]=rnd()*box3;const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(p.slice(),3));const flakes=new THREE.Points(sg,new THREE.PointsMaterial({color:'#ffffff',size:.17,transparent:true}));
   const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:'#cfe0e8',transparent:true}));for(const o of [flakes,rain]){o.frustumCulled=false;o.visible=false;scene.add(o)}
-  const wrap=(v,c)=>((v-c)%box3+box3)%box3-box3/2+c;
-  return{cm,storm,vx:0,vz:0,off:0,tick(t,cam,snow,wet){if(this.off)snow=wet=0;flakes.visible=snow>.03;rain.visible=wet>.03;const c=cam.position;
-    if(flakes.visible){const a=sg.attributes.position;for(let i=0;i<N;i++)a.setXYZ(i,wrap(p[i*3]+Math.sin(t*.6+i)*1.2+t*1.2,c.x),wrap(p[i*3+1]-t*2.6,c.y),wrap(p[i*3+2]+Math.cos(t*.5+i),c.z));a.needsUpdate=true;flakes.material.opacity=Math.min(.95,snow)}
-    if(rain.visible){const a=rg.attributes.position;for(let i=0;i<N;i++){const x=wrap(p[i*3]-t*7,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2],c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x+.28+this.vx*.035,y+1.3,z+this.vz*.035)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,wet*.55)}}};
+  // Thin a bank out while you fly through it, so you can still see where you're going
+  const part=c=>{for(const m of banks){const [x,z,a,b,y]=m.at,e=Math.hypot((c.x-x)/a,(c.z-z)/b);m.material.opacity=1-.75*sst(1.25,1,e)*sst(y-28,y-10,c.y)}};
+  const wrap=(v,c)=>((v-c)%box3+box3)%box3-box3/2+c;let was=0,rx=0,rz=0,sx=0,sz=0;
+  // wind: meters a second toward the east and the south. How far it has carried the rain and snow is added up, so a change in the wind doesn't make them jump
+  return{storm,bank,vx:0,vz:0,off:0,wind:[-6,0],tick(t,cam,snow,wet){const dt=clamp(t-was,0,.1),[wx,wz]=this.wind;was=t;rx+=wx*1.2*dt;rz+=wz*1.2*dt;sx+=wx*.5*dt;sz+=wz*.5*dt;if(this.off)snow=wet=0;flakes.visible=snow>.03;rain.visible=wet>.03;const c=cam.position;part(c);
+    // Light rain is fewer drops, not just fainter ones
+    if(flakes.visible){const a=sg.attributes.position,n=Math.round(N*clamp(.25+snow));sg.setDrawRange(0,n);for(let i=0;i<n;i++)a.setXYZ(i,wrap(p[i*3]+Math.sin(t*.6+i)*1.2+sx,c.x),wrap(p[i*3+1]-t*2.6,c.y),wrap(p[i*3+2]+Math.cos(t*.5+i)+sz,c.z));a.needsUpdate=true;flakes.material.opacity=Math.min(.95,.35+snow)*sst(.03,.12,snow)}
+    if(rain.visible){const a=rg.attributes.position,n=Math.round(N*clamp(.2+wet)),lx=wx*1.2*1.3/34,lz=wz*1.2*1.3/34;rg.setDrawRange(0,n*2);for(let i=0;i<n;i++){const x=wrap(p[i*3]+rx,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2]+rz,c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x-lx+this.vx*.035,y+1.3,z-lz+this.vz*.035)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,.18+wet*.42)*sst(.03,.12,wet)}}};
 }
 function makeRail(scene){
   const root=scene,R=new THREE.Group();scene.add(R);scene=R;
