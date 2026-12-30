@@ -71,13 +71,13 @@ Each land has a twin, a real place whose latest weather report sets its sky, win
 | Storm Coast | Newport, Oregon | KONP, K6S2, and buoy 46050 for the waves |
 | Meteora Plaza | Boulder, Colorado | KBDU, KBJC |
 
-`TWINS` in `twins.js` lists them, and the Worker's `/live/lands` asks for the same stations, so change both together. A reading more than three hours old isn't used, and neither is a temperature far from what both stations have been saying. If a land has no good report, it shows a saved one and its sign says so.
+`TWINS` in `twins.js` lists them, and the Worker's `/live/lands` asks for the same stations, so change both together. A reading more than three hours old isn't used, and neither is a temperature far from what both stations have been saying. If a land has no good report, it shows a saved one and its sign says so. Sensors fail one at a time, so a report can lack its wind or its sky. The sign then says it wasn't reported, and the land borrows the look from another recent report.
 
-`twins.js` turns a report into the look of a land (`now` on each entry of `CLIMATES`), and `air` and `blend` in `game.js` mix the lands together as you cross between them. The title screen, the balloon, the submersible, the hurricane flight and the trip offshore keep the look chosen for them (`was`).
+`twins.js` turns a report into the look of a land (`now` on each entry of `CLIMATES`), and `air` and `blend` in `game.js` mix the lands together as you cross between them. The title screen, the balloon, the submersible, the hurricane flight and the trip offshore keep the look chosen for them (`was`). The size of the island's waves is live everywhere.
 
 The lands share one clock, so it's day in all of them, even when it's night at the twin. Everyone sees the same weather because everyone reads the same reports, so nothing is sent between visitors.
 
-`twin1` in `tests/` shows today's weather. `twin2` puts in weather of its own, from a gale to a flat calm, and checks how odd reports are handled. `twin3` checks the waves in small and very big seas, and `twin4` checks what happens when the reports don't load.
+`twin1` in `tests/` shows today's weather. `twin2` puts in weather of its own, from a gale to a flat calm, and checks how odd reports are handled. `twin3` checks the waves in small and very big seas, `twin4` checks what happens when the reports don't load, and `twin5` checks that the title screen keeps its look.
 
 ## The big globe
 
