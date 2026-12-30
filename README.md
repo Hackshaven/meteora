@@ -28,7 +28,7 @@ A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby si
 
 ## The weather map
 
-[MapLibre GL JS](https://maplibre.org) draws the map flat and out of sight, and `weather.js` lays that picture over real terrain on the pavilion floor. Station reports come from aviationweather.gov through the Worker (`/wx/stations`), because that site doesn't let other websites read it. Warnings come straight from api.weather.gov. Many list forecast zones instead of a shape, so `zones.json` holds simplified outlines of those zones. Storms come from NOAA's MRMS radar mosaic on Amazon, which covers the lower 48 states: phones load 8 height slices and larger screens 12. If the map or the stations won't load, a map saved on December 28, 2026 stays in its place.
+[MapLibre GL JS](https://maplibre.org) draws the map flat and out of sight, and `weather.js` lays that picture over real terrain on the pavilion floor. Station reports come from aviationweather.gov through the Worker (`/wx/stations`), because that site doesn't let other websites read it. Warnings come straight from api.weather.gov. Many list forecast zones instead of a shape, so `zones.json` holds simplified outlines of those zones. Storms come from NOAA's MRMS radar mosaic on Amazon, which covers the lower 48 states: phones load 8 height slices and larger screens 12. The color key on screen (`RAIN` in `weather.js`) has to match `COLOR` in `radar-worker.js`. If the map or the stations won't load, a map saved on December 28, 2026 stays in its place.
 
 ## The big globe
 
