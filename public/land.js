@@ -47,8 +47,9 @@ const CLIMATES=[
  {n:'Meteora Plaza',at:[[0,10],[-40,0],[60,20],[20,130],[-50,130],[30,-50],[-40,-60]],t:66,low:'#bfe0e2',top:'#2f86b8',sun:2.6,far:900}];
 function climate(x,z){const w=CLIMATES.map(c=>Math.exp(-Math.min(...c.at.map(p=>Math.hypot(x-p[0],z-p[1])))/13)),s=w.reduce((a,b)=>a+b,1e-30);return w.map(v=>v/s)}
 
-function height(x,z){
-  const d=x<-330||x>396||Math.abs(z)>290?-60:shoreD(x,z);
+// sd: the distance to the shore, if you already have it
+function height(x,z,sd){
+  const d=x<-330||x>396||Math.abs(z)>290?-60:sd??shoreD(x,z);
   let h=d>0?7*sst(-2,26,d):-15*sst(0,38,-d);
   if(d>0){h+=(Math.sin(x*.05+1)*Math.cos(z*.045)+.5*Math.sin(x*.12+z*.1))*1.7*sst(14,34,d);
     const rough=.86+.16*Math.sin(x*.13+z*.08)+.12*Math.sin(x*.31-z*.24),rise=sst(0,14,d),fd=Math.hypot(x-FIRE.x,z-FIRE.z);
@@ -62,6 +63,8 @@ function height(x,z){
   return h;
 }
 const AREA={x0:-560,x1:400,z0:-300,z1:300};
+
+const SEABED={N:480,M:300,a:null};
 
 // The monorail loops through every land
 // Signposts: where they stand, then each board with the point it aims at
@@ -92,7 +95,8 @@ const ROOFS=[[ACRE.x,ACRE.z,.35,23,3.7,16.05],[HALL.x+6,HALL.z+3,0,8,11,16.2],[H
 const liftAt=(x,z)=>{for(const [a,b,r,w,d,h] of ROOFS){const u=x-a,v=z-b;if(Math.abs(u*Math.cos(r)-v*Math.sin(r))<w&&Math.abs(u*Math.sin(r)+v*Math.cos(r))<d)return h}for(const s of STOPS)if(Math.abs(x-s.x)<36&&Math.abs(z-s.z)<36){const h=s.lift(x,z);if(h>-99)return h}return -99};
 // Water height, matched in the shader below
 const sea={y:0,on:0,recede:0,amp:0,wx:300};
-function waterAt(x,z){
+// The water without its waves: sea level and the tsunami. waterAt in ocean.js adds the waves
+function stillAt(x,z){
   if(!sea.on)return sea.y;
   const m=sst(52,94,z)*(1-sst(240,340,z)), f=x-sea.wx;
   return sea.y-sea.recede*m*sst(174,216,x)+sea.amp*m*(f<0?Math.exp(-((f/6)**2)):Math.exp(-((f/42)**2)));
@@ -127,37 +131,12 @@ function makeLand(scene){
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
   const lm=new THREE.MeshLambertMaterial({vertexColors:true}),paint={value:paintGround()};lm.onBeforeCompile=s=>{s.uniforms.paint=paint;s.vertexShader='varying vec2 pq,gp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npq=vec2((position.x+262.)/580.,1.-(position.z+236.)/454.);gp=position.xz;');s.fragmentShader='varying vec2 pq,gp;float gh(vec2 p){return fract(sin(dot(p,vec2(12.7,78.2)))*4375.5);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+vec2(1.,1.)),f.x),f.y);}uniform sampler2D paint;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(pq.x>0.&&pq.x<1.&&pq.y>0.&&pq.y<1.){vec4 k=texture2D(paint,pq);diffuseColor.rgb=mix(diffuseColor.rgb,k.rgb,k.a);}diffuseColor.rgb*=.9+.13*gn(gp*2.2)+.07*gn(gp*.35);')};
   const m=new THREE.Mesh(g,lm);m.receiveShadow=true;scene.add(m);
-  // The same heights as a texture, so the water can colour itself by depth and foam at the shore
-  const N=480,M=300,a=new Uint16Array(N*M);
-  for(let j=0;j<M;j++)for(let i=0;i<N;i++)a[j*N+i]=THREE.DataUtils.toHalfFloat(height(AREA.x0+(i+.5)/N*w,AREA.z0+(j+.5)/M*d));
-  const t=new THREE.DataTexture(a,N,M,THREE.RedFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;U.map.value=t;
-}
-
-function makeWater(scene){
-  const g=new THREE.PlaneGeometry(2,2,250,250);g.rotateX(-Math.PI/2);const p=g.attributes.position;
-  const far=u=>{const s=Math.sign(u),a=Math.abs(u);return s*(a<.8?a/.8*430:430+((a-.8)/.2)**2*5700)};
-  for(let i=0;i<p.count;i++){p.setX(i,far(p.getX(i)));p.setZ(i,far(p.getZ(i)))}
-  const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,side:THREE.DoubleSide,
-  vertexShader:`uniform float t,sea;uniform vec4 ts;varying vec3 w;varying float crest;
-  void main(){vec3 p=position;p.y=sea;float m=smoothstep(52.,94.,p.z)*(1.-smoothstep(240.,340.,p.z)),f=p.x-ts.w;crest=0.;
-  if(ts.x>.5){float k=f<0.?exp(-f*f/36.):exp(-f*f/1764.);p.y+=m*(ts.z*k-ts.y*smoothstep(174.,216.,p.x));crest=m*ts.z*exp(-f*f/40.)*.16;}
-  p.y+=.14*sin(p.x*.13+t*1.1)*sin(p.z*.16+t*.8);w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`uniform float t,sea;uniform sampler2D map;uniform vec3 fogC,sun;uniform vec2 fogR;varying vec3 w;varying float crest;
-  float n(vec2 p){return sin(p.x*1.3+t*.9+sin(p.y*.9))*sin(p.y*1.1-t*.7+sin(p.x*.7));}
-  void main(){vec2 q=vec2((w.x+560.)/960.,(w.z+300.)/600.);bool inside=q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.;
-  float d=inside?w.y-texture2D(map,q).r:20.;d=min(mix(d,20.,smoothstep(.43,.495,max(abs(q.y-.5),abs(q.x-.5)))),30.);
-  vec3 V=normalize(cameraPosition-w);float dist=length(cameraPosition-w),k=1./(1.+dist*.02);
-  vec3 N=normalize(vec3(k*(.16*cos(w.x*.5+t*1.3)+.1*n(w.xz*.7)),1.,k*(.16*cos(w.z*.45-t)+.1*n(w.zx*.6+3.))));
-  if(!gl_FrontFacing)N=-N;
-  vec3 c=mix(vec3(.30,.76,.74),vec3(.035,.36,.47),smoothstep(0.,7.,d));c=mix(c,vec3(.02,.22,.34),smoothstep(8.,40.,d));
-  float fr=pow(1.-max(dot(N,V),0.),4.);c=mix(c,fogC*1.02,fr*.65);
-  c+=pow(max(dot(reflect(-sun,N),V),0.),90.)*vec3(1.,.9,.7)*.8;
-  float foam=smoothstep(.75+.35*n(w.xz*.5),.0,d-.25*sin(t*.9+w.x*.05))*.85+crest*(.7+.3*n(w.xz*1.4));
-  c=mix(c,vec3(1.),clamp(foam,0.,.92));float a=mix(.3,1.,smoothstep(1.,9.,d-sea*.85));a=max(a,clamp(foam,0.,1.));
-  c=mix(c,fogC,smoothstep(fogR.x,fogR.y,dist));gl_FragColor=vec4(c,max(a,fr));
-  #include <colorspace_fragment>
-  }`});
-  const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=2;scene.add(m);return m;
+  // The land mesh stops close to the shore on three sides. This carries the sea floor on, or you'd see sky through the shallows
+  const more=new THREE.MeshLambertMaterial({color:K.deep});for(const [x0,x1,z0,z1] of [[399,1300,-900,900],[-300,399,-900,-299],[-300,399,299,900]]){const e=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2),more);e.position.set((x0+x1)/2,-15.1,(z0+z1)/2);scene.add(e)}
+  // The same heights as a texture, with the distance out from the shore, so the sea knows how deep it is and where to break
+  const {N,M}=SEABED,a=new Uint16Array(N*M*2),b=SEABED.a=new Float32Array(N*M*2);
+  for(let j=0,i=0;j<M;j++)for(let k=0;k<N;k++,i+=2){const x=AREA.x0+(k+.5)/N*w,z=AREA.z0+(j+.5)/M*d,s=shoreD(x,z);b[i]=height(x,z,s);b[i+1]=Math.min(60,-s);a[i]=THREE.DataUtils.toHalfFloat(b[i]);a[i+1]=THREE.DataUtils.toHalfFloat(b[i+1])}
+  const t=new THREE.DataTexture(a,N,M,THREE.RGFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;U.map.value=t;
 }
 
 const SKY={top:{value:new C('#2f86b8')},low:{value:new C('#bfe0e2')},sun:U.sun,glow:{value:1},star:{value:0}};
