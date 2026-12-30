@@ -90,14 +90,15 @@ MODS.push(G=>{
   /* The card beside a sign */
   // Where the sun is over the twin: how high now and how high at its best today, in degrees
   function sun(t){const d=new Date(NOW()),n=(d-Date.UTC(d.getUTCFullYear(),0,1))/864e5,b=TAU*(n-80)/365.24,dec=23.44*Math.sin(b),R=Math.PI/180,h=(d.getUTCHours()+d.getUTCMinutes()/60)*15-180+t.lo,s=Math.sin(t.la*R)*Math.sin(dec*R)+Math.cos(t.la*R)*Math.cos(dec*R)*Math.cos(h*R);return{up:Math.asin(s)/R,best:90-Math.abs(t.la-dec)}}
+  const warm=i=>{const w=Math.round(G.melt*(i?8:38));return w>0?` The climate slider in Ice Bay is turned up, so the air here is ${w}°F warmer than the sign.`:''};
   function text(i){const t=TWINS[i],r=now[i],o=[`The sky, wind and air in this land follow ${t.n}, ${t.of}. ${t.why}`];if(!r)return o[0]+' Checking the latest report…';
     o.push(r.saved?`The live report did not load, so this is a saved one from ${SAVED}: ${r.t}°F. ${r.sky}. ${windOf(r)}.`:`At ${time(r.at,t.tz)} ${r.where?`the station ${/^the /.test(r.where)?'at':'in'} ${r.where} reported`:'the airport there reported'} ${r.t}°F. ${r.sky}. ${windOf(r)}.`);
     if(i===3&&sea)o.push(`Buoy ${sea.id}, ${sea.where}, ${sea.saved?`measured ${ft(sea.h)}-foot seas on ${SAVED}. That is a saved reading too`:`measured ${ft(sea.h)}-foot seas ${ago(sea.at)}`}. The waves on this side of the island follow it, and shrink in shallow water.`);
-    const warm=Math.round(G.melt*(i?8:38));if(warm>0)o.push(`The climate slider in Ice Bay is turned up, so the air here is ${warm}°F warmer than the sign.`);
+    if(warm(i))o.push(warm(i).trim());
     const u=sun(t),day=G.night>.3?'':' The lands share one clock, so it is still day here.';if(u.best<-.8)o.push('The sun does not rise there at this time of year.'+day);else if(u.up<-.8)o.push('The sun is down there now.'+day);return o.join(' ')}
   TWINS.forEach((t,i)=>{G.SPOT['twin'+i]={get n(){return G.replay.title(i)?G.replay.title(i):now[i]&&now[i].saved?'Saved weather from '+t.n:'Live from '+t.n},get p(){return over&&over.i===i?G.replay.text(i):text(i)},html:()=>over&&over.i===i?G.replay.html(i):`<p><a href="https://forecast.weather.gov/MapClick.php?lat=${t.la}&lon=${t.lo}" target="_blank" rel="noopener">See the forecast for ${esc(t.n)}</a></p>`,a:()=>G.replay.acts(i)}});
 
-  G.twins={TWINS,now,signs,read,choose,flash,get sea(){return sea},size,get over(){return over},set over(o){over=o},redraw(){drawn=-1e9},
+  G.twins={TWINS,now,signs,read,choose,flash,get sea(){return sea},size,get over(){return over},set over(o){over=o},redraw(){drawn=-1e9},warm,
     // For tests: put any weather in a land, or any sea, and stop asking for the real ones
     hold(){live=0},set(i,m){live=0;now[i]=read(m,NOW(),'');changed()},seas(h,p,w){live=0;sea={h,p,w,at:NOW(),id:'46050',where:'20 nautical miles offshore'};changed()},settle(){skies(0,1);skies(0,1);seas(0,1)}};
   return{solid:TWINS.map(({sign:[x,z,r]})=>[x,z,.3+2*Math.abs(Math.cos(r)),.3+2*Math.abs(Math.sin(r)),7]),

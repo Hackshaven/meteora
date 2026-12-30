@@ -7,7 +7,7 @@ MODS.push(G=>{
      miles you can see, cloud cover, and weather, as airports code them, joined with +. A dash is something the airport didn't report.
      Newport has two more: wave height (m) and seconds between waves. src: where the story comes from */
   const STORMS=[
-    {n:'the storm of August 2000',s:'Arctic storm, 2000',y:2000,at:'the Utqiaġvik airport',step:4.6,rows:`
+    {n:'the storm of August 2000',s:'Arctic storm, 2000',y:2000,at:'the Utqiaġvik airport',step:4.6,top:56,rows:`
 08101753 10 220 24 29 10 OVC -RA
 08101853 7 250 23 33 2 OVC -RA+BR
 08101937 4 250 36 42 5 OVC -RA+BR
@@ -47,7 +47,7 @@ MODS.push(G=>{
 07050415 20 130 16 - 10 SCT -RA
 07050435 19 130 8 - 10 CLR -VCTSRA
 07050515 20 80 5 - 10 CLR -`,
-      p:'A cluster of thunderstorms hit Norman just after 10 at night. The wind went from a breeze to 92 mph in 20 minutes, blew in straight lines rather than spinning like a tornado, and toppled trees and power poles.',not:'It happened after dark. The lands share one clock, so here it plays by day.',src:['https://www.mesonet.org/news/july-begins-with-destructive-winds-ends-in-heat-wave','Oklahoma Mesonet on the July 2026 storms']},
+      p:'A cluster of thunderstorms hit Norman just after 10 at night. The wind went from a breeze to 92 mph in 20 minutes, blew in straight lines rather than spinning like a tornado, and toppled trees and power poles.',not:'It happened after dark.',day:' The lands share one clock, so here it plays by day.',src:['https://www.mesonet.org/news/july-begins-with-destructive-winds-ends-in-heat-wave','Oklahoma Mesonet on the July 2026 storms']},
     {n:'the Great Coastal Gale, 2007',s:'Great Coastal Gale, 2007',y:2007,at:'the Newport airport',step:5,rows:`
 12021131 8 210 27 34 4 OVC -RA 4.96 9.1
 12021251 8 210 32 44 7 OVC - 4.51 9.1
@@ -63,7 +63,7 @@ MODS.push(G=>{
 12031931 16 210 31 45 2 OVC -RA - -
 12032131 14 210 36 53 2 OVC -DZ - -
 12040431 13 210 29 39 4 OVC BR - -`,
-      p:'Two storms in a row battered this coast for three days. The airport went silent for most of a day, and the buoy went silent too. The National Weather Service says the buoy reached 48-foot seas before that.',not:'The waves shrink in shallow water here, as they do at a real beach.',src:['https://www.weather.gov/media/publications/assessments/pac_nw08.pdf','National Weather Service report on the storms']},
+      p:'Three storms in a row battered this coast for three days. The airport went silent for most of a day, and the buoy went silent too. The National Weather Service says the buoy reached 48-foot seas before that.',not:'The waves shrink in shallow water here, as they do at a real beach.',src:['https://www.weather.gov/media/publications/assessments/pac_nw08.pdf','National Weather Service report on the storms']},
     {n:'the March 2003 blizzard',s:'March 2003 blizzard',place:'Broomfield',y:2003,at:'the Broomfield airport, near Boulder,',step:5,rows:`
 03171747 6 300 8 - 10 OVC -RA
 03172345 5 10 20 - 2 VV -SHRA
@@ -80,33 +80,39 @@ MODS.push(G=>{
 03192250 2 180 3 - 10 OVC -`,
       p:'It began as rain, then snowed for most of two days. Boulder got 22.5 inches, Broomfield 31, and parts of the foothills more than 7 feet. It also helped end a long drought.',not:'Snow does not pile up on the island, so picture it to your knees.',src:['https://www.weather.gov/media/bou/March03Snowstorm.pdf','National Weather Service on the 2003 blizzard']}];
   // Turns a line into what twins.js draws. Something that wasn't reported keeps its last look, and the sign says it's missing
-  STORMS.forEach((s,i)=>{const tz=TW.TWINS[i].tz,seen=[];let t=15,sea=null;s.day=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:tz});s.clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:tz,timeZoneName:'short'});
+  STORMS.forEach((s,i)=>{const tz=TW.TWINS[i].tz,seen=[];let t=15,sea=null;s.date=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:tz});s.clock=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:tz,timeZoneName:'short'});
     s.rows=s.rows.trim().split('\n').map(l=>{const [w,temp,dir,spd,gst,vis,sky,wx,h,p]=l.split(' '),n=v=>v==='-'||v===undefined?null:+v,at=Date.UTC(s.y,w.slice(0,2)-1,w.slice(2,4),w.slice(4,6),w.slice(6)),gone=temp==='x';let r;
       if(gone)r={...s.last};else{const m={temp:n(temp)??t,wdir:n(dir),wspd:n(spd),wgst:n(gst),visib:n(vis),cover:sky,wxString:wx==='-'?'':wx.replace(/\+(?=.)/g,(c,k)=>k?' ':c)};t=m.temp;r=TW.read(m,at,'',seen);seen.unshift(m);r.cold=n(temp)===null}
       s.last=r;const now=h!==undefined&&n(h)!==null;if(now)sea={h:n(h),p:n(p),w:r.wind};return{at,r:{...r,at},gone,sea,seaNow:now}});
-    s.top=Math.max(...s.rows.map(q=>q.gone||q.r.mute?0:q.r.gust));s.time=s.rows.length*s.step});
+    s.top=s.top?s.top*.5144:Math.max(...s.rows.map(q=>q.gone||q.r.mute?0:q.r.gust));s.time=s.rows.length*s.step});
 
   /* Playing one. el is the seconds since it began, for whoever started it, so everyone here sees the same step */
-  let on=-1,el=0,step=-1,turn=0;const card=()=>{if(G.near&&/^twin/.test(G.near.id)&&!G.busy){G.near=null;return 1}};
+  let on=-1,el=0,step=-1,turn=0,mine=0;const card=()=>{if(G.near&&/^twin/.test(G.near.id)&&!G.busy){G.near=null;return 1}};
   const here=i=>G.land===i&&G.mode==='walk'&&!G.room;
   function put(i,age=0){on=i;el=age;step=-1;TW.over=null;tick();TW.redraw();card()}
   function tick(){if(on<0)return;const s=STORMS[on],k=Math.floor(el/s.step);if(k>=s.rows.length){const i=on;put(-1);G.adopt(share);if(here(i))G.say(`The replay is over. This is ${TW.TWINS[i].n}'s live weather again`,5);return}
     if(k===step)return;step=Math.max(0,k);const q=s.rows[step];TW.over={i:on,r:q.r,sea:q.sea,q,s};TW.redraw()}
-  function start(i){turn++;put(i);shut=1;G.say(`Replaying ${STORMS[i].n}. This is not happening now`,6)}
+  function start(i){turn++;mine=1;put(i);shut=1;G.say(`Replaying ${STORMS[i].n}. This is not happening now`,6)}
   function stop(){turn++;put(-1)}
   let shut=0;// fold the card once it's built again, so the storm isn't hidden behind it
-  const share=G.shares.replay={near:()=>!G.space,get:()=>[on],key:()=>on+':'+turn,set([i],at,who){const age=(performance.now()-at)/1000;if(i>=0&&age>=STORMS[i].time)i=-1;if(i===on&&(i<0||Math.abs(age-el)<2))return;put(i,age);if(who&&here(i))G.say(`${who||'Someone'} is replaying ${STORMS[i].n}. This is not happening now`,6)}};
+  const share=G.shares.replay={near:()=>!G.space,get:()=>[on,on<0?0:Math.round(el*10)/10],key:()=>on+':'+turn,set([i,e],at,who){const age=(performance.now()-at)/1000+e;if(i>=0&&age>=STORMS[i].time)i=-1;if(i===on&&(i<0||Math.abs(age-el)<2))return;if(who)mine=0;put(i,age);if(who&&here(i))G.say(`${who||'Someone'} is replaying ${STORMS[i].n}. This is not happening now`,6)}};
 
   /* What the sign and the card say */
+  // Whoever started a storm is the one who can stop it, while they're here
+  const theirs=()=>!mine&&share.last&&G.mates().all.some(o=>o.i===share.last.who);
   const windOf=q=>q.gone?'No report from the airport':q.r.mute?'Wind not reported':`Wind ${mph(q.r.wind/.5144)} mph${q.r.gust>q.r.wind+1?`, gusts ${mph(q.r.gust/.5144)}`:''}`;
   const seaOf=q=>q.seaNow?`Seas ${ft(q.sea.h)} feet at the buoy`:'Buoy not reporting',skyOf=q=>q.gone?'':q.r.sky;
-  G.replay={STORMS,start,stop,get on(){return on},get step(){return step},
+  G.replay={STORMS,start,stop,get on(){return on},get step(){return step},skip(s){el+=s},
     label:i=>on===i&&i>=0?STORMS[i].s:'',
     title:i=>on===i?'Replay: '+STORMS[i].s:'',
-    acts:i=>on===i?[['Back to live weather',stop]]:[['Replay '+STORMS[i].n,()=>start(i)]],
-    text(i){const s=STORMS[i];return`This is a replay, not live weather. It is ${s.n.replace(/, \d+$/,'')}, starting on ${s.day.format(s.rows[0].at)}. Each step is a real report from ${s.at.replace(/,$/,'')}${i===3?' and buoy 46050':''}, and ${Math.round((s.rows[s.rows.length-1].at-s.rows[0].at)/36e5)} hours pass in about ${Math.round(s.time)} seconds. ${s.p} The strongest gust in these reports is ${mph(s.top/.5144)} mph. ${s.not}`},
+    acts:i=>on===i?theirs()?[]:[['Back to live weather',stop]]:[['Replay '+STORMS[i].n,()=>start(i)]],
+    text(i){const s=STORMS[i];return`This is a replay, not live weather. It is ${s.n.replace(/, \d+$/,'')}, starting on ${s.date.format(s.rows[0].at)}. Each step is a real report from ${s.at.replace(/,$/,'')}${i===3?' and buoy 46050':''}, and ${Math.round((s.rows[s.rows.length-1].at-s.rows[0].at)/36e5)} hours pass in about ${Math.round(s.time)} seconds. ${s.p} The strongest gust in these reports is ${mph(s.top/.5144)} mph. ${s.not}${s.day&&G.night<=.3?s.day:''}${TW.warm(i)}`},
     html:i=>`<p><a href="${STORMS[i].src[0]}" target="_blank" rel="noopener">${esc(STORMS[i].src[1])}</a></p>`,
     // Lines for the sign: where, when, wind, sky, sea
     lines(i){const q=STORMS[i].rows[Math.max(0,step)];return{n:STORMS[i].s,place:STORMS[i].place||TW.TWINS[i].n,gone:q.gone,when:STORMS[i].clock.format(q.at),wind:windOf(q),sky:skyOf(q),sea:i===3?seaOf(q):'',temp:q.gone||q.r.cold?'':q.r.t+'°F'}}};
-  let tagged=0;return{always(){const tag=on>=0&&G.land===on&&(G.mode==='walk'||G.mode==='rail')?1:0;if(tag!==tagged)document.body.classList.toggle('replay',!!(tagged=tag));if(on>=0)el+=G.dw;tick();if(shut&&G.near&&G.near.id==='twin'+on&&G.cardId===G.near.id){shut=0;G.fold(1)}else if(shut&&on<0)shut=0}}
+  // On a tour the panel is hidden, so a line at the top says a replay is on. Elsewhere hints move down to make room for the panel's extra line
+  const note=document.createElement('div');note.id='renote';note.setAttribute('role','status');note.hidden=true;document.body.append(note);let tagged=0,high=0,said='';
+  return{always(){const tag=here(on)||G.mode==='rail'&&G.land===on?1:0;if(tag!==tagged)document.body.classList.toggle('replay',!!(tagged=tag));
+    if(tag){const h=G.$('read').offsetHeight;if(h!==high)document.body.style.setProperty('--hud',(high=h)+'px')}
+    const w=on>=0&&G.tour?`Replay, not live, in ${CLIMATES[on].n}: ${STORMS[on].s}`:'';if(w!==said){note.textContent=said=w;note.hidden=!w}if(on>=0)el+=G.dw;tick();if(shut&&G.near&&G.near.id==='twin'+on&&G.cardId===G.near.id){shut=0;G.fold(1)}else if(shut&&on<0)shut=0}}
 });

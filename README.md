@@ -87,13 +87,13 @@ The card beside each sign can replay a famous storm from that place:
 
 | Land | Storm | Strongest gust in the replay |
 | --- | --- | --- |
-| Ice Bay | The storm of August 2000 at Utqiaġvik | 63 mph |
+| Ice Bay | The storm of August 2000 at Utqiaġvik | 64 mph |
 | Coral Coast | Hurricane Irma at Key West, 2017 | 94 mph |
 | Prairie Airfield | The Fourth of July windstorm at Norman, 2026 | 92 mph |
 | Storm Coast | The Great Coastal Gale at Newport, 2007, with seas up to 40 feet | 83 mph |
 | Meteora Plaza | The March 2003 blizzard, from the Broomfield airport near Boulder | 29 mph |
 
-A replay must never pass for live weather. Its sign turns orange and says "REPLAY, NOT LIVE", and the panel at the top of the screen says so too while you're in that land. It lasts about a minute, then the live weather comes back.
+A replay must never pass for live weather. Its sign turns orange and says "REPLAY, NOT LIVE", and the panel at the top of the screen says so too while you're in that land. On a tour, a line at the top says it. It lasts about a minute, then the live weather comes back.
 
 `STORMS` in `replay.js` holds the reports, copied from the airports' own (the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/download.phtml) keeps them) and from [buoy 46050's 2007 file](https://www.ndbc.noaa.gov/station_history.php?station=46050). What an airport didn't report, the sign says is missing. `PLAYS` in `park.mjs` has to match how long each one lasts, and `replay1` checks that. `replay1` and `replay2` play all five, and `visit8` checks that two visitors see the same thing.
 
