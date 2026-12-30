@@ -30,20 +30,21 @@ MODS.push(G=>{
       vec3 c=mix(vec3(.18,1.,.5),vec3(.55,.25,1.),smoothstep(.3,.85,v.y));c=mix(c,vec3(1.,.35,.65),smoothstep(.09,0.,v.y)*.5);gl_FragColor=vec4(c*a*k*1.25,a*k);
       #include <colorspace_fragment>
       }`}));m.frustumCulled=false;aur.add(m)}
-  let w=null,night=0,nightT=0;const WHO={astro:'Astronauts',air:'Airlines on polar routes',grid:'Power grid operators'};
+  let w=null,night=0,nightT=0,mine=0;const WHO={astro:'Astronauts',air:'Airlines on polar routes',grid:'Power grid operators'};
   G.LOG.push({id:'sun',n:'Space weather',t:'Warn the world before a solar storm hits',x:-20,z:-96.5,r:9,look:0,sx:-20,sz:-116,sy:22});
-  G.SPOT.sun={get p(){return night?'The storm has arrived, and the aurora is out over Ice Bay.':'The Sun is quiet for now. When it erupts, trouble travels to Earth at three different speeds, and people need to hear from you first.'},a:()=>night?[['Bring back the day',()=>{night=0;G.near=null}]]:[['Start your shift',start]]};
+  G.SPOT.sun={get p(){return night?'The storm has arrived, and the aurora is out over Ice Bay.':'The Sun is quiet for now. When it erupts, trouble travels to Earth at three different speeds, and people need to hear from you first.'},a:()=>night?[['Bring back the day',()=>{night=mine=0;G.camera=null;G.near=null}]]:[['Start your shift',start]]};
   G.WIN.sun=['Everyone got the call','Light beat you here, as it always does. The particles took under an hour and the cloud of solar gas took about two days, so you had time. That cloud is what lights this aurora over Ice Bay. It lasts a couple of minutes, so look up.','https://www.swpc.noaa.gov','See the space weather now'];
+  G.shares.night={near:()=>true,get:()=>[night],key:s=>s[0],set([n],at,who){const age=(performance.now()-at)/1000;if(n&&age>145)n=0;if(n===night)return;night=n;nightT=age;if(who&&!G.space)G.say(n?who+' finished a space weather shift. The aurora is out over Ice Bay':who+' brought back the day',6)}};
   const clock=()=>{const t=w.t;if(t<1.5)return'8 minutes';if(t<14)return Math.round(mix(8,40,(t-1.5)/12.5))+' minutes';const h=mix(.7,42,((t-14)/16)**1.6);return h<2?h.toFixed(1)+' hours':Math.round(h)+' hours'};
   function start(){G.busy=1;w={t:0,call:null,ct:0,done:{},p:0};G.yaw=0;G.pitch=.26;G.jump();draw()}
   function draw(){const left=Object.keys(WHO).filter(k=>!w.done[k]&&k!==w.call);
     G.card(`<h2>Solar flare!</h2><p>${w.t<14?'Its light took 8 minutes to get here, so nobody can be warned about the flash. Fast particles come next, then a slow cloud of solar gas. Call people in the right order.':'The particles are here. The cloud is still on its way.'}</p><p><b id="clk"></b></p>`,'',left.map(k=>[WHO[k],()=>{if(!w||w.call)return;w.call=k;w.ct=3.2;draw()},1]));G.cardId='shift';
     if(w.call)G.$('card').querySelectorAll('.acts button').forEach(q=>q.disabled=true)}
-  function finish(){const d=w.done,ok=d.astro&&d.air&&d.grid;G.busy=0;night=1;nightT=0;w=null;G.fade(()=>{Object.assign(G.P,{x:-157,z:-84,y:5.9,h:Math.PI});G.yaw=.12;G.pitch=.02;G.jump();G.camera=(c,l)=>{c.position.set(-148,15,-80);l.set(-156,54,-190)};G.night=1;G.near={id:'sky'};
+  function finish(){const d=w.done,ok=d.astro&&d.air&&d.grid;G.busy=0;night=mine=1;nightT=0;w=null;G.fade(()=>{Object.assign(G.P,{x:-157,z:-84,y:5.9,h:Math.PI});G.yaw=.12;G.pitch=.02;G.jump();G.camera=(c,l)=>{c.position.set(-148,15,-80);l.set(-156,54,-190)};G.night=1;G.near={id:'sky'};
     if(ok)G.found('sun');else{const r=[['astro','Astronauts','moved to a shielded part of the station','were caught outside their shelter'],['air','Airlines','rerouted away from the pole','lost radio over the pole'],['grid','Grid operators','were ready for the surge','were surprised by currents in their lines']];
       G.card('<h2>The storm is here</h2><p>'+r.map(([k,n,a,b])=>`<b>${n}</b> ${d[k]?a:b}.`).join(' ')+'</p><p>The fastest trouble needs the first call.</p>','found',[['Try again',()=>{night=0;G.camera=null;G.fade(()=>{G.P.x=-20;G.P.z=-95;start()})}],['Watch the sky',()=>{G.near=null;G.card()}]]);G.cardId='found'}})}
-  return{sign:null,spots:()=>[],solid:[[-20,-116.6,5.4,5.4],[-30,-107,1,1],[-10,-107,.8,.8],[-20,-99.8,1.9,.7]],stop(){if(night&&G.camera)G.camera=null;if(w){w=null;G.busy=0;G.card()}},
-    tick(dt,T){g.visible=Math.hypot(G.P.x-SUNP.x,G.P.z-SUNP.z)<420;if(G.camera&&night&&!w&&G.mode==='walk'&&G.cardId!=='found'&&G.near===null){G.camera=null;G.jump()}su.f.value*=Math.exp(-dt*1.1);ear.rotation.y+=dt*.2;
+  return{sign:null,spots:()=>[],solid:[[-20,-116.6,5.4,5.4],[-30,-107,1,1],[-10,-107,.8,.8],[-20,-99.8,1.9,.7]],stop(){if(mine&&G.camera)G.camera=null;mine=0;if(w){w=null;G.busy=0;G.card()}},
+    tick(dt,T){g.visible=Math.hypot(G.P.x-SUNP.x,G.P.z-SUNP.z)<420;if(mine&&G.camera&&!w&&G.mode==='walk'&&G.cardId!=='found'&&G.near===null){G.camera=null;mine=0;G.jump()}su.f.value*=Math.exp(-dt*1.1);ear.rotation.y+=dt*.2;
       if(w){const slow=w.call||Object.keys(w.done).length<3?1:2.4;w.t+=dt*slow;if(!w.f){w.f=1;su.f.value=2.2}
         if(w.call&&(w.ct-=dt)<=0){w.done[w.call]=1;G.say(WHO[w.call]+' warned',2.5);w.call=null;if(Object.keys(w.done).length<3)draw();else G.card('<h2>All calls made</h2><p>Now you wait for the cloud.</p><p><b id="clk"></b></p>'),G.cardId='shift'}
         if(!w.p&&w.t>14){w.p=1;const d=w.done;G.say(d.astro&&d.air?'Particles arriving. Everyone up high is ready':'Particles arriving. Someone up high was not warned',4);const a=d.astro,b=d.air;w.late={astro:!a,air:!b};if(Object.keys(d).length<3&&!w.call)draw()}
@@ -52,7 +53,7 @@ MODS.push(G=>{
         const k=clamp((w.t-3)/27);cme.visible=w.t>3;cme.position.x=mix(-9.6,3.6,k);cme.scale.setScalar(mix(2.4,6,k));cme.rotation.y=Math.PI;cme.material.opacity=.55*(1-k*.4);
         if(w.t>=30){for(const q in w.late||{})if(w.late[q])w.done[q]=0;finish()}}
       else flash.visible=parts.visible=cme.visible=false;
-      if(night&&(nightT+=dt)>150){night=0;G.say('The storm has passed. Good morning',4)}
+      if(night&&(nightT+=G.dw)>150){night=0;G.adopt(G.shares.night);G.say('The storm has passed. Good morning',4)}
       G.night+=(night-G.night)*(1-Math.exp(-dt*(G.calm?4:1.1)));au.k.value=G.night;aur.visible=G.night>.02&&G.mode!=='sub'&&!G.room}};
 });
 
@@ -109,13 +110,17 @@ MODS.push(G=>{
   const ret=document.createElement('div');ret.id='ret';ret.hidden=true;G.$('play').append(ret);
   let t=0,ax=0,ay=0,dw=0,hit=new Set(),said=0;
   G.LOG.push({id:'sat',n:'Satellite launch',t:'Put a weather satellite in orbit and use it',x:-30,z:164,r:11,look:Math.PI,sx:-30,sz:186,sy:32});
-  G.SPOT.sat={p:'A new weather satellite is folded up in the nose of this rocket. It is going to a spot 22,236 miles above the equator, where one orbit takes one day, so it never leaves its spot.',a:()=>[['Start the countdown',()=>{home();G.card();G.mode='launch';G.ride=1;t=-3.6;said=0;G.camera=chase}],[G.got().has('sat')?'Skip to orbit':'',()=>G.fade(orbit)]].filter(q=>q[0])};
+  G.SPOT.sat={p:'A new weather satellite is folded up in the nose of this rocket. It is going to a spot 22,236 miles above the equator, where one orbit takes one day, so it never leaves its spot.',a:()=>[['Start the countdown',()=>{home();G.card();G.mode='launch';G.ride=1;t=-3.6;said=0;rl=0;gone++;G.camera=chase}],[G.got().has('sat')?'Skip to orbit':'',()=>G.fade(orbit)]].filter(q=>q[0])};
   G.WIN.sat=['Eyes on the planet','From here one satellite can take a picture of the whole disk every 10 minutes. The first in this family went up in October 1975.','https://www.nesdis.noaa.gov/our-satellites/currently-flying/geostationary-satellites','Meet the satellites'];
   const chase=(cam,ct)=>{const up=clamp((r.position.y-20)/300);cam.position.set(PAD39.x+mix(20,30,up),mix(13,r.position.y-6,sst(0,.25,up)),PAD39.z+mix(36,34,up));ct.set(r.position.x,r.position.y+9,r.position.z)};
-  G.modes.launch=dt=>{t+=dt;const k=clamp(t/19),y=t<0?0:560*Math.pow(k,1.9);r.position.set(PAD39.x+(t<0?0:(G.calm?0:Math.sin(t*30)*.04*(1-k))),7.6+y,PAD39.z);fl.visible=t>-.6;fl.scale.set(1,1+.25*Math.sin(t*40),1);
-    const Q=[[-3.6,'3'],[-2.4,'2'],[-1.2,'1'],[0,'Liftoff!'],[9.5,'The side boosters fall away'],[13.5,'The nose opens. There is no air left to push on it']];while(said<Q.length&&t>=Q[said][0])say(Q[said++][1]);function say(s){G.say(s,s.length<3?1.1:3.6)}
+  // Others near the pad see the rocket go too
+  let rl=0,gone=0;G.shares.launch={event:1,near:()=>!G.space,get:()=>[1],key:()=>gone,set(s,at,who){if(performance.now()-at>20000)return;home();rl=at;if(who&&G.mode==='walk'&&Math.hypot(G.P.x-PAD39.x,G.P.z-PAD39.z)<260)G.say(who+' is launching a rocket',4)}};
+  function rise(t,dt){const k=clamp(t/19),y=t<0?0:560*Math.pow(k,1.9);r.position.set(PAD39.x+(t<0?0:(G.calm?0:Math.sin(t*30)*.04*(1-k))),7.6+y,PAD39.z);fl.visible=t>-.6;fl.scale.set(1,1+.25*Math.sin(t*40),1);
     if(t>-.6&&t<9&&puff.length<70)puff.push({x:r.position.x+(Math.random()-.5)*(t<2?14:3),y:t<2?8.5+Math.random()*2:r.position.y-4,z:r.position.z+(Math.random()-.5)*(t<2?14:3),s:.6});sm.visible=true;for(let i=0;i<70;i++){const p=puff[i];if(p)p.s+=dt*1.5;so.position.set(p?p.x:0,p?p.y:-90,p?p.z:0);so.scale.setScalar(p?Math.min(p.s,5):.001);so.updateMatrix();sm.setMatrixAt(i,so.matrix)}sm.instanceMatrix.needsUpdate=true;
     if(t>9.5)bo.forEach((b,i)=>{const q=t-9.5;b.position.x=(i?1:-1)*(1.75+q*3);b.position.y=5.2-q*q*4;b.rotation.z=(i?-1:1)*q*.5});if(t>13.5)fair.forEach((f,i)=>{const q=t-13.5;f.position.z=(i?1:-1)*q*4;f.position.y=17.5-q*q*2;f.rotation.x=(i?1:-1)*q*.7});
+    return k}
+  G.modes.launch=dt=>{t+=dt;const k=rise(t,dt);
+    const Q=[[-3.6,'3'],[-2.4,'2'],[-1.2,'1'],[0,'Liftoff!'],[9.5,'The side boosters fall away'],[13.5,'The nose opens. There is no air left to push on it']];while(said<Q.length&&t>=Q[said][0])say(Q[said++][1]);function say(s){G.say(s,s.length<3?1.1:3.6)}
     const mi=t<0?0:k*k*120;G.show([['Altitude',mi<10?mi.toFixed(1)+' mi':Math.round(mi)+' mi'],['Speed',Math.round(t<0?0:k*9000/50)*50+' mph']]);
     if(t>18.4&&said<99){said=99;G.fade(orbit)}return 38000*sst(.12,.72,k)};
   function orbit(){if(!made)build();home();r.visible=false;G.alone(E);E.visible=true;G.P.z=999;G.mode='orbit';G.ride=0;G.space=1;ax=0;ay=.05;dw=0;hit=new Set();ret.hidden=false;G.card();G.camera=look;G.yaw=0;G.pitch=.1;yaw0=0;pit0=.1;G.say('Steer to center the ring on a storm, some smoke and some lightning',7)}
@@ -125,5 +130,5 @@ MODS.push(G=>{
     if(hit.size===3&&G.got().has('sat')&&G.cardId!=='found'&&G.near===null&&!leaving&&done){leaving=1;G.fade(land)}if(G.cardId==='found')done=1;
     G.show([['Altitude','22,236 mi'],['Spotted',hit.size+' of 3']]);return 36000};
   let leaving=0,done=0;function land(){G.alone(null);E.visible=false;ret.hidden=true;G.camera=null;G.mode='walk';G.ride=0;G.space=0;home();G.P.x=-30;G.P.z=170;G.yaw=Math.PI;G.pitch=.1;G.jump();G.near=null;G.show(null);leaving=done=0;G.card()}
-  G.aimAt=()=>TG.map(q=>[q.id,q.p.x/RE,q.p.y/RE,ax,ay]);return{solid:[[PAD39.x,PAD39.z,9.5,9.5]],stop(){if(G.mode==='launch'||G.mode==='orbit')land()},tick(){g.visible=G.mode==='launch'||Math.hypot(G.P.x-PAD39.x,G.P.z-PAD39.z)<420;if(G.mode!=='launch'&&G.mode!=='orbit')r.visible=g.visible}};
+  G.aimAt=()=>TG.map(q=>[q.id,q.p.x/RE,q.p.y/RE,ax,ay]);return{solid:[[PAD39.x,PAD39.z,9.5,9.5]],stop(){if(G.mode==='launch'||G.mode==='orbit')land()},tick(dt){g.visible=G.mode==='launch'||Math.hypot(G.P.x-PAD39.x,G.P.z-PAD39.z)<420;if(G.mode!=='launch'&&G.mode!=='orbit'){r.visible=g.visible;if(rl){const q=(performance.now()-rl)/1000-3.6;if(q>19){rl=0;home()}else{rise(q,dt);g.visible=r.visible=!G.space}}}}};
 });

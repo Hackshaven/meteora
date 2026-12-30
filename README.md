@@ -1,6 +1,6 @@
 # Meteora
 
-A single-player 3D science island for the web browser. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 22 activities. There's a guided tour and a treasure hunt too.
+A 3D science island for the web browser, to explore alone or with whoever else is there. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 22 activities. There's a guided tour and a treasure hunt too.
 
 It's inspired by an island in Second Life from 2006. It isn't a copy, and it isn't an official NOAA product.
 
@@ -23,8 +23,33 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
 | `hunt.js` | Treasure hunt and cave |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
+| `company.js` | Visiting together: other people, waving, group tours, and keeping the exhibits the same for everyone |
 
 A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby signpost, and a tour stop.
+
+## Visiting together
+
+Visitors see each other walk, swim and fly, and can wave (the hand button, or H). Anyone can lead a group tour from the field log: others are asked to join, and the guide's Next button moves everyone. "Explore on my own" in the field log turns all of this off for that visitor.
+
+There's no chat and nobody types a name. The server only passes numbers and dataset ids (`src/park.mjs` lists the messages) and names like "Teal Otter" come from two lists in `company.js`, so there's nothing to moderate. It keeps nothing once a visitor leaves.
+
+The big globe and the weather map are shared. When someone loads a dataset, or moves the map, changes its layers or replays the storms, everyone near that exhibit sees it. Only the choice is sent, and each visitor's own device loads the data. People take turns: a choice holds for 5 seconds before someone else can change it, or 2 minutes for a guide with a group. It lasts until everyone has left the island. In the code, `G.shares` says what an exhibit shows, `company.js` compares and sends it, and `SHOW` in `park.mjs` lists what's allowed.
+
+The rest of the island is shared too:
+
+- **Climate:** one Warming slider for everyone, so the ice, the sea level, the reef and the beaver ponds match.
+- **Tsunami:** anyone can start one, at most once a minute. People at the Storm Coast have to run. Everyone else is told and carries on.
+- **Monorail:** four trains follow a timetable worked out from the time of day (`makeRail` in `exhibits.js`), so they're in the same place for everyone and nothing is sent. The server's clock is used, in case a visitor's is wrong. You step onto the train nearest the station.
+- **Rides:** others see you on the monorail, the balloon, in the submersible and in the P-3 while it's near the island. The robot dive, the view from orbit and the secret cave are out of sight.
+- **Launch, storm and aurora:** people nearby see the rocket go up and the storm cross the prairie, and hear when the warning goes out. The aurora after a space weather shift is out for everyone until it passes or someone brings back the day.
+- **Kelp forest:** one forest. Each device works out the years for itself from the last change anyone made.
+- **Animals:** the seal and the caribou keep an eye on every visitor. Each device decides for itself from where people are.
+
+The field log, the treasure hunt, the waterfront jobs, the forecast, the calls in the storm and space weather shifts, and the sliders for tree rings, ice cores and Mauna Loa stay personal, so everyone gets to work them out.
+
+To share something new, add an entry to `G.shares`, its name to `SH` in `company.js`, and what's allowed to `SHOW` and `TURN` in `park.mjs`. Keep the three in the same order.
+
+Each copy of the island is one Durable Object, a `Park`, with up to 30 people. When it's full, the next visitor goes to another copy, up to 4. An island sends its visitor's position about 4 times a second, and only while someone else is there and they're moving. On Cloudflare's free plan that's roughly 130 hours of steady movement a day, all visitors added together. Past that, people simply explore alone until midnight UTC.
 
 ## The weather map
 
@@ -42,7 +67,9 @@ TerraViz doesn't let other websites read its catalog directly, so `src/worker.mj
 
 `node tests/serve.mjs 8124` does the same without Wrangler, for places where Wrangler can't reach the internet.
 
-To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
+To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. The `visit` scenes need the real server, so start `npm run dev` and add `BASE_URL=http://localhost:8787/`. Run them one or two at a time. Every other scene explores alone.
+
+Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
 
 ## Putting it online
 

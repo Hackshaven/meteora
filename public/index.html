@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meteora island</title>
-<meta name="claude:search" content="A single-player 3D science island to explore in the browser. Walk or run around, ride a weather balloon to the stratosphere, outrun a tsunami, melt a glacier, dive to a hydrothermal vent, walk across a weather map and view a giant globe, filling in a field log. A bright, stylized game world inspired by a 2006 virtual island in Second Life. Virtual world prototype, educational game.">
+<meta name="claude:search" content="A 3D science island to explore in the browser. Walk or run around, ride a weather balloon to the stratosphere, outrun a tsunami, melt a glacier, dive to a hydrothermal vent, walk across a weather map and view a giant globe, filling in a field log. A bright, stylized game world inspired by a 2006 virtual island in Second Life. Virtual world prototype, educational game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
 :root{--deep:#0b3a4a;--sand:#fff4dc;--coral:#ff6a3d;--ink:#10303b}
@@ -80,6 +80,13 @@ body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#lo
 @media(max-width:600px){#reelbar{top:66px;max-width:calc(100% - 146px)}body.reel #hint{top:176px!important}}@media(max-width:600px){#key{top:66px;max-width:calc(100% - 146px)}body.reel #key{top:168px}body.keyed #hint{top:118px!important}body.reel.keyed #hint{top:220px!important}#key>button{gap:8px;padding:6px 10px}#keyb{max-height:calc(100vh - 384px)}body.reel #keyb{max-height:calc(100vh - 442px)}#reelbar b{font-size:13px;white-space:nowrap}}@media(max-width:800px){body.over #keyb{max-height:calc(44vh - 130px)}}@media(min-width:801px){body.over #key{left:auto;right:78px}body.over #keyb{max-height:calc(100vh - 160px)}}@media(max-height:520px){#key{max-width:calc(100% - 480px);min-width:200px}#keyb,body.reel #keyb{max-height:calc(100vh - 210px)}body.reel #key{left:320px;top:62px;width:210px}}@media(max-height:520px){body.air #mapbar button:last-child{display:none}}
 body.over :is(#stick,#fly,#mapbar,#lift,#mini,#dest,#signs){display:none!important}body.over #card,body.over #open{bottom:18px!important}
 @media(pointer:coarse){#open,body.dive #open{bottom:158px}body.ride #open{bottom:18px}}@media(max-height:520px){body #open,body.dive #open{left:auto;right:180px;bottom:14px;transform:none;max-width:calc(100% - 330px)}}
+/* Visiting together. The wave button shares Fly's space, so it takes no more of the screen */
+#wave{position:fixed;right:16px;bottom:30px;width:52px;min-height:52px;padding:0;font-size:24px;box-shadow:0 2px 8px #0004}body.company #fly{right:76px;width:92px}
+#signs .who{border-radius:99px;padding:3px 10px 1px;font-size:13px}.mate{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px #0008;pointer-events:none;z-index:4}
+#invite{position:fixed;left:12px;top:72px;display:flex;max-width:calc(100% - 170px);background:var(--coral);border-radius:10px;box-shadow:0 2px 8px #0004}#invite button{background:none;color:#210b02;text-align:left}#invite button+button{padding:0;width:46px;flex:none;font-size:26px;font-weight:400;text-align:center}body.invited #hint{top:132px}
+.twith{font-size:14px;color:#2b4b56}#twave{padding:0;width:52px;flex:none;font-size:22px}
+#crew{border-top:1px solid #10303b22;margin-top:10px;padding-top:10px;display:grid;gap:8px}#crew h3{margin:0;font-size:17px}#crew p{margin:0}#crew>button{background:#e9d9b4}#crew>.go{background:var(--coral);color:#210b02}#crew ul{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto}#log #crew li button{display:flex;align-items:center;gap:10px;padding:8px 4px}#log #crew li i{width:16px;height:16px;border:0;flex:none}#log #crew li small{margin-left:auto}
+@media(max-height:520px){#wave{bottom:14px}}@media(max-width:600px){#invite{top:66px;max-width:calc(100% - 146px)}body.invited #hint{top:134px!important}}body:is(.over,.touring) :is(#wave,#invite){display:none!important}
 </style></head><body>
 <div id="view" role="application" aria-label="3D island. Move with the arrow keys or W A S D, drag to look, press E to act." tabindex="0"></div>
 <div id="signs" aria-hidden="true"></div>
@@ -114,6 +121,7 @@ body.over :is(#stick,#fly,#mapbar,#lift,#mini,#dest,#signs){display:none!importa
 <script src="weather.js"></script>
 <script src="nav.js"></script>
 <script src="tour.js"></script>
+<script src="company.js"></script>
 <script src="art.js"></script>
 <script src="hunt.js"></script>
 <script src="game.js"></script>
