@@ -35,6 +35,8 @@ MODS.push(G=>{
   G.SPOT.sun={get p(){return night?'The storm has arrived, and the aurora is out over Ice Bay.':'The Sun is quiet for now. When it erupts, trouble travels to Earth at three different speeds, and people need to hear from you first.'},a:()=>night?[['Bring back the day',()=>{night=mine=0;G.camera=null;G.near=null}]]:[['Start your shift',start]]};
   G.WIN.sun=['Everyone got the call','Light beat you here, as it always does. The particles took under an hour and the cloud of solar gas took about two days, so you had time. That cloud is what lights this aurora over Ice Bay. It lasts a couple of minutes, so look up.','https://www.swpc.noaa.gov','See the space weather now'];
   G.shares.night={near:()=>true,get:()=>[night],key:s=>s[0],set([n],at,who){const age=(performance.now()-at)/1000;if(n&&age>145)n=0;if(n===night)return;night=n;nightT=age;if(who&&!G.space)G.say(n?who+' finished a space weather shift. The aurora is out over Ice Bay':who+' brought back the day',6)}};
+  // Tonight's real aurora, from the data story. It is only in this visitor's sky, so it isn't shared
+  let real=0,realT=0;G.sky=k=>{realT=T0+100;G.fade(()=>{real=k;Object.assign(G.P,{x:-157,z:-84,y:5.9,h:Math.PI,fly:0,air:0});G.yaw=.12;G.pitch=-.12;G.jump();G.night=1;G.near=null;G.card()})};let T0=0;
   const clock=()=>{const t=w.t;if(t<1.5)return'8 minutes';if(t<14)return Math.round(mix(8,40,(t-1.5)/12.5))+' minutes';const h=mix(.7,42,((t-14)/16)**1.6);return h<2?h.toFixed(1)+' hours':Math.round(h)+' hours'};
   function start(){G.busy=1;w={t:0,call:null,ct:0,done:{},p:0};G.yaw=0;G.pitch=.26;G.jump();draw()}
   function draw(){const left=Object.keys(WHO).filter(k=>!w.done[k]&&k!==w.call);
@@ -54,7 +56,7 @@ MODS.push(G=>{
         if(w.t>=30){for(const q in w.late||{})if(w.late[q])w.done[q]=0;finish()}}
       else flash.visible=parts.visible=cme.visible=false;
       if(night&&(nightT+=G.dw)>150){night=0;G.adopt(G.shares.night);G.say('The storm has passed. Good morning',4)}
-      G.night+=(night-G.night)*(1-Math.exp(-dt*(G.calm?4:1.1)));au.k.value=G.night;aur.visible=G.night>.02&&G.mode!=='sub'&&!G.room}};
+      T0=T;if(real&&T>realT){real=0;if(!night)G.say('Back to daylight',3)}G.night+=((night||real?1:0)-G.night)*(1-Math.exp(-dt*(G.calm?4:1.1)));au.k.value=G.night*(night||!real?1:real);aur.visible=G.night>.02&&G.mode!=='sub'&&!G.room}};
 });
 
 // Mauna Loa. The readings are in co2.js

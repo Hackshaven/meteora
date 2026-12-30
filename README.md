@@ -23,10 +23,11 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
 | `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
 | `hunt.js` | Treasure hunt and cave |
+| `stories.js`, `stories-data.js` | Data stories, the Today on Meteora board and the Battery tide gauge, and the saved records they use |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
 | `company.js` | Visiting together: other people, waving, group tours, and keeping the exhibits the same for everyone |
 
-A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby signpost, and a tour stop.
+A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby signpost, a tour stop, and a data story.
 
 ## Visiting together
 
@@ -61,6 +62,22 @@ Each copy of the island is one Durable Object, a `Park`, with up to 30 people. W
 The globe starts as the live Earth: the real day and night line, city lights, and a cloud picture that's replaced about every ten minutes. The kiosk beside it loads any dataset from [TerraViz](https://terraviz.zyra-project.org), including its videos, dates, color scales and descriptions.
 
 TerraViz doesn't let other websites read its catalog directly, so `src/worker.mjs` passes it along under `/tv/`. The Worker only answers this site, only fetches from the hosts it lists, and stores nothing. If TerraViz is down, the globe stays on the live Earth.
+
+## Data stories
+
+Every activity has a data story, and so does the tide gauge on the Storm Coast. "Data story" on a station's card opens it, and the field log lists all 23. Each one goes in the same order: what the instruments say right now, a question to answer before you see the data, the chart that settles it, what happened next, and a link to the source.
+
+To add one, write an entry in `T` in `stories.js`:
+
+- `now` returns the live reading as `[headline, sentence, time]`, and `old` is a saved one with its date. If the live reading doesn't load, the story shows the saved one and says so. A story with no live reading uses `past`, a sentence of background.
+- `q` is the question. `pick` lists the answers, and `range`, `number` and `tap` are other ways to answer. `right` says which answer is correct, from live data if need be.
+- `show` draws the charts, `then` is what happened next, `src` lists the sources, and `act` adds buttons that change something on the island.
+
+Most readings come straight from NOAA and NASA. A few offices don't let other websites read their files, so the Worker passes those along under `/live/` (`FEEDS` in `src/worker.mjs`). It answers only this site and only for the addresses it lists.
+
+The Today on Meteora board on the plaza checks five live feeds when you're near it, puts the most unusual reading at the top and offers to walk you to that station. `LINES` in `stories.js` sets how unusual each kind of reading is.
+
+Stories stay personal, like the field log. The aurora from the space weather story follows the real forecast for the night, and only the visitor who asked for it sees it.
 
 ## Running it
 

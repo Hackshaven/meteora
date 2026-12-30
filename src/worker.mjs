@@ -102,11 +102,32 @@ async function wx(request, path) {
   return new Response(r.body, { headers: { 'Content-Type': 'application/gzip', 'Cache-Control': 'public, max-age=120', 'X-Content-Type-Options': 'nosniff' } });
 }
 
+// Live readings for the data stories, from NOAA offices whose files other websites may not read.
+// [address, how much of the file to send: from the start if positive, from the end if negative]
+const FEEDS = {
+  storms: ['https://www.nhc.noaa.gov/CurrentStorms.json', 200_000],
+  buoys: ['https://www.ndbc.noaa.gov/data/latest_obs/latest_obs.txt', 400_000],
+  dart: ['https://www.ndbc.noaa.gov/data/realtime2/51407.dart', 6_000],
+  coral: ['https://coralreefwatch.noaa.gov/product/vs/data/hawaii.txt', -4_000],
+  quakes: ['https://www.tsunami.gov/events/xml/PHEBAtom.xml', 40_000],
+  quakes2: ['https://www.tsunami.gov/events/xml/PAAQAtom.xml', 40_000],
+};
+async function live(request, path) {
+  if (request.method !== 'GET') return new Response('Not allowed', { status: 405, headers: { Allow: 'GET' } });
+  if (/^(cross-site|same-site)$/.test(request.headers.get('Sec-Fetch-Site') || '')) return oops(403, 'This is only for the island');
+  if (!Object.hasOwn(FEEDS, path)) return oops(404, 'No such feed');
+  const [url, size] = FEEDS[path];
+  const r = await fetch(url, { headers: { 'User-Agent': 'meteora-data-stories' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '300-599': 0 } } });
+  if (!r.ok) { await r.body?.cancel(); return oops(502, 'That reading did not load'); }
+  const text = await r.text();
+  return new Response(size < 0 ? text.slice(size) : text.slice(0, size), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/together') return together(request, env);
-    if (!/^\/(tv|wx)\//.test(pathname)) return env.ASSETS.fetch(request);
-    try { if (pathname.startsWith('/wx/')) return await wx(request, pathname.slice(4)); return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
+    if (!/^\/(tv|wx|live)\//.test(pathname)) return env.ASSETS.fetch(request);
+    try { if (pathname.startsWith('/live/')) return await live(request, pathname.slice(6)); if (pathname.startsWith('/wx/')) return await wx(request, pathname.slice(4)); return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
   },
 };
