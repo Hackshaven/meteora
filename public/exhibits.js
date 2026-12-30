@@ -150,7 +150,10 @@ function makeWeather(scene){
 function makeRail(scene){
   const R=new THREE.Group();scene.add(R);scene=R;
   const n=RAIL.length,pts=RAIL.map(([x,z],i)=>new V(x,RAILY[i],z)),curve=new THREE.CatmullRomCurve3(pts,true);const b=mesh(new THREE.TubeGeometry(curve,520,.42,6,true),'#eef0ea',0,0,0,scene);b.receiveShadow=false;
-  const posts=[];for(let i=0;i<n;i+=4){const [x,z]=RAIL[i],y=height(x,z);if(PATHS.some(p=>lineD(x,z,p.l)<p.w/2+.6))continue;posts.push({x,y:(y+RAILY[i])/2-.3,z,s:1,sy:RAILY[i]-y+.6})}scatter(scene,cyl(.28,.42,1,8),lam('#dfe2dc'),posts);
+  // No posts stand on the weather map, where they'd read as weather. The pavilion's hoops carry the track across it instead
+  const onMap=i=>{const [x,z]=RAIL[(i+n)%n];return Math.abs(x-MAP.x)<24.6&&Math.abs(z-MAP.z)<16.6},hang=[];
+  for(let k=0;k<7;k++){const X=MAP.x-24+k*8;for(let i=0;i<n;i++){const a=RAIL[i],b=RAIL[(i+1)%n];if((a[0]-X)*(b[0]-X)>0||a[0]===b[0])continue;const t=(X-a[0])/(b[0]-a[0]),z=a[1]+(b[1]-a[1])*t,y=RAILY[i]+(RAILY[(i+1)%n]-RAILY[i])*t,d=z-MAP.z;if(Math.abs(d)>15.5)continue;const top=7.2+Math.sqrt(17.4*17.4-d*d);if(top-y>.8)hang.push({x:X,y:(y+top)/2,z,s:1,sy:top-y})}}scatter(scene,cyl(.07,.07,1,6),lam('#f6f3ea'),hang);
+  const posts=[];for(let i=0;i<n;i++){const [x,z]=RAIL[i],y=height(x,z);if(onMap(i)||i%4&&!onMap(i-1)&&!onMap(i+1))continue;if(PATHS.some(p=>lineD(x,z,p.l)<p.w/2+.6))continue;posts.push({x,y:(y+RAILY[i])/2-.3,z,s:1,sy:RAILY[i]-y+.6})}scatter(scene,cyl(.28,.42,1,8),lam('#dfe2dc'),posts);
   for(const s of STOPS){const g=new THREE.Group();g.position.set(s.x,s.y,s.z);g.rotation.y=s.r;scene.add(g);const L=s.len,W='#f4f6f5',O='#ff6a3d';
     mesh(box(2.9,.3,13),'#c69a63',3,-.5,0,g);mesh(box(4,.25,14),O,3,4,0,g);for(const q of [-5.5,5.5])mesh(cyl(.13,.13,4.4,6),W,4,1.8,q,g);
     for(const q of [-5,5])for(const a of [2.2,4]){const [x,z]=s.at(a,q),d=s.y-height(x,z);mesh(cyl(.2,.24,d,8),W,a,-d/2-.6,q,g)}
