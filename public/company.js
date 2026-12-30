@@ -7,7 +7,7 @@ MODS.push(G=>{
   let id=-1,ws=null,off=false,tries=0,again=0,seen=0,sent=[],sentAt=0,force=1,waved=-9,joined=0,skip=new Set(),met=0;try{off=!!localStorage.getItem(KEY)}catch{}
   // Exhibits everyone sees alike. Each one says what it shows (get), and shows what others chose (set).
   // One marked event happens once, like a tsunami, so it's sent the moment it starts
-  const SH=()=>['globe','map','melt','wave','launch','storm','night','kelp'].map(k=>G.shares[k]);
+  const SH=()=>['globe','map','melt','wave','launch','storm','night','kelp','replay'].map(k=>G.shares[k]);
   // Your part in a group tour: lead is you, otherwise id is the guide you follow
   let group=null;
   const mine=[];me.g.traverse(m=>{if(m.isMesh&&m.material.color.getHexString()==='ff6a3d')mine.push(m.material)});
@@ -24,6 +24,8 @@ MODS.push(G=>{
   function hear([k,i,...v]){
     if(k==='hi'){id=i;if(v[2])G.sync(v[2]);tries=0;force=1;for(const r of v[0])place(add(r[0]),r.slice(1));paint();if(group){if(group.lead)send('g',group.stop,group.free);else if(all.has(group.id))send('f',group.id);else over('The tour has ended')}
       for(const [k,age,...s] of v[1]||[])take(k,-1,age,s);
+      // The Park forgets once it's empty. If you were the only one here, what you chose has to be sent again
+      if(!v[0].length)SH().forEach((e,k)=>{if(e.last&&!e.event&&!(v[1]||[]).some(r=>r[0]===k)){e.last.alone=1;e.known=null}});
       if(all.size&&!met){met=1;G.after(8,()=>all.size&&G.say(all.size===1?'Someone else is exploring too. Look for them on the round map':all.size+' other people are exploring too. Look for them on the round map',6))}return crew()}
     if(k==='+'){add(i);force=1;if(!met&&!G.tour){met=1;G.say('Another visitor just arrived',4)}return crew()}
     if(k==='x'||k==='no'){const [n,age,...s]=v;take(n,i,age,s);if(k==='no'&&!SH()[n]?.event&&now()-told>4000){told=now();G.say((i<0?'Someone':nameOf(i))+' is using this right now. Try again in a moment',4)}return}
@@ -37,11 +39,12 @@ MODS.push(G=>{
   /* Shared exhibits */
   let told=-9e9;function take(k,who,age,s){const e=SH()[k];if(!e)return;e.last={who,s,at:now()-age};e.fresh=1}
   G.adopt=e=>{e.hold=1};// something changed by itself, so keep it to yourself
+  // last.alone marks a choice of yours that hasn't been sent, because nobody else was here. It goes out when someone comes
   function exhibits(){const t=now();SH().forEach((e,k)=>{
     if(off||!e.near()){e.was=0;return}if(!e.was){e.was=1;if(e.last)e.fresh=1;else if(e.known===undefined){const s=e.get();if(s)e.known=e.key(s)}}
     if(e.fresh){e.fresh=0;const l=e.last;e.set(l.s,l.at,l.who>=0&&l.who!==id&&t-l.at<4000?nameOf(l.who):'');e.hold=2}
-    const s=e.get();if(!s)return;const q=e.key(s);if(e.hold){const own=e.hold===2&&k===0&&s[0]&&s[0]!==e.last.s[0];e.hold=0;if(!own){e.known=q;return}}
-    if(q===e.known||t-(e.sent||0)<300)return;e.last={who:id,s,at:t};if(e.event)e.known=q;if((all.size||e.event)&&id>=0){send('x',k,...s);e.known=q;e.sent=t}})}
+    const s=e.get();if(!s)return;const q=e.key(s);if(e.hold){const own=e.hold===2&&k===0&&s[0]&&s[0]!==e.last.s[0],wait=e.hold===2&&e.last.alone;e.hold=0;if(!own){if(!wait)e.known=q;return}}
+    if(q===e.known||t-(e.sent||0)<300)return;e.last={who:id,s,at:t,alone:1};if(e.event)e.known=q;if((all.size||e.event)&&id>=0){send('x',k,...s);e.known=q;e.sent=t;e.last.alone=0}})}
 
   /* People */
   function add(i){let o=all.get(i);if(o)return o;const b=bodies.pop()||body(),d=document.createElement('div');d.className='who';d.textContent=nameOf(i);d.style.background=tint(i);$('signs').append(d);b.cloth.color.set(tint(i));o={i,b,d,q:[],x:0,y:0,z:0,h:0,v:0,pose:3,step:i,g:-1,free:0,f:-1,wave:-1e9,told:-1e9};all.set(i,o);return o}

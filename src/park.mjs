@@ -26,10 +26,13 @@ const SHOW = [
   v => [num(v[0], 0, 1, 1), num(v[1], 0, 1, 1), num(v[2], -1, 60, 10)], // a storm on the prairie: running, makes a tornado, seconds in when the warning went out
   v => [num(v[0], 0, 1, 1)], // night, with the aurora out
   v => [num(v[0], 0, 1, 1000), num(v[1], 0, 1.1, 1000), num(v[2], 0, 1.1, 1000), num(v[3], 0, 3, 1), num(v[4], 0, 1e5, 100)], // the kelp forest: kelp, urchins, otters, orcas, years
+  v => [num(v[0], -1, 4, 1), num(v[1], 0, 70, 10)], // a famous storm playing over one land, by its place in STORMS (replay.js) or -1 for none, and how many seconds in it was
 ];
 // How long a choice stands before someone else can make another. A wave, a launch and a storm have to finish first
-const TURN = [5_000, 5_000, 5_000, 60_000, 25_000, 45_000, 5_000, 2_000], ONCE = 3;
-const turn = (k, s) => k === 5 && !s[0] ? 0 : TURN[k];
+const TURN = [5_000, 5_000, 5_000, 60_000, 25_000, 45_000, 5_000, 2_000, 0], ONCE = 3;
+// How long each famous storm plays, the same as in replay.js
+const PLAYS = [65_000, 70_000, 49_000, 70_000, 65_000];
+const turn = (k, s) => k === 8 ? (PLAYS[s[0]] || 0) - s[1] * 1000 : k === 5 && !s[0] ? 0 : TURN[k];
 
 // The one door in. Browsers let any website open a socket, so this checks that the page is the island's own.
 export async function together(request, env) {

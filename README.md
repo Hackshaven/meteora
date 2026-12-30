@@ -20,6 +20,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
 | `ocean.js` | The sea offshore, with waves set by a live buoy reading, and the boat trip out to it |
 | `twins.js` | Live weather in each land, its signs, and the size of the island's waves |
+| `replay.js` | Five famous storms to replay, one from each land's real place |
 | `past.js` | Ice cores and tree rings |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
@@ -46,6 +47,7 @@ The rest of the island is shared too:
 - **Monorail:** four trains follow a timetable worked out from the time of day (`makeRail` in `exhibits.js`), so they're in the same place for everyone and nothing is sent. The server's clock is used, in case a visitor's is wrong. You step onto the train nearest the station.
 - **Rides:** others see you on the monorail, the balloon, in the submersible and in the P-3 while it's near the island. The robot dive, the view from orbit, the trip out to the buoy and the secret cave are out of sight.
 - **Launch, storm and aurora:** people nearby see the rocket go up and the storm cross the prairie, and hear when the warning goes out. The aurora after a space weather shift is out for everyone until it passes or someone brings back the day.
+- **Storm replays:** one at a time for the whole island, and everyone sees the same step. Whoever started it can stop it.
 - **Kelp forest:** one forest. Each device works out the years for itself from the last change anyone made.
 - **Animals:** the seal and the caribou keep an eye on every visitor. Each device decides for itself from where people are.
 
@@ -78,6 +80,22 @@ Each land has a twin, a real place whose latest weather report sets its sky, win
 The lands share one clock, so it's day in all of them, even when it's night at the twin. Everyone sees the same weather because everyone reads the same reports, so nothing is sent between visitors.
 
 `twin1` in `tests/` shows today's weather. `twin2` puts in weather of its own, from a gale to a flat calm, and checks how odd reports are handled. `twin3` checks the waves in small and very big seas, `twin4` checks what happens when the reports don't load, and `twin5` checks that the title screen keeps its look.
+
+### Storm replays
+
+The card beside each sign can replay a famous storm from that place:
+
+| Land | Storm | Strongest gust in the reports |
+| --- | --- | --- |
+| Ice Bay | The storm of August 2000 at Utqiaġvik | 64 mph |
+| Coral Coast | Hurricane Irma at Key West, 2017 | 94 mph |
+| Prairie Airfield | The Fourth of July windstorm at Norman, 2026 | 92 mph |
+| Storm Coast | The Great Coastal Gale at Newport, 2007, with seas up to 40 feet | 83 mph |
+| Meteora Plaza | The March 2003 blizzard, from the Broomfield airport near Boulder | 29 mph |
+
+A replay must never pass for live weather. Its sign turns orange and says "REPLAY, NOT LIVE", and the panel at the top of the screen says so too while you're in that land. On a tour, a line at the top says it. It lasts about a minute, then the live weather comes back.
+
+`STORMS` in `replay.js` holds the reports, copied from the airports' own (the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/download.phtml) keeps them) and from [buoy 46050's 2007 file](https://www.ndbc.noaa.gov/station_history.php?station=46050). What an airport didn't report, the sign says is missing. The 64 mph at Utqiaġvik is a peak that the report names between two readings, so the sign itself reaches 63. `PLAYS` in `park.mjs` has to match how long each one lasts, and `replay1` checks that. `replay1` and `replay2` play all five, and `visit8` checks that two visitors see the same thing.
 
 ## The big globe
 
