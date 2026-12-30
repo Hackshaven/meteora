@@ -28,7 +28,7 @@ MODS.push(G=>{
   function read(m,at,where,near=[]){const wx=String(m.wxString||'').split(/\s+/).filter(w=>w&&!/^[-+]?VC/.test(w)).join(' '),cold=m.temp<=1,air=windy(m)?m:near.find(windy)||{wspd:6},up=skied(m)?m:near.find(skied)||{cover:'SCT'},wind=(+air.wspd||0)*.5144,gust=Math.max(wind,Math.min(60,(+air.wgst||0)*.5144)),vis=m.visib==null||m.visib===''?10:Math.min(10,parseFloat(m.visib)||0);
     let cover=0,top='';for(const c of up.clouds&&up.clouds.length?up.clouds:[up]){const v=(COVER[c.cover]||0)*(c.base>=15000?.5:1);if(v>cover){cover=v;top=c.cover}}
     const falling=wx.replace(/DRSN/g,''),some=(r,l)=>{const w=falling.match(new RegExp(`(\\+|-)?[A-Z]*(?:${r})`));return w?w[1]==='+'?1:w[1]==='-'?.35:l:0};
-    const wet=Math.max(some('RA|PL|GR|GS',.65),some('DZ',.3),cold?0:some('UP',.35)),snow=Math.max(some('SN|SG',.7),some('IC',.15),cold?some('UP',.35):0);
+    const wet=Math.max(some('RA|PL|GR|GS',.65),some('DZ',.3),cold?0:some('UP',.35)),fell=some('SN|SG',.7),thick=fell&&vis<=.25&&!/FG/.test(wx),snow=Math.max(thick?1:fell,some('IC',.15),cold?some('UP',.35):0);// snow that hides everything past a quarter mile is heavy, whatever the code says
     if(wet>.3||snow>.3)cover=Math.max(cover,.8);if(/FG/.test(wx))cover=Math.max(cover,.7);
     const dir=typeof air.wdir==='number'&&wind?air.wdir:null,sky=(FALL.find(([r])=>r.test(wx))||[])[1]||(!skied(m)?'Sky not reported':!top?/SKC|CAVOK/.test(m.cover)?'Clear sky':'No low clouds':top==='FEW'?'A few clouds':top==='SCT'?'Scattered clouds':top==='BKN'?'Mostly cloudy':'Overcast');
     return{at,where,t:F(m.temp),wind,gust,dir,vis,cover,wet,snow,bolt:/TS/.test(wx)?1:0,sky,mute:!windy(m),saved:!at}}
@@ -36,7 +36,8 @@ MODS.push(G=>{
   const time=(t,tz)=>new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:tz,timeZoneName:'short'}).format(t),ago=t=>{const m=Math.max(0,Math.round((NOW()-t)/6e4));return m<1?'just now':m<90?m+(m===1?' minute ago':' minutes ago'):Math.round(m/60)+' hours ago'};
   const middle=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
 
-  /* The readings */
+  /* The readings. over is a storm replay in one land, from replay.js. It covers that land's live reading and never changes it */
+  let over=null;const seen=i=>over&&over.i===i?over.r:now[i],seaNow=()=>over&&over.sea||sea;
   const now=TWINS.map(()=>null);let sea=null,live=1;const next={air:0,sea:0};
   // Stations do send wrong numbers sometimes. A temperature far from what both stations have said over the last three hours is passed over
   function choose(t,l){const q=l.filter(m=>(m.icaoId===t.id||m.icaoId===t.alt[0])&&typeof m.temp==='number'&&m.obsTime*1000<NOW()+HOUR/4&&NOW()-m.obsTime*1000<FRESH).sort((a,b)=>b.obsTime-a.obsTime);if(!q.length)return null;const mid=middle(q.map(m=>m.temp)),ok=q.filter(m=>Math.abs(m.temp-mid)<=14),m=ok.find(m=>m.icaoId===t.id)||ok[0];return read(m,m.obsTime*1000,m.icaoId===t.id?'':t.alt[1],q)}
@@ -57,19 +58,19 @@ MODS.push(G=>{
 
   /* From a reading to a sky. game.js mixes the lands' skies together as you cross between them */
   const aim=TWINS.map((t,i)=>{const c=CLIMATES[i],b=t.bright||[c.low,c.top,c.sun,c.far];return{b:[new C(b[0]),new C(b[1]),b[2],b[3]],d:[new C(t.dull[0]),new C(t.dull[1]),t.dull[2],t.dull[3]]}}),lo=new C(),hi=new C();
-  function skies(dt,k){TWINS.forEach((t,i)=>{const r=now[i],c=CLIMATES[i],q=c.now;
+  function skies(dt,k){TWINS.forEach((t,i)=>{const r=seen(i),c=CLIMATES[i],q=c.now;
       // Where the live weather isn't shown, only the Storm Coast has its bank of clouds
-      G.wx.bank(i,mix(i===3?1:0,q.cover,G.real),mix(i===3?.5:0,Math.max(q.wet,q.snow*.4),G.real));if(!r)return;const {b,d}=aim[i],grey=sst(.2,1,r.cover),clear=mix(b[3],d[3],Math.max(grey*.5,r.wet,r.snow)),e=k||1-Math.exp(-dt*.7);
+      G.wx.bank(i,mix(i===3?1:0,q.cover,G.real),mix(i===3?.5:0,Math.max(q.wet,q.snow*.4),G.real));if(!r)return;const {b,d}=aim[i],grey=sst(.2,1,r.cover),clear=mix(b[3],d[3],Math.max(grey*.5,r.wet,r.snow)),e=k||1-Math.exp(-dt*(over&&over.i===i?1.2:.7));
       lo.copy(b[0]).lerp(d[0],grey);hi.copy(b[1]).lerp(d[1],grey);q.low.lerp(lo,e);q.top.lerp(hi,e);
       // How far you can see. Ten miles is as far as a station reports, and the island is small, so the distance is squeezed to fit
-      const to={sun:mix(b[2],d[2],grey),far:r.vis>=9?clear:Math.min(clear,mix(80,b[3],Math.pow(r.vis/10,.6))),grey,cover:r.cover,wet:r.wet,snow:r.snow,bolt:r.bolt};
+      const to={sun:mix(b[2],d[2],grey),far:r.vis>=9?clear:Math.min(clear,mix(35,b[3],Math.pow(r.vis/10,.6))),grey,cover:r.cover,wet:r.wet,snow:r.snow,bolt:r.bolt};
       // Gusts come and go. The clock is shared, so everyone feels the same one
       const g=mix(r.wind,r.gust,Math.pow(.5+.5*Math.sin(G.W*.37+i*2)*Math.sin(G.W*.17+i),2)),a=(r.dir??270)*Math.PI/180;to.wx=-Math.sin(a)*g;to.wz=Math.cos(a)*g;
       for(const n in to)q[n]+=(to[n]-q[n])*e;c.t=r.t;})}
   // Lightning lights up the sky softly, at most once in seven seconds, and never for visitors who ask for less motion
   const flash=()=>{if(G.calm)return 0;const k=Math.floor(G.W/7),r=Math.abs(Math.sin(k*91.7)*4375.5)%1,t=G.W-k*7-r*4;return r<.5&&t>0&&t<1?Math.exp(-t*5)*Math.min(1,t*20)*1.4:0};
   // The sea grows or settles slowly, so it never jumps
-  const size={h:1.5,p:7,w:8};function seas(dt,k){if(!sea)return;const p=sea.p>=3?sea.p:5*Math.sqrt(sea.h),w=sea.w>=0?sea.w:6*Math.sqrt(sea.h),to={h:clamp(sea.h,.3,12),p:clamp(p,3,13),w:clamp(w,0,25)};let off=0;for(const n in to)off=Math.max(off,Math.abs(to[n]-size[n]));if(off<.001)return;const e=k||1-Math.exp(-dt*.15);for(const n in to)size[n]=off<.02?to[n]:size[n]+(to[n]-size[n])*e;ISLE.size(size.h,size.p,size.w)}
+  const size={h:1.5,p:7,w:8};function seas(dt,k){const sea=seaNow();if(!sea)return;const p=sea.p>=3?sea.p:5*Math.sqrt(sea.h),w=sea.w>=0?sea.w:6*Math.sqrt(sea.h),to={h:clamp(sea.h,.3,12),p:clamp(p,3,13),w:clamp(w,0,25)};let off=0;for(const n in to)off=Math.max(off,Math.abs(to[n]-size[n]));if(off<.001)return;const e=k||1-Math.exp(-dt*(over&&over.sea?.5:.15));for(const n in to)size[n]=off<.02?to[n]:size[n]+(to[n]-size[n])*e;ISLE.size(size.h,size.p,size.w)}
 
   /* The signs, each with a windsock that shows the twin's wind */
   const W=640,H=440,signs=TWINS.map((t,i)=>{const [x,z,r]=t.sign,g=new THREE.Group(),c=document.createElement('canvas');c.width=W;c.height=H;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
@@ -77,7 +78,10 @@ MODS.push(G=>{
     const sock=new THREE.Group();sock.rotation.order='YXZ';sock.position.set(1.9,6.5,-.05);for(let k=0;k<4;k++){const q=mesh(cyl(.3-k*.045,.255-k*.045,.45,10),k%2?'#fff4dc':'#ff6a3d',0,0,.3+k*.45,sock);q.rotation.x=-Math.PI/2}g.add(sock);S.add(g);return{t,i,x,z,r,g,k:c.getContext('2d'),tx,sock,said:''}});
   function fit(k,s,x,y,w,px,b=600){do k.font=`${b} ${px}px Overpass, system-ui, sans-serif`;while(k.measureText(s).width>w&&--px>14);k.fillText(s,x,y)}
   const seaLine=()=>sea?`Seas ${ft(sea.h)} ${ft(sea.h)===1?'foot':'feet'} at the buoy`:'';
-  function paint(s){const {t,i,k}=s,r=now[i],when=!r?'':r.saved?`Saved ${SAVED}`:`${time(r.at,t.tz)}, ${ago(r.at)}`,said=r?[r.t,r.sky,windOf(r),when,r.where,i===3?seaLine():''].join('|'):'wait';if(said===s.said)return;s.said=said;
+  // A replay's sign is orange, so nobody takes it for the weather now
+  function replayed(s){const {i,k}=s,l=G.replay.lines(i),said=JSON.stringify(l);if(said===s.said)return;s.said=said;k.fillStyle='#7a2408';k.fillRect(0,0,W,H);k.fillStyle='#ffb27a';k.fillRect(0,0,W,64);k.textBaseline='alphabetic';k.textAlign='left';k.fillStyle='#3a1000';fit(k,'REPLAY, NOT LIVE',30,46,580,38,800);
+    k.fillStyle='#fff';fit(k,l.n,30,122,580,46,800);k.fillStyle='#ffe0cc';fit(k,`${l.place}, ${l.when}`,30,164,580,30);k.fillStyle='#fff';fit(k,l.wind,30,240,580,48,800);k.fillStyle='#ffe0cc';fit(k,[l.temp,l.sky].filter(Boolean).join(', ')||'Its reports stopped for 21 hours',30,296,580,34);if(l.sea)fit(k,l.sea,30,344,580,34);k.fillStyle='#ffffff33';k.fillRect(30,368,580,3);k.fillStyle='#fff';fit(k,'Real reports from that storm, sped up',30,410,580,27);s.tx.needsUpdate=true}
+  function paint(s){if(over&&over.i===s.i)return replayed(s);const {t,i,k}=s,r=now[i],when=!r?'':r.saved?`Saved ${SAVED}`:`${time(r.at,t.tz)}, ${ago(r.at)}`,said=r?[r.t,r.sky,windOf(r),when,r.where,i===3?seaLine():''].join('|'):'wait';if(said===s.said)return;s.said=said;
     k.fillStyle='#0b3a4a';k.fillRect(0,0,W,H);k.fillStyle=r&&r.saved?'#ffd9c9':'#ffd34d';k.fillRect(0,0,W,10);k.textBaseline='alphabetic';k.textAlign='left';fit(k,!r?'Checking the weather in':r.saved?'Saved reading from':'Live from',30,52,580,30,800);k.fillStyle='#fff';fit(k,`${t.n}, ${t.of}`,30,102,580,46,800);if(r){
       fit(k,r.t+'°F',30,212,250,104,800);k.fillStyle='#d5e8ee';fit(k,r.sky,300,178,312,36,700);if(i===3&&sea)fit(k,seaLine()+(sea.saved&&!r.saved?' (saved)':''),300,218,312,26);
       fit(k,windOf(r),30,276,580,32);k.fillStyle='#ffffff33';k.fillRect(30,306,580,3);k.fillStyle='#fff';fit(k,(r.saved?'':'Reported ')+when,30,354,580,30);k.fillStyle='#d5e8ee';fit(k,r.saved?'The live report did not load':r.where?'Reported from '+r.where:'Real weather, on the island\'s own clock',30,400,580,25)}s.tx.needsUpdate=true}
@@ -91,9 +95,9 @@ MODS.push(G=>{
     if(i===3&&sea)o.push(`Buoy ${sea.id}, ${sea.where}, ${sea.saved?`measured ${ft(sea.h)}-foot seas on ${SAVED}. That is a saved reading too`:`measured ${ft(sea.h)}-foot seas ${ago(sea.at)}`}. The waves on this side of the island follow it, and shrink in shallow water.`);
     const warm=Math.round(G.melt*(i?8:38));if(warm>0)o.push(`The climate slider in Ice Bay is turned up, so the air here is ${warm}°F warmer than the sign.`);
     const u=sun(t),day=G.night>.3?'':' The lands share one clock, so it is still day here.';if(u.best<-.8)o.push('The sun does not rise there at this time of year.'+day);else if(u.up<-.8)o.push('The sun is down there now.'+day);return o.join(' ')}
-  TWINS.forEach((t,i)=>{G.SPOT['twin'+i]={get n(){return now[i]&&now[i].saved?'Saved weather from '+t.n:'Live from '+t.n},get p(){return text(i)},html:()=>`<p><a href="https://forecast.weather.gov/MapClick.php?lat=${t.la}&lon=${t.lo}" target="_blank" rel="noopener">See the forecast for ${esc(t.n)}</a></p>`,a:()=>[]}});
+  TWINS.forEach((t,i)=>{G.SPOT['twin'+i]={get n(){return G.replay.title(i)?G.replay.title(i):now[i]&&now[i].saved?'Saved weather from '+t.n:'Live from '+t.n},get p(){return over&&over.i===i?G.replay.text(i):text(i)},html:()=>over&&over.i===i?G.replay.html(i):`<p><a href="https://forecast.weather.gov/MapClick.php?lat=${t.la}&lon=${t.lo}" target="_blank" rel="noopener">See the forecast for ${esc(t.n)}</a></p>`,a:()=>G.replay.acts(i)}});
 
-  G.twins={TWINS,now,signs,read,choose,flash,get sea(){return sea},size,
+  G.twins={TWINS,now,signs,read,choose,flash,get sea(){return sea},size,get over(){return over},set over(o){over=o},redraw(){drawn=-1e9},
     // For tests: put any weather in a land, or any sea, and stop asking for the real ones
     hold(){live=0},set(i,m){live=0;now[i]=read(m,NOW(),'');changed()},seas(h,p,w){live=0;sea={h,p,w,at:NOW(),id:'46050',where:'20 nautical miles offshore'};changed()},settle(){skies(0,1);skies(0,1);seas(0,1)}};
   return{solid:TWINS.map(({sign:[x,z,r]})=>[x,z,.3+2*Math.abs(Math.cos(r)),.3+2*Math.abs(Math.sin(r)),7]),
@@ -101,5 +105,5 @@ MODS.push(G=>{
     // game.js calls this every frame, on the title screen too
     always(dt){const t=Date.now();if(live&&t>next.air)lands();if(live&&t>next.sea)buoy();skies(dt);seas(dt);
       if(G.T-drawn>20){drawn=G.T;if(live)expire();for(const s of signs)paint(s)}
-      for(const s of signs){s.g.visible=!G.room&&Math.hypot(P.x-s.x,P.z-s.z)<190;const r=now[s.i];if(!s.g.visible||!r)continue;const q=CLIMATES[s.i].now,v=Math.hypot(q.wx,q.wz);s.sock.rotation.y=(v>.2?Math.atan2(q.wx,q.wz):0)-s.r+Math.sin(G.W*2.3+s.i)*.08;s.sock.rotation.x=mix(1.45,.04,clamp(v/12))+Math.sin(G.W*5+s.i)*.03*Math.min(1,v/5)}}}
+      for(const s of signs){s.g.visible=!G.room&&Math.hypot(P.x-s.x,P.z-s.z)<190;const r=seen(s.i);if(!s.g.visible||!r)continue;const q=CLIMATES[s.i].now,v=Math.hypot(q.wx,q.wz);s.sock.rotation.y=(v>.2?Math.atan2(q.wx,q.wz):0)-s.r+Math.sin(G.W*2.3+s.i)*.08;s.sock.rotation.x=mix(1.45,.04,clamp(v/12))+Math.sin(G.W*5+s.i)*.03*Math.min(1,v/5)}}}
 });

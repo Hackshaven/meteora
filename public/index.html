@@ -20,7 +20,7 @@ h1,h2,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}
 #start h1{font-size:clamp(52px,12vw,120px);line-height:.95;font-weight:800;letter-spacing:-.03em}
 #start p{font-size:clamp(17px,2.2vw,21px);max-width:44ch}
 #start button{background:var(--coral);color:#210b02;font-size:19px;min-height:56px;padding:14px 28px}#start small{font-size:14px;max-width:60ch;opacity:.9}
-#top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}#top>*{pointer-events:auto}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
 #read{display:flex;gap:18px;background:var(--deep);color:#fff;border-radius:10px;padding:8px 16px 6px;font-size:13px;line-height:1.2}#read b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}#read{min-width:0;flex-wrap:wrap;row-gap:4px}#read span{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#read b{overflow:hidden;text-overflow:ellipsis}#logb{flex:none}
 #card{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--sand);border-radius:14px;padding:16px 18px;box-shadow:0 6px 24px #0005;display:grid;gap:10px}
 #card p{font-size:16px}#card .acts{display:flex;flex-wrap:wrap;gap:8px}#card .acts button{background:#e9d9b4}#card .acts .go{background:var(--coral);color:#210b02;flex:1 1 auto}
@@ -86,7 +86,7 @@ body.over :is(#stick,#fly,#mapbar,#lift,#mini,#dest,#signs){display:none!importa
 #invite{position:fixed;left:12px;top:72px;display:flex;max-width:calc(100% - 170px);background:var(--coral);border-radius:10px;box-shadow:0 2px 8px #0004}#invite button{background:none;color:#210b02;text-align:left}#invite button+button{padding:0;width:46px;flex:none;font-size:26px;font-weight:400;text-align:center}body.invited #hint{top:132px}
 .twith{font-size:14px;color:#2b4b56}#twave{padding:0;width:52px;flex:none;font-size:22px}
 #crew{border-top:1px solid #10303b22;margin-top:10px;padding-top:10px;display:grid;gap:8px}#crew h3{margin:0;font-size:17px}#crew p{margin:0}#crew>button{background:#e9d9b4}#crew>.go{background:var(--coral);color:#210b02}#crew ul{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto}#log #crew li button{display:flex;align-items:center;gap:10px;padding:8px 4px}#log #crew li i{width:16px;height:16px;border:0;flex:none}#log #crew li small{margin-left:auto}
-@media(max-height:520px){#wave{bottom:14px}}@media(max-width:600px){#invite{top:66px;max-width:calc(100% - 146px)}body.invited #hint{top:134px!important}}body:is(.over,.touring) :is(#wave,#invite){display:none!important}
+@media(max-height:520px){#wave{bottom:14px}}@media(max-width:600px){#invite{top:66px;max-width:calc(100% - 146px)}body.invited #hint{top:134px!important}}@media(max-width:600px){body.replay #hint{top:112px}body.replay #invite{top:112px}body.replay.invited #hint{top:180px!important}}body:is(.over,.touring) :is(#wave,#invite){display:none!important}
 /* Data stories */body.talon :is(#card,#open){display:none}body.talon #tour{visibility:hidden}#log #taleo{background:#e9d9b4;margin-top:10px;text-align:center}#tdata{background:#e9d9b4;padding:8px 14px;font-size:15px;min-height:44px}
 #tale h3{margin:16px 0 2px;font-size:15px;color:#2b4b56}#tale .big{font-size:26px;font-weight:800;line-height:1.15;margin:2px 0 4px}#tale .when{font-size:14px;color:#2b4b56;margin:2px 0}#tale .saved{background:#ffd9c9;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600}
 #tale .ask{display:grid;gap:8px;margin:8px 0}#tale .ask button,#tale .do button,#tale li button{background:#e9d9b4;text-align:left}#tale .ask button[data-r]{opacity:1;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--ink)}#tale .ask button[data-r="1"]{background:var(--deep);color:#fff}#tale .ask button[data-r]::after{content:attr(data-s);font-weight:600;white-space:nowrap}
@@ -130,6 +130,7 @@ body.over :is(#stick,#fly,#mapbar,#lift,#mini,#dest,#signs){display:none!importa
 <script src="weather.js"></script>
 <script src="nav.js"></script>
 <script src="twins.js"></script>
+<script src="replay.js"></script>
 <script src="tour.js"></script>
 <script src="company.js"></script>
 <script src="art.js"></script>

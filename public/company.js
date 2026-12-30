@@ -7,7 +7,7 @@ MODS.push(G=>{
   let id=-1,ws=null,off=false,tries=0,again=0,seen=0,sent=[],sentAt=0,force=1,waved=-9,joined=0,skip=new Set(),met=0;try{off=!!localStorage.getItem(KEY)}catch{}
   // Exhibits everyone sees alike. Each one says what it shows (get), and shows what others chose (set).
   // One marked event happens once, like a tsunami, so it's sent the moment it starts
-  const SH=()=>['globe','map','melt','wave','launch','storm','night','kelp'].map(k=>G.shares[k]);
+  const SH=()=>['globe','map','melt','wave','launch','storm','night','kelp','replay'].map(k=>G.shares[k]);
   // Your part in a group tour: lead is you, otherwise id is the guide you follow
   let group=null;
   const mine=[];me.g.traverse(m=>{if(m.isMesh&&m.material.color.getHexString()==='ff6a3d')mine.push(m.material)});
