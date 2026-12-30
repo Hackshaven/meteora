@@ -25,6 +25,8 @@ Public data and images from others:
   Science On a Sphere catalog, loaded while you play and not stored here. Each
   dataset keeps its own credit and terms, shown with it in the game.
 - Coastlines and state lines: us-atlas, from US Census Bureau data.
+- Mauna Loa carbon dioxide: NOAA Global Monitoring Laboratory, and Scripps
+  Institution of Oceanography before May 1974.
 - Ice core and tree ring records: NOAA National Centers for Environmental
   Information. The sources are named in the game beside each one.
 

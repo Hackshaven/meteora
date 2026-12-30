@@ -1,0 +1,4 @@
+// The Mauna Loa record: every month, one year's rise and fall, and the win once both have been seen
+module.exports=async(p,shot)=>{const {ev,run,card,btn}=await require('./helpers').setup(p);const yr=async v=>{await ev(v=>{const e=document.getElementById('yr');e.value=v;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'));meteora.run(.3)},v);console.log(v,await p.textContent('#ppm'))},tap=t=>p.click(`.kv button:has-text("${t}")`);
+await ev(()=>meteora.G.go(meteora.G.LOG.find(l=>l.id==='loa')));await p.waitForTimeout(500);await run(1.5);await btn('Ride up');await run(1);await yr(1959);await tap('One year');await run(.3);await yr(1990);await yr(2022);await yr(2025);await shot('one');
+await tap('Every year');await yr(1990);await yr(2026);await shot('all');await tap('One year');await run(.3);await shot('now');await run(5);await card();console.log('found loa:',await ev(()=>meteora.state().got.includes('loa')))}
