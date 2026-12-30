@@ -86,13 +86,15 @@ MODS.push(G=>{
   function gauge(y){if(log.y<0&&y>=0){if(log.on){log.last=log.hi-log.lo;log.n++;log.big=Math.max(log.big,log.last)}log.on=1;log.hi=log.lo=y}log.y=y;log.hi=Math.max(log.hi,y);log.lo=Math.min(log.lo,y)}
 
   /* Keeping it quick: if frames come slowly, use a coarser surface and then fewer pixels. If a step doesn't help, take it back */
-  const STEPS=[[224,9,1],[150,1.25,1],[104,1,0]];let step=0,tried=0,t0=0,fr=0,before=0,pr=0;
+  const STEPS=[[224,9,1],[150,1.25,1],[104,1,0]];let step=0,tried=0,t0=0,seen=0,fr=0,before=0,pr=0;
   function detail(i){step=i;const [n,p,f]=STEPS[i],w=O.w;w.geometry.dispose();w.geometry=seaGrid(n);w.u.fine.value=f;G.R.setPixelRatio(Math.min(pr,p))}
-  function pace(){const t=performance.now();if(!t0||t-t0>9000){t0=t;fr=0;return}if(++fr<75)return;const ms=(t-t0)/fr;t0=t;fr=0;if(tried<0)return;
+  // A sample is 75 frames, or 4 seconds on a very slow phone. One long gap means the page was in the background, so start over
+  function pace(){const t=performance.now(),gap=t-seen;seen=t;if(!t0||gap>2000){t0=t;fr=0;return}if(++fr<75&&t-t0<4000)return;const ms=(t-t0)/fr;t0=t;fr=0;if(tried<0)return;
     if(before&&ms>before*.88){tried=-1;detail(step-1);before=0;return}before=0;if(ms>21&&step<STEPS.length-1){if(tried++){before=ms;detail(step+1)}}else if(ms<=21)tried=Math.max(0,tried-1)}
 
   const B={x:11,z:-15,h:Math.PI/2+.35};let deck=0,mx=0,mz=0,said=0,folded=0,keepP=null,land=0;const eye=new V(),look=new V();let hot=1;
-  async function reading(){const q=G.tales&&G.tales.news&&G.tales.news.l.find(l=>l.b);try{return q?q.b:await G.tales.feed.waves()}catch{return OLD}}
+  // The plaza board stops refreshing when nobody is near it, so use its reading only while it is as fresh as the board and the feed promise
+  async function reading(){const n=G.tales&&G.tales.news,q=n&&Date.now()-n.at<6e5&&n.l.find(l=>l.b&&Date.now()-l.b.at<108e5);try{return q?q.b:await G.tales.feed.waves()}catch{return OLD}}
   // A buoy that doesn't report the wind or the period gets a likely one for waves that size
   function sail(r){const p=r.p>=3?r.p:5*Math.sqrt(r.h),full=Math.sqrt(r.h*9.81/.21),young=28*(r.h/(.062*Math.pow(p,1.5)))**2/9.81,wind=r.w>=0?r.w:Math.min(full,young);now={...r,p,wind};SWELL.set(r.h,p,wind);sea=clamp((r.h-1.2)/5)}
   function go(){if(trip||G.ts())return;trip=1;G.say('Checking the buoys…',6);const free=()=>G.mode==='walk'&&!G.room&&!G.tour&&!G.busy&&!G.ts();reading().then(r=>{if(!free())return trip=0;G.fade(()=>{trip=0;if(free())out(r)})})}
