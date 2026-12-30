@@ -74,7 +74,7 @@ The shader moves the surface, and `SWELL.at` does the same sums for the buoy, th
 
 `makeWater` in `ocean.js` draws the island's own sea, `ISLE`, from 16 waves. Its size is chosen, not measured: about five feet on the open east side, where the Storm Coast is, and about a third of that in the island's shelter to the west. Waves shrink where the water gets shallow, then rise again as surf that follows the shoreline. The sea floor's height and the distance from shore come from a table that `makeLand` fills in.
 
-`waterAt(x, z)` gives the height of the water with its waves, for anything that floats or swims, and `afloat` rests a boat on it. `stillAt` leaves the waves out. Use that one to decide whether someone is wading or swimming, or was caught by the tsunami. `makeWater` and `waterAt` do the same sums, so change both together. If frames come slowly while you walk, swim or fly, the sea switches to a simpler version. `isle2` in `tests/` checks the wave heights and that the drawn sea matches `waterAt`, and `isle1` and `isle3` take pictures.
+`waterAt(x, z)` gives the height of the water with its waves. Use it to place anything that rides on them, such as a boat (`afloat` does that) or a swimmer. `stillAt` leaves the waves out. Use it for yes or no questions, such as whether someone is deep enough to swim or was caught by the tsunami, so a passing wave doesn't flip the answer. `makeWater` and `waterAt` do the same sums, so change both together. If frames come slowly while you walk, swim or fly, the sea switches to a simpler version. `isle2` in `tests/` checks the wave heights and that the drawn sea matches `waterAt`, and `isle1` and `isle3` take pictures.
 
 ## Data stories
 
