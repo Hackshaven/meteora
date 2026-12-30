@@ -9,6 +9,6 @@ module.exports=async(p,shot)=>{const {ev,run,at,btn}=await require('./helpers').
   await p.click('#ozoom button');await run(.3);say('zooms',await w('w.v.z')>3.9);
   await ev(()=>meteora.G.wxm.flyTo(-105.8,39.2,6.3));await run(4);await p.waitForTimeout(3500);await run(1);await p.waitForTimeout(1500);await run(.5);await shot('colorado');console.log('stretch',await w('w.vs*w.real'),'base',await w('w.base'),'standing',await w('w.shown.length'));
   const xy=await ev(()=>{const G=meteora.G,s=G.wxm.shown.find(s=>s.id==='KDEN'),q=new THREE.Vector3(150+s.x,s.top+7,-108+s.z).project(G.cam);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]});await p.mouse.click(...xy);await run(.3);say('tap reads Denver',/Denver/.test(await p.textContent('#card')));await shot('tap');
-  await btn('Step back down');await run(.5);say('back down',await w('!w.over&&!G.busy'));await at(152,-105,.3,.25,1.5);await run(1);say('stands on the terrain, '+await ev(()=>meteora.P.y),await ev(()=>meteora.P.y>7.5));await shot('hills');
+  await btn('Back to the map');await btn('Step back down');await run(.5);say('back down',await w('!w.over&&!G.busy'));await at(152,-105,.3,.25,1.5);await run(1);say('stands on the terrain, '+await ev(()=>meteora.P.y),await ev(()=>meteora.P.y>7.5));await shot('hills');
   await ev(()=>meteora.G.wxm.flyTo(-96.2,38.6,3.6));await run(4);const k=await w('[w.coldest.id,w.coldest.t,w.coldest.x,w.coldest.z]');console.log('coldest',k);await at(150+k[2],-108+k[3]+.6,0,.3,1);await run(.5);say('coldest city found',await w("G.got().has('map')"));await shot('cold');
 };

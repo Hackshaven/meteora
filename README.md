@@ -1,6 +1,6 @@
 # Meteora
 
-A single-player 3D science island for the web browser. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 21 activities. There's a guided tour and a treasure hunt too.
+A single-player 3D science island for the web browser. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 22 activities. There's a guided tour and a treasure hunt too.
 
 It's inspired by an island in Second Life from 2006. It isn't a copy, and it isn't an official NOAA product.
 
@@ -19,7 +19,8 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
 | `past.js` | Ice cores and tree rings |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
-| `weather.js`, `stations.json` | The live weather map: terrain, station reports and the view from above |
+| `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
+| `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
 | `hunt.js` | Treasure hunt and cave |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
 
@@ -27,7 +28,7 @@ A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby si
 
 ## The weather map
 
-[MapLibre GL JS](https://maplibre.org) draws the map flat and out of sight, and `weather.js` lays that picture over real terrain on the pavilion floor. Station reports come from aviationweather.gov through the Worker (`/wx/stations`), because that site doesn't let other websites read it. If any of it won't load, a map saved on December 28, 2026 stays in its place.
+[MapLibre GL JS](https://maplibre.org) draws the map flat and out of sight, and `weather.js` lays that picture over real terrain on the pavilion floor. Station reports come from aviationweather.gov through the Worker (`/wx/stations`), because that site doesn't let other websites read it. Warnings come straight from api.weather.gov. Many list forecast zones instead of a shape, so `zones.json` holds simplified outlines of those zones. Storms come from NOAA's MRMS radar mosaic on Amazon, which covers the lower 48 states: phones load 8 height slices and larger screens 12. If the map or the stations won't load, a map saved on December 28, 2026 stays in its place.
 
 ## The big globe
 
