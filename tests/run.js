@@ -6,6 +6,7 @@ const out = path.join(__dirname, 'out');
 const three = path.join(__dirname, '../node_modules/three/build/three.min.js');
 const quiet = /GL Driver|deprecated|ERR_FAILED/;
 
+let feeds = '';
 const kept = new Map();
 async function relay(r) {
   const u = r.request().url();
@@ -30,6 +31,11 @@ async function open(browser, base, size, say, social) {
   // The test browser can't reach the internet by itself here, so Node fetches the map's public files for it
   await p.route(/^https:\/\/(tiles\.openfreemap\.org|gibs\.earthdata\.nasa\.gov|s3\.amazonaws\.com|noaa-mrms-pds\.s3\.amazonaws\.com|api\.weather\.gov)\//, relay);
   await p.route('**/fonts.g*/**', r => r.abort());
+  // A local Wrangler may not reach the internet either, so Node answers these the way the Worker would
+  if (social) await p.route(/\/(tv|wx)\//, async r => {
+    const q = r.request(), h = q.headers(), u = new URL(q.url());
+    try { const a = await fetch(feeds + u.pathname.slice(1) + u.search, { headers: h.range ? { range: h.range } : {} }); await r.fulfill({ status: a.status, headers: Object.fromEntries([...a.headers].filter(([k]) => !/^(content-encoding|content-length|connection|transfer-encoding)$/.test(k))), body: Buffer.from(await a.arrayBuffer()) }); } catch { await r.abort().catch(() => {}); }
+  });
   await p.goto(base, { waitUntil: 'commit' });
   await p.waitForFunction('window.meteora', null, { timeout: 60000 });
   return p;
@@ -49,9 +55,9 @@ async function play(browser, base, spec) {
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   let base = process.env.BASE_URL, server;
-  if (!base) {
+  if (!base || process.argv.some(a => /:visit/.test(a))) {
     server = await (await import('./serve.mjs')).serve(0); // answers /tv/ from TerraViz, so the globe scenes need the internet
-    base = `http://127.0.0.1:${server.address().port}/`;
+    feeds = `http://127.0.0.1:${server.address().port}/`; base ||= feeds;
   }
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const done = await Promise.allSettled(process.argv.slice(2).map(s => play(browser, base, s)));

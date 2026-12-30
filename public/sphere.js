@@ -32,17 +32,18 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
   let cloudAt=null,cloudNext=3;async function clouds(){cloudNext=G.T+600;try{const r=await fetch(CLOUDS,{cache:'no-cache'});if(!r.ok)return;const m=Date.parse(r.headers.get('Last-Modified'));if(cloudAt&&m===+cloudAt)return;const w=phone?2048:4096,b=await createImageBitmap(await r.blob(),{resizeWidth:w,resizeHeight:w/2,imageOrientation:'flipY'}),t=raw(new THREE.Texture(b));t.flipY=false;t.needsUpdate=true;if(u.cloud.value!==blank)u.cloud.value.dispose();u.cloud.value=t;u.hasCloud.value=1;cloudAt=m?new Date(m):null;refresh()}catch{}}
 
   /* Loading a dataset */
-  let cur=null,busy='',err='',turn=0,want=1,vid=null,hls=null,dirty=1,legend=null,shown='';const refresh=()=>{dirty=1;if(G.cardId==='globe')G.cardId=''};
-  function clear(){turn++;if(hls){hls.destroy();hls=null}if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid=null}if(u.data.value!==blank)u.data.value.dispose();u.data.value=blank;u.has.value=0;u.live.value=1;cur=null;busy='';legend=null}
+  let cur=null,busy='',err='',turn=0,want=1,vid=null,hls=null,dirty=1,legend=null,shown='',busyId='',rev=0,far=null;const refresh=()=>{dirty=1;if(G.cardId==='globe')G.cardId=''};
+  function clear(){turn++;if(hls){hls.destroy();hls=null}if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid=null}if(u.data.value!==blank)u.data.value.dispose();u.data.value=blank;u.has.value=0;u.live.value=1;cur=null;busy=busyId='';legend=null}
   function earth(){clear();err='';face(HOME);refresh()}
   const script=s=>new Promise((ok,no)=>{if(window.Hls)return ok();const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=()=>no(Error('The video player did not load'));document.head.append(e)});
   const plain=s=>{const t=document.createElement('template');t.innerHTML=String(s).replace(/<(br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi,'\n\n');return t.content.textContent.replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/(\*\*|__)(.+?)\1/g,'$2').split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)};
   // Datasets that carry measurements come as shades of gray, and this strip of color says what each shade means
   function strip(s){const o=new Uint8Array(1024),p=s.stops,lo=s.dataMinLuma||0;let j=0;for(let i=0;i<256;i++){const t=i<=lo?0:(i-lo)/(255-lo);while(j<p.length-2&&p[j+1].t<t)j++;const a=p[j],b=p[j+1]||a,f=b.t>a.t?clamp((t-a.t)/(b.t-a.t)):0;for(let c=0;c<4;c++)o[i*4+c]=Math.round(a.rgba[c]+(b.rgba[c]-a.rgba[c])*f);if(i<lo||i/255<(s.transparentRange||0))o[i*4+3]=0}const t=raw(new THREE.DataTexture(o,256,1));t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
   async function load(id,title){
-    clear();if(!spin)face(HOME);err='';const me=turn;busy=title;want=1;refresh();const mine=()=>me===turn;
-    const fail=m=>{if(!mine())return;earth();err=m;G.say(m,6);refresh()};
-    const ready=(tex,d)=>{if(!mine())return;busy='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
+    clear();if(!spin)face(HOME);err='';const me=turn;busy=title;busyId=id;if(far&&far.id!==id)far=null;want=1;refresh();const mine=()=>me===turn;
+    const fail=m=>{if(!mine())return;G.adopt(share);earth();err=m;G.say(m,6);refresh()};
+    const ready=(tex,d)=>{if(!mine())return;busy=busyId='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
+      if(far&&far.id===id){far.turn();keep();if(far.who)G.say(far.who+' loaded '+(d.title.length>60?d.title.slice(0,57)+'…':d.title),6)}else rev++;
       if(d.legend){const i=new Image;i.onload=()=>{if(mine()){legend=i;dirty=1}};i.src='/tv/legend/'+d.id}refresh();
       if(!G.got().has('globe'))G.after(9,()=>{if(cur===d&&G.cardId==='globe'&&!G.got().has('globe')){G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')}})};
     try{
@@ -57,6 +58,14 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
       v.play().catch(()=>{});setTimeout(()=>{if(mine()&&!cur)fail('That one is taking too long. The live Earth is back')},40000)
     }catch{fail('TerraViz did not answer. The live Earth is back')}
   }
+  /* What everyone shares: the dataset, whether it plays and from when, and which way the globe faces */
+  function keep(){if(!far||!vid||!(vid.duration>0))return;const t=(far.pos+(far.play?(performance.now()-far.at)/1000:0))%vid.duration;if(Math.abs(vid.currentTime-t)>1.5)vid.currentTime=t;want=far.play;if(want)vid.play().catch(()=>{});else vid.pause()}
+  const mine={load:(id,t)=>{far=null;return load(id,t)},earth(){far=null;earth()}};// chosen here, not by someone else
+  const share=(G.shares??={}).globe={near:()=>Math.hypot(P.x-SOS.x,P.z-SOS.z)<125&&!G.room&&(G.mode==='walk'),
+    get:()=>busyId&&far&&far.id===busyId?null:[cur?cur.id:busyId,vid?want:1,cur&&vid?+vid.currentTime.toFixed(1):0,lonTo===null?-999:+lonTo.toFixed(1),+tilt.toFixed(2),spin,+(ball0.rotation.y%TAU).toFixed(2)],
+    key:s=>[s[0],s[1],s[3],s[4],s[5],rev].join(),
+    set([id,play,pos,lon,tl,sp,rot],at,who){const had=cur?cur.id:busyId;far={id,play,pos,at,who,turn(){spin=sp;lonTo=lon===-999?null:lon;tilt=tl;if(lonTo===null)ball0.rotation.y=rot+(sp?.12*(performance.now()-at)/1000:0)}};
+      if(id!==had){if(id)load(id,(all&&all.find(d=>d.id===id)||{t:'a dataset'}).t);else{earth();if(who)G.say(who+' brought back the live Earth',5)}}if(!busyId){far.turn();keep();refresh()}}};
   /* What time it is on the globe */
   const fmt=(d,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',...o}).format(d);
   function when(){
@@ -102,8 +111,8 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
 <div class="tvc">${vid?'<button data-do="back">Back 10 s</button><button data-do="on">Forward 10 s</button>':''}<button data-do="spin">${spin?'Hold it still':'Let it spin'}</button><button data-do="north">North Pole</button><button data-do="south">South Pole</button><button data-do="home">North up</button></div>
 ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description for this one yet.</p>'}<p><small>Credit: ${esc(credit(d))}${d.license?'. License: '+esc(d.license):''}${d.terms?'. '+esc(d.terms):''}</small></p><p><a href="${esc(d.page)}" target="_blank" rel="noopener">Open it in TerraViz</a></p>`;
     el.scrollTop=0;el.querySelector('h2').focus({preventScroll:true});const b=$('tvb');if(b){const k=b.getContext('2d'),[x,y]=span(d.scale);k.fillStyle='#0b3a4a';k.fillRect(0,0,600,36);bar(k,d.scale,0,0,600,36);k.fillStyle='#10303b';F(k,24);k.fillText(x,2,66);k.textAlign='right';k.fillText(y,598,66)}}
-  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tvx')return shut();if('tag'in b.dataset){tag=b.dataset.tag;for(const x of $('tvt').children)x.setAttribute('aria-pressed',x===b);if(all)rows();return}if(b.dataset.id){const d=all.find(x=>x.id===b.dataset.id);shut();load(d.id,d.t);return}
-    const o=b.dataset.do;if(o==='back'||o==='on'){if(vid&&vid.duration){const n=vid.duration;vid.currentTime=((vid.currentTime+(o==='on'?10:-10))%n+n)%n}}else if(o==='north')pole(90);else if(o==='south')pole(-90);else if(o==='spin'){spin?hold():free()}else if(o==='home')face(HOME);
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tvx')return shut();if('tag'in b.dataset){tag=b.dataset.tag;for(const x of $('tvt').children)x.setAttribute('aria-pressed',x===b);if(all)rows();return}if(b.dataset.id){const d=all.find(x=>x.id===b.dataset.id);shut();mine.load(d.id,d.t);return}
+    const o=b.dataset.do;if(o==='back'||o==='on'){if(vid&&vid.duration){const n=vid.duration;vid.currentTime=((vid.currentTime+(o==='on'?10:-10))%n+n)%n;rev++}}else if(o==='north')pole(90);else if(o==='south')pole(-90);else if(o==='spin'){spin?hold():free()}else if(o==='home')face(HOME);
     const s=el.querySelector('[data-do=spin]');if(s)s.textContent=spin?'Hold it still':'Let it spin'};
   el.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};// arrows scroll the list, not the visitor
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){e.stopImmediatePropagation();shut()}},true);document.addEventListener('visibilitychange',()=>{if(vid&&document.hidden)vid.pause()});
@@ -111,14 +120,14 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
   G.LOG.find(l=>l.id==='globe').t='See the Earth right now, then load a dataset';
   G.SPOT.globe={get n(){return cur?cur.title:'Science sphere'},get p(){return cur?cur.notice||(vid?'':'A still picture of the whole planet.'):busy?`Loading ${busy}…`:err||'This is the Earth right now. It is night where the globe is dark'+(u.hasCloud.value?', and the clouds are from a recent satellite picture.':'.')},
     html:()=>cur?`<p id="tvd">${esc(when())}</p>`:'',wire(){const p=$('card').querySelectorAll('p');p.forEach(e=>{if(!e.textContent&&e.id!=='tvd')e.remove()});const d=$('tvd');if(d)d.hidden=!d.textContent},
-    a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',earth]]
-      :busy?[['Stop loading',earth]]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}]]};
+    a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',mine.earth]]
+      :busy?[['Stop loading',mine.earth]]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}]]};
   G.WIN.globe[1]='The night side is a map of people: coasts, rivers and highways drawn in light. This is where it is night on Earth at this moment.';
-  G.globe.tv={load,earth,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
+  G.globe.tv={...mine,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
 
   let tick2=0;return{solid:[[SOS.x,SOS.z,4.4,4.4,15.6],[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.7,1.7,5.5]],stop:shut,
     tick(dt,T){const d=Math.hypot(P.x-SOS.x,P.z-SOS.z),near=d<130&&!G.room;g.visible=d<260;if(T>cloudNext&&d<200)clouds();if(!sharpened&&T>2&&d<200){sharpened=1;sharp()}
-      if(vid&&cur){if(near&&want&&vid.paused&&!document.hidden&&vid.readyState>1&&!vid.busy){vid.busy=1;const v=vid;v.play().catch(()=>{want=0}).finally(()=>v.busy=0)}else if(!near&&!vid.paused)vid.pause();if(cur.movie)vid.volume=clamp(1.15-d/90)}
+      if(vid&&cur){if(near&&want&&vid.paused&&!document.hidden&&vid.readyState>1&&!vid.busy){vid.busy=1;const v=vid;v.play().catch(()=>{want=0;G.adopt(share)}).finally(()=>v.busy=0)}else if(!near&&!vid.paused)vid.pause();if(cur.movie)vid.volume=clamp(1.15-d/90)}
       if((tick2-=dt)>0)return;tick2=.4;const [a,b]=sunAt(new Date());u.sun.value.set(Math.cos(a*DEG)*Math.cos(b*DEG),Math.sin(a*DEG),-Math.cos(a*DEG)*Math.sin(b*DEG));
       if(el.hidden===false&&(G.mode!=='walk'||G.tour))shut();const w=when(),e=$('tvd');if(e&&e.textContent!==w){e.textContent=w;e.hidden=!w}
       if(g.visible&&(dirty||d<75&&(cur?w!==shown:Math.floor(Date.now()/6e4)!==shown))){shown=cur?w:Math.floor(Date.now()/6e4);draw();if(cur)shown=w;st.needsUpdate=true;if(dirty)drawKiosk();dirty=0}}};

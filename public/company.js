@@ -5,6 +5,8 @@ MODS.push(G=>{
   const nameOf=i=>TINT[i%6][0]+' '+KIND[i/6|0],tint=i=>TINT[i%6][1],now=()=>performance.now();
   const crowd=new THREE.Group();S.add(crowd);const all=new Map(),bodies=[];// bodies wait here to be used again
   let id=-1,ws=null,off=false,tries=0,again=0,seen=0,sent=[],sentAt=0,force=1,waved=-9,joined=0,skip=new Set(),met=0;try{off=!!localStorage.getItem(KEY)}catch{}
+  // Exhibits everyone sees alike. sphere.js and weather.js say what they show (get), and show what others chose (set)
+  const SH=()=>[G.shares.globe,G.shares.map];
   // Your part in a group tour: lead is you, otherwise id is the guide you follow
   let group=null;
   const mine=[];me.g.traverse(m=>{if(m.isMesh&&m.material.color.getHexString()==='ff6a3d')mine.push(m.material)});
@@ -16,18 +18,29 @@ MODS.push(G=>{
     s.onclose=()=>{if(s===ws)shut(1)}}
   function shut(retry){const s=ws;ws=null;id=-1;if(s)try{s.close()}catch{}for(const o of [...all.values()])drop(o);if(retry&&!off){tries++;clearTimeout(again);again=setTimeout(open,Math.min(300,2**tries)*1000*(.7+Math.random()*.6))}crew()}
   setInterval(()=>{if(!ws)return;if(now()-seen>60000)return shut(1);if(ws.readyState===1)ws.send('ping')},25000);
-  let nap=0;document.addEventListener('visibilitychange',()=>{clearTimeout(nap);if(document.hidden)nap=setTimeout(()=>shut(),20000);else if(!joined)return;else if(!ws)open();else if(ws.readyState===1){const t=seen;ws.send('ping');nap=setTimeout(()=>{if(seen===t){shut();open()}},5000)}});
+  let nap=0;document.addEventListener('visibilitychange',()=>{clearTimeout(nap);if(document.hidden)nap=setTimeout(()=>shut(),20000);else if(!joined)return;else{for(const e of SH())e.was=0;if(!ws)open();else if(ws.readyState===1){const t=seen;ws.send('ping');nap=setTimeout(()=>{if(seen===t){shut();open()}},5000)}}});
 
   function hear([k,i,...v]){
     if(k==='hi'){id=i;tries=0;force=1;for(const r of v[0])place(add(r[0]),r.slice(1));paint();if(group){if(group.lead)send('g',group.stop,group.free);else if(all.has(group.id))send('f',group.id);else over('The tour has ended')}
+      for(const [k,age,...s] of v[1]||[])take(k,-1,age,s);
       if(all.size&&!met){met=1;G.after(8,()=>all.size&&G.say(all.size===1?'Someone else is exploring too. Look for them on the round map':all.size+' other people are exploring too. Look for them on the round map',6))}return crew()}
     if(k==='+'){add(i);force=1;if(!met&&!G.tour){met=1;G.say('Another visitor just arrived',4)}return crew()}
+    if(k==='x'||k==='no'){const [n,age,...s]=v;take(n,i,age,s);if(k==='no'&&now()-told>4000){told=now();G.say((i<0?'Someone':nameOf(i))+' is using this right now. Try again in a moment',4)}return}
     const o=all.get(i);if(!o)return;
     if(k==='-'){drop(o);if(group&&!group.lead&&group.id===i)over(nameOf(i)+' has left, so the tour is over');crew()}
     else if(k==='p')move(o,v);
     else if(k==='w'){o.wave=now();if(P.x&&(Math.hypot(o.x-P.x,o.z-P.z)<60||group)&&o.pose<3&&now()-o.told>15000){o.told=now();G.say(nameOf(i)+' waved',3)}}
     else if(k==='f'){o.f=v[0];if(group&&group.lead)G.tourCtl.redraw();crew()}
     else if(k==='g')guide(o,v[0],v[1])}
+
+  /* Shared exhibits */
+  let told=-9e9;function take(k,who,age,s){const e=SH()[k];if(!e)return;e.last={who,s,at:now()-age};e.fresh=1}
+  G.adopt=e=>{e.hold=1};// something changed by itself, so keep it to yourself
+  function exhibits(){const t=now();SH().forEach((e,k)=>{
+    if(off||!e.near()){e.was=0;return}if(!e.was){e.was=1;if(e.last)e.fresh=1;else if(e.known===undefined){const s=e.get();if(s)e.known=e.key(s)}}
+    if(e.fresh){e.fresh=0;const l=e.last;e.set(l.s,l.at,l.who>=0&&l.who!==id&&t-l.at<4000?nameOf(l.who):'');e.hold=2}
+    const s=e.get();if(!s)return;const q=e.key(s);if(e.hold){const own=e.hold===2&&k===0&&s[0]&&s[0]!==e.last.s[0];e.hold=0;if(!own){e.known=q;return}}
+    if(q===e.known||t-(e.sent||0)<300)return;e.last={who:id,s,at:t};if(all.size&&id>=0){send('x',k,...s);e.known=q;e.sent=t}})}
 
   /* People */
   function add(i){let o=all.get(i);if(o)return o;const b=bodies.pop()||body(),d=document.createElement('div');d.className='who';d.textContent=nameOf(i);d.style.background=tint(i);$('signs').append(d);b.cloth.color.set(tint(i));o={i,b,d,q:[],x:0,y:0,z:0,h:0,v:0,pose:3,step:i,g:-1,free:0,f:-1,wave:-1e9,told:-1e9};all.set(i,o);return o}
@@ -76,7 +89,7 @@ MODS.push(G=>{
   function html(){if(off)return'<h3>Visiting together</h3><p>You are exploring on your own. Nobody can see you.</p><button data-c="on">Explore with others</button>';if(id<0)return`<h3>Visiting together</h3><p>${joined?'Looking for other visitors…':'You will see other visitors once you are on the island.'}</p><button data-c="off">Explore on my own</button>`;
     const l=[...all.values()],g=group?[]:guides();return`<h3>Visiting together</h3><p>You are <b>${nameOf(id)}</b>. ${l.length?l.length===1?'One other person is here.':l.length+' other people are here.':'Nobody else is here right now.'}</p>`
       +g.map(o=>`<button class="go" data-c="join" data-o="${o.i}">Join ${nameOf(o.i)}'s tour</button>`).join('')+(group?`<button data-c="end">${group.lead?'End the group tour':'Leave the group tour'}</button>`:l.length?'<button data-c="lead">Lead a group tour</button>':'')
-      +(l.length?'<ul>'+l.map(o=>`<li><button data-c="find" data-o="${o.i}"><i style="background:${tint(o.i)}"></i>${nameOf(o.i)}<small data-d="${o.i}">${dist(o)}</small></button></li>`).join('')+'</ul><p>Choose someone to go to them.</p>':'')+'<button data-c="off">Explore on my own</button><p>Others see where you are and this made-up name. Nothing is saved.</p>'}
+      +(l.length?'<ul>'+l.map(o=>`<li><button data-c="find" data-o="${o.i}"><i style="background:${tint(o.i)}"></i>${nameOf(o.i)}<small data-d="${o.i}">${dist(o)}</small></button></li>`).join('')+'</ul><p>Choose someone to go to them.</p>':'')+'<button data-c="off">Explore on my own</button><p>Others see where you are and this made-up name. You share the big globe and the weather map. Nothing is saved.</p>'}
   function crew(){const c=$('crew');if(c)c.innerHTML=html()}
   $('log').addEventListener('click',e=>{const b=e.target.closest('#crew button');if(!b)return;e.stopPropagation();const c=b.dataset.c,o=all.get(+b.dataset.o),shutLog=()=>$('log').hidden||$('logb').click();
     if(c==='on'||c==='off'){off=c==='off';try{off?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch{}if(off){if(group){const t=group;G.company.leave();G.tourCtl.over(t)}shut()}else{tries=0;open()}crew()}
@@ -89,7 +102,7 @@ MODS.push(G=>{
   let clock=0;
   return{LOGHTML:()=>`<div id="crew">${html()}</div>`,tick(dt){
     if(!joined){joined=1;if(!off){P.x+=Math.random()*7-3.5;P.z+=Math.random()*7-3.5;open()}}
-    const t=now(),n=all.size>0;for(const o of all.values())draw(o,dt);tags();arm(me.ra,waved);
+    const t=now(),n=all.size>0;for(const o of all.values())draw(o,dt);tags();arm(me.ra,waved);exhibits();
     // About four times a second, and only while there is someone to see it
     if(n&&id>=0&&(t-sentAt>250||force)){const pose=G.mode!=='walk'||G.room?3:P.air||0,m=pose===3?[0,0,0,0,3]:[+P.x.toFixed(1),+P.y.toFixed(1),+P.z.toFixed(1),+G.turn(0,P.h).toFixed(2),pose];if(force||m.some((v,i)=>v!==sent[i])){send('p',...m);sent=m;sentAt=t;force=0}}
     const w=n&&!$('fly').hidden;wb.hidden=!w;document.body.classList.toggle('company',w);

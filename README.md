@@ -31,9 +31,11 @@ A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby si
 
 Visitors see each other walk, swim and fly, and can wave (the hand button, or H). Anyone can lead a group tour from the field log: others are asked to join, and the guide's Next button moves everyone. "Explore on my own" in the field log turns all of this off for that visitor.
 
-There's no chat and nobody types a name. The server only passes numbers (`src/park.mjs` lists the messages) and names like "Teal Otter" come from two lists in `company.js`, so there's nothing to moderate. It keeps nothing once a visitor leaves.
+There's no chat and nobody types a name. The server only passes numbers and dataset ids (`src/park.mjs` lists the messages) and names like "Teal Otter" come from two lists in `company.js`, so there's nothing to moderate. It keeps nothing once a visitor leaves.
 
-What each visitor changes on the island, such as melting the glacier, stays theirs. People on rides are out of sight until they get off.
+The big globe and the weather map are shared. When someone loads a dataset, or moves the map, changes its layers or replays the storms, everyone near that exhibit sees it. Only the choice is sent, and each visitor's own device loads the data. People take turns: a choice holds for 5 seconds before someone else can change it, or 2 minutes for a guide with a group. It lasts until everyone has left the island. In the code, `G.shares` in `sphere.js` and `weather.js` says what an exhibit shows, `company.js` compares and sends it, and `SHOW` in `park.mjs` lists what's allowed.
+
+What each visitor changes elsewhere, such as melting the glacier, stays theirs. People on rides are out of sight until they get off.
 
 Each copy of the island is one Durable Object, a `Park`, with up to 30 people. When it's full, the next visitor goes to another copy, up to 4. An island sends its visitor's position about 4 times a second, and only while someone else is there and they're moving. On Cloudflare's free plan that's roughly 130 hours of steady movement a day, all visitors added together. Past that, people simply explore alone until midnight UTC.
 
