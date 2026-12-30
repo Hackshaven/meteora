@@ -87,10 +87,21 @@ async function tv(request, path) {
   return known(u) && await pass(request, u, 86400) || oops(404, 'No picture');
 }
 
+// The weather map's station reports. aviationweather.gov asks for the one file with everything in it, at most
+// once a minute, and doesn't let other websites read it. The page unpacks it, so this only passes it along.
+async function wx(request, path) {
+  if (request.method !== 'GET') return new Response('Not allowed', { status: 405, headers: { Allow: 'GET' } });
+  if (/^(cross-site|same-site)$/.test(request.headers.get('Sec-Fetch-Site') || '')) return oops(403, 'This is only for the island');
+  if (path !== 'stations') return oops(404, 'No such feed');
+  const r = await fetch('https://aviationweather.gov/data/cache/metars.cache.csv.gz', { headers: { 'User-Agent': 'meteora-weather-map' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '300-599': 0 } } });
+  if (!r.ok) { await r.body?.cancel(); return oops(502, 'The station reports did not load'); }
+  return new Response(r.body, { headers: { 'Content-Type': 'application/gzip', 'Cache-Control': 'public, max-age=120', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (!pathname.startsWith('/tv/')) return env.ASSETS.fetch(request);
-    try { return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
+    if (!/^\/(tv|wx)\//.test(pathname)) return env.ASSETS.fetch(request);
+    try { if (pathname.startsWith('/wx/')) return await wx(request, pathname.slice(4)); return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
   },
 };

@@ -11,7 +11,11 @@ Not covered by that license:
 
 Public data and images from others:
 
-- Weather observations: National Weather Service (api.weather.gov).
+- Weather observations: National Weather Service (api.weather.gov and
+  aviationweather.gov).
+- Weather map: OpenStreetMap contributors (openstreetmap.org/copyright),
+  OpenMapTiles and OpenFreeMap. Land images: NASA. Elevation: Terrain Tiles on
+  AWS, from USGS, NOAA and other sources.
 - Earth images: NASA.
 - Live clouds, sharper Earth maps and globe datasets: TerraViz and NOAA's
   Science On a Sphere catalog, loaded while you play and not stored here. Each

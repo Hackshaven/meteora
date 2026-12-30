@@ -41,20 +41,21 @@ const CITY={KFAR:'Fargo',KBIS:'Bismarck',KFSD:'Sioux Falls',KRAP:'Rapid City',KD
 const heat=t=>new C().setHSL(mix(.62,.02,clamp((t-10)/65)),.72,.52);
 function makeMap(scene){
   const g=new THREE.Group();g.position.set(MAP.x,7,MAP.z);scene.add(g);
-  for(let i=0;i<7;i++){const r=mesh(new THREE.TorusGeometry(17.4,.32,6,30,Math.PI),'#f6f3ea',-24+i*8,.2,0,g);r.rotation.y=Math.PI/2}for(const a of [0,.62,-.62,1.2,-1.2])mesh(box(48.5,.25,.25),'#f6f3ea',0,.2+Math.cos(a)*17.4,Math.sin(a)*17.4,g);const shell=new THREE.Mesh(new THREE.CylinderGeometry(17.5,17.5,48,30,1,true,0,Math.PI),new THREE.MeshLambertMaterial({color:'#dcebf0',transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));shell.rotation.z=Math.PI/2;shell.position.y=.2;g.add(shell);
-  const pool=mesh(box(46,.4,30),'#2a7d93',0,.2,0,g);pool.castShadow=false;mesh(box(47.4,.3,31.4),'#f6f3ea',0,.1,0,g).castShadow=false;
-  for(const ringPts of LAND){const s=new THREE.Shape(ringPts.map(([x,z])=>new THREE.Vector2(x,-z)));const m=mesh(new THREE.ExtrudeGeometry(s,{depth:.35,bevelEnabled:false}),'#e8d8a8',0,.4,0,g);m.rotation.x=-Math.PI/2;m.castShadow=false}
+  const frame=new THREE.Group(),old=new THREE.Group();g.add(frame,old);// the old group is the saved map, shown until the live one is ready (weather.js)
+  for(let i=0;i<7;i++){const r=mesh(new THREE.TorusGeometry(17.4,.32,6,30,Math.PI),'#f6f3ea',-24+i*8,.2,0,frame);r.rotation.y=Math.PI/2}for(const a of [0,.62,-.62,1.2,-1.2])mesh(box(48.5,.25,.25),'#f6f3ea',0,.2+Math.cos(a)*17.4,Math.sin(a)*17.4,frame);const shell=new THREE.Mesh(new THREE.CylinderGeometry(17.5,17.5,48,30,1,true,0,Math.PI),new THREE.MeshLambertMaterial({color:'#dcebf0',transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));shell.rotation.z=Math.PI/2;shell.position.y=.2;frame.add(shell);
+  const pool=mesh(box(46,.4,30),'#2a7d93',0,.2,0,old);pool.castShadow=false;mesh(box(47.4,.3,31.4),'#f6f3ea',0,.1,0,g).castShadow=false;
+  for(const ringPts of LAND){const s=new THREE.Shape(ringPts.map(([x,z])=>new THREE.Vector2(x,-z)));const m=mesh(new THREE.ExtrudeGeometry(s,{depth:.35,bevelEnabled:false}),'#e8d8a8',0,.4,0,old);m.rotation.x=-Math.PI/2;m.castShadow=false}
   const pts=[];for(const l of STATES)for(let i=1;i<l.length;i++)pts.push(l[i-1][0],.78,l[i-1][1],l[i][0],.78,l[i][1]);
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:'#a08c5c'})));
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));old.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:'#a08c5c'})));
   const clouds=[],rain=[];
-  OBS.forEach(o=>{const h=.35+clamp((o.t-5)/65)*2.6;mesh(cyl(.26,.26,h,10),lam(heat(o.t)),o.x,.75+h/2,o.z,g);
+  OBS.forEach(o=>{const h=.35+clamp((o.t-5)/65)*2.6;mesh(cyl(.26,.26,h,10),lam(heat(o.t)),o.x,.75+h/2,o.z,old);
     const n={BKN:3,OVC:4,VV:4,SCT:1}[o.c]||0;for(let k=0;k<n;k++)clouds.push({x:o.x+(k-1)*.62,y:4.4+(k%2)*.2,z:o.z+(k%2)*.4,s:.72-.08*Math.abs(k-1),sy:.42});
     if(/rain|snow|drizzle/i.test(o.d))for(let k=0;k<16;k++)rain.push({x:o.x+rnd()*2-1,y:rnd()*3+1,z:o.z+rnd()*1.4-.7,s:1})});
   const cm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),lam('#fff',{transparent:true,opacity:.9}),clouds.length),o=new THREE.Object3D();
-  clouds.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.s,p.sy,p.s);o.updateMatrix();cm.setMatrixAt(i,o.matrix)});g.add(cm);
-  const rm=new THREE.InstancedMesh(box(.035,.32,.035),new THREE.MeshBasicMaterial({color:'#5fb8ff'}),rain.length);rm.frustumCulled=false;g.add(rm);
+  clouds.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.s,p.sy,p.s);o.updateMatrix();cm.setMatrixAt(i,o.matrix)});old.add(cm);
+  const rm=new THREE.InstancedMesh(box(.035,.32,.035),new THREE.MeshBasicMaterial({color:'#5fb8ff'}),rain.length);rm.frustumCulled=false;old.add(rm);
   const pin=mesh(new THREE.ConeGeometry(.3,.8,4),new THREE.MeshBasicMaterial({color:'#ff6a3d'}),0,4,0,g);pin.rotation.x=Math.PI;pin.visible=false;
-  return{pin,cloud:cm.material,tick(t){rain.forEach((p,i)=>{o.position.set(p.x,.8+((p.y-t*4)%3.2+3.2)%3.2,p.z);o.scale.set(1,1,1);o.updateMatrix();rm.setMatrixAt(i,o.matrix)});rm.instanceMatrix.needsUpdate=true},
+  return{pin,frame,old,cloud:cm.material,tick(t){rain.forEach((p,i)=>{o.position.set(p.x,.8+((p.y-t*4)%3.2+3.2)%3.2,p.z);o.scale.set(1,1,1);o.updateMatrix();rm.setMatrixAt(i,o.matrix)});rm.instanceMatrix.needsUpdate=true},
     near(x,z){let b=null,d=3.2;for(const s of OBS){const e=Math.hypot(x-MAP.x-s.x,z-MAP.z-s.z);if(e<d){d=e;b=s}}return b}};
 }
 function makeBalloon(scene){
@@ -147,6 +148,7 @@ function makeWeather(scene){
     if(rain.visible){const a=rg.attributes.position;for(let i=0;i<N;i++){const x=wrap(p[i*3]-t*7,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2],c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x+.28+this.vx*.035,y+1.3,z+this.vz*.035)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,wet*.55)}}};
 }
 function makeRail(scene){
+  const R=new THREE.Group();scene.add(R);scene=R;
   const n=RAIL.length,pts=RAIL.map(([x,z],i)=>new V(x,RAILY[i],z)),curve=new THREE.CatmullRomCurve3(pts,true);const b=mesh(new THREE.TubeGeometry(curve,520,.42,6,true),'#eef0ea',0,0,0,scene);b.receiveShadow=false;
   const posts=[];for(let i=0;i<n;i+=4){const [x,z]=RAIL[i],y=height(x,z);if(PATHS.some(p=>lineD(x,z,p.l)<p.w/2+.6))continue;posts.push({x,y:(y+RAILY[i])/2-.3,z,s:1,sy:RAILY[i]-y+.6})}scatter(scene,cyl(.28,.42,1,8),lam('#dfe2dc'),posts);
   for(const s of STOPS){const g=new THREE.Group();g.position.set(s.x,s.y,s.z);g.rotation.y=s.r;scene.add(g);const L=s.len,W='#f4f6f5',O='#ff6a3d';
@@ -157,7 +159,7 @@ function makeRail(scene){
     const n=Math.ceil(L/.42);for(let i=0;i<n;i++){const a=(i+.5)*L/n;mesh(box(L/n+.06,.12,2.8),i%2?'#c69a63':'#bb8f59',4.4+a,-.41-a*SLOPE,0,g)}const hy=Math.hypot(L,L*SLOPE),an=-Math.atan(SLOPE);
     for(const q of [-1.45,1.45]){const b=mesh(box(hy,.34,.12),W,4.4+L/2,-.55-L*SLOPE/2,q,g),h=mesh(box(hy,.1,.1),O,4.4+L/2,.62-L*SLOPE/2,q,g);b.rotation.z=h.rotation.z=an;for(let k=0;k<=L;k+=2.2)mesh(box(.08,1,.08),W,4.4+k,.12-k*SLOPE,q,g);for(let k=4;k<L-2;k+=5){const [x,z]=s.at(4.4+k,q),d=s.y-.7-k*SLOPE-height(x,z);if(d>.5)mesh(cyl(.13,.15,d,6),W,4.4+k,-.7-k*SLOPE-d/2,q,g)}}fuse(g)}
   const cars=[];for(let i=0;i<3;i++){const c=new THREE.Group();scene.add(c);const m=mesh(new THREE.CapsuleGeometry(1.25,4.2,8,16),'#ff6a3d',0,1.35,0,c);m.rotation.x=Math.PI/2;const w=mesh(new THREE.CapsuleGeometry(1.28,3.7,8,16),'#153f4e',0,1.75,0,c);w.rotation.x=Math.PI/2;w.scale.set(1,1,.62);const t=mesh(box(1.7,.3,5),'#ffffff',0,2.62,0,c);cars.push(c)}
-  return{len:curve.getLength(),set(u){cars.forEach((c,i)=>{const v=u-i*6.9/this.len,[x,y,z]=railAt(v),a=railAt(v+.003);c.position.set(x,y,z);c.lookAt(a[0],a[1],a[2])})}};
+  return{g:R,len:curve.getLength(),set(u){cars.forEach((c,i)=>{const v=u-i*6.9/this.len,[x,y,z]=railAt(v),a=railAt(v+.003);c.position.set(x,y,z);c.lookAt(a[0],a[1],a[2])})}};
 }
 function makePerson(scene){
   const g=new THREE.Group();scene.add(g);const jacket='#ff6a3d',skin='#c98d62',leg='#24505f';

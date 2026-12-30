@@ -7,5 +7,5 @@
   "workers_dev": true,
   "preview_urls": false,
   // Only /tv/ runs the Worker. Everything else is a plain file.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/tv/*"] }
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/tv/*", "/wx/*"] }
 }

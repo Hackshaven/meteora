@@ -72,6 +72,8 @@ body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#lo
 #tvs{width:100%;height:48px;font:600 17px/1.2 Overpass,system-ui,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:4px 12px;background:#fff;color:var(--ink)}#tvt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#tvt button{min-height:44px;padding:8px 12px;font-size:15px}#tvt [aria-pressed=true]{background:var(--deep);color:#fff}
 #tvl{list-style:none;margin:6px 0 0;padding:0}#tvl button{width:100%;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:none;padding:8px 4px;border-radius:8px;border-top:1px solid #10303b22}#tvl button:hover{background:#e9d9b4}#tvl img,#tvl i{width:84px;height:56px;object-fit:cover;border-radius:6px;background:var(--deep)}#tvl small{display:block;font-weight:400;margin-top:2px}
 .tvc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tvc button{padding:8px 12px;font-size:15px}.tvleg{display:block;max-width:100%;max-height:240px;margin:8px 0;background:#fff;border-radius:6px}#tvb{width:100%;height:auto}.tvw{border-left:0;background:#ffd9c9;border-radius:8px;padding:10px 12px;font-weight:600}#tvd{font-weight:800;font-size:19px!important;font-variant-numeric:tabular-nums}
+#over{position:fixed;inset:0;touch-action:none;cursor:grab;outline:none}#over:active{cursor:grabbing}#ozoom{position:fixed;right:14px;top:76px;display:grid;gap:8px}#ozoom button{width:50px;height:50px;padding:0;font-size:26px;box-shadow:0 2px 8px #0004}#ozoom[hidden]{display:none}#card small a{font-weight:600}
+body.over :is(#stick,#fly,#lift,#mini,#dest,#signs){display:none!important}body.over #card,body.over #open{bottom:18px!important}
 @media(pointer:coarse){#open,body.dive #open{bottom:158px}body.ride #open{bottom:18px}}@media(max-height:520px){body #open,body.dive #open{left:auto;right:180px;bottom:14px;transform:none;max-width:calc(100% - 330px)}}
 </style></head><body>
 <div id="view" role="application" aria-label="3D island. Move with the arrow keys or W A S D, drag to look, press E to act." tabindex="0"></div>
@@ -104,6 +106,7 @@ body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#lo
 <script src="forecast.js"></script>
 <script src="past.js"></script>
 <script src="sphere.js"></script>
+<script src="weather.js"></script>
 <script src="nav.js"></script>
 <script src="tour.js"></script>
 <script src="art.js"></script>

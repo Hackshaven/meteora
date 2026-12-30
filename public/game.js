@@ -9,12 +9,12 @@ const globe=makeGlobe(S),map=makeMap(S),bal=makeBalloon(S),beach=makeBeach(S),ic
 
 const P={x:46,z:12,y:7,h:-1.6,v:0,step:0};let yaw=0,pitch=.24,mode='walk',T=0,ride=0,near=null,melt=0,meltTo=0,shake=0,dragged=0,ts=null,sv={v:0,vy:0,h:-Math.PI/2};
 sv.x=-304;sv.z=69;sv.y=-.4;
-function floor(x,z,py=P.y){if(room)return room.floor(x,z);let y=height(x,z);const up=liftAt(x,z);if(up>y&&up<py+1.1)return up;for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w&&!(P.air&&py>-40&&py<h-.6))y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2:7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
+function floor(x,z,py=P.y){if(room)return room.floor(x,z);let y=height(x,z);const up=liftAt(x,z);if(up>y&&up<py+1.1)return up;for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w&&!(P.air&&py>-40&&py<h-.6))y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2+(map.floor?map.floor(x,z):0):7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
 
 /* Field log */
 const LOG=[
  {id:'globe',n:'Science sphere',t:'See the planet by day and by night',x:-13,z:2,r:13,look:1.5},
- {id:'map',n:'Weather map',t:'Find the coldest city on the map',x:121,z:-107,r:7,look:-Math.PI/2},
+ {id:'map',n:'Weather map',t:'Find the coldest city on the map',x:150,z:-90,r:7,look:0},
  {id:'balloon',n:'Weather balloon',t:'Ride to the edge of space',x:84,z:-136,r:9,look:.05},
  {id:'flight',n:'Hurricane flight',t:'Fly the P-3 through the wall and into the eye',x:141,z:-138,r:10,look:-.7},
  {id:'wave',n:'Tsunami beach',t:'Feel the quake, then outrun the wave',x:180,z:117,r:14,look:-Math.PI/2},
@@ -92,7 +92,7 @@ const hold=(b,f)=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);f(1)};b.
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('a'))e.preventDefault()});
 
 /* What the add-on files can reach */
-const G={S,cam,P,me,hemi,sun,LOG,SPOT,WIN,K,st,calm,night:0,dark:0,space:0,busy:0,modes:{},camera:null,ride:0,deep,reef,sub:deep.sub,wx,ice,hur,globe,rail,sv:()=>sv,card:setCard,say,fade,show:a=>show(a),found,drawLog,go,quake,ts:()=>ts,setFly,turn:(a,b)=>turn(a,b),floor,got:()=>got,drop(){},jump(){jump=1},
+const G={S,cam,P,me,hemi,sun,LOG,SPOT,WIN,K,st,calm,night:0,dark:0,space:0,busy:0,modes:{},camera:null,ride:0,deep,reef,sub:deep.sub,wx,ice,hur,globe,map,rail,sv:()=>sv,card:setCard,say,fade,show:a=>show(a),found,drawLog,go,quake,ts:()=>ts,setFly,turn:(a,b)=>turn(a,b),floor,got:()=>got,drop(){},jump(){jump=1},
   get mode(){return mode},set mode(v){mode=v},get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get near(){return near},set near(v){near=v},get cardId(){return cardId},set cardId(v){cardId=v},get room(){return room},set room(v){room=v},get melt(){return melt},get T(){return T},get dragged(){return dragged},get shake(){return shake},set shake(v){shake=v},get up(){return up},get dn(){return dn},
   // Hide everything else while you are somewhere the island can't be seen
   alone(o){for(const c of hid)c.visible=true;hid.length=0;if(o)for(const c of S.children)if(c.visible&&c!==o&&c!==sky&&!c.isLight&&c!==me.g&&c!==deep.sub&&c.renderOrder!==2&&c!==sun.target){c.visible=false;hid.push(c)}},
@@ -188,7 +188,7 @@ function fly(dt,ix,iy){const f=fl,ox=f.x-HC.x,oz=f.z-HC.z,r=Math.hypot(ox,oz),a=
     if(f.ph==='home'&&r>680&&!f.busy){f.busy=1;fade(()=>{if(mode!=='fly')return;Object.assign(f,{ph:'land',x:660,z:-199,y:51,h:-Math.PI/2,v:62,vy:0,bank:0,busy:0,air:{eye:0,wall:0,band:0}});p3.gear.forEach(w=>w.visible=true);yaw=Math.PI/2;pitch=.14;jump=1;say('On final approach to Meteora',4)})}}
   hur.wall.visible=f.air.wall<.9;hur.tick(dt)}
 let cold=0,onm=false,CW=[0,0,0,0,1];
-function onMap(){const on=mode==='walk'&&Math.abs(P.x-MAP.x)<24&&Math.abs(P.z-MAP.z)<16,s=on?map.near(P.x,P.z):null;onm=on;map.cloud.opacity=on?.35:.9;map.pin.visible=!!s;if(room)return show(room.hud());if(!on){if(mode==='walk'||mode==='rail'){const k=CW.indexOf(Math.max(...CW));show([['Land',CLIMATES[k].n],['Air',Math.round(CLIMATES.reduce((a,c,i)=>a+c.t*CW[i],0)+melt*(CW[0]*30+8))+'°F'],...P.air===2?[['Depth',Math.max(0,sea.y-P.y).toFixed(0)+' m']]:P.fly?[['Height',Math.max(0,P.y-sea.y).toFixed(0)+' m']]:[]])}return}
+function onMap(){const on=mode==='walk'&&Math.abs(P.x-MAP.x)<24&&Math.abs(P.z-MAP.z)<16,s=on?map.near(P.x,P.z):null;onm=on;map.cloud.opacity=on?.35:.9;map.pin.visible=!!s;if(room)return show(room.hud());if((on||G.busy&&G.wxm.over)&&map.live&&map.live(s))return;if(!on){if(mode==='walk'||mode==='rail'){const k=CW.indexOf(Math.max(...CW));show([['Land',CLIMATES[k].n],['Air',Math.round(CLIMATES.reduce((a,c,i)=>a+c.t*CW[i],0)+melt*(CW[0]*30+8))+'°F'],...P.air===2?[['Depth',Math.max(0,sea.y-P.y).toFixed(0)+' m']]:P.fly?[['Height',Math.max(0,P.y-sea.y).toFixed(0)+' m']]:[]])}return}
   if(!s){show([['Walk to a column','…']]);return}map.pin.position.set(s.x,4.6+Math.sin(T*4)*.15,s.z);show([['City',CITY[s.id]||s.id],['Temperature',s.t+'°F'],['Sky',s.d||'Not reported']]);
   if(s===OBS[0]&&Math.hypot(P.x-MAP.x-s.x,P.z-MAP.z-s.z)<1.8){if(!cold){cold=1;found('map',`${CITY[s.id]}, at ${s.t}°F. These are real station reports from the National Weather Service, taken on the evening of December 28, 2026.`)}}else if(cardId!=='found')cold=0}
 function balloon(dt){ride+=dt/(calm?26:38);const k=clamp(ride),up2=ride<1,m=up2?35000*k*k*(1.6-.6*k):35000*(1-sst(1,1.24,ride)),y=8+Math.pow(m/35000,.62)*480,far=Math.pow((y-8)/480,1.4);

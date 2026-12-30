@@ -19,12 +19,15 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
 | `past.js` | Ice cores and tree rings |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
+| `weather.js`, `stations.json` | The live weather map: terrain, station reports and the view from above |
 | `hunt.js` | Treasure hunt and cave |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
 
 A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby signpost, and a tour stop.
 
-The weather is a saved snapshot, not live.
+## The weather map
+
+[MapLibre GL JS](https://maplibre.org) draws the map flat and out of sight, and `weather.js` lays that picture over real terrain on the pavilion floor. Station reports come from aviationweather.gov through the Worker (`/wx/stations`), because that site doesn't let other websites read it. If any of it won't load, a map saved on December 28, 2026 stays in its place.
 
 ## The big globe
 
