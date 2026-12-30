@@ -29,5 +29,12 @@ Public data and images from others:
   Institution of Oceanography before May 1974.
 - Ice core and tree ring records: NOAA National Centers for Environmental
   Information. The sources are named in the game beside each one.
+- Data stories, live: NOAA's Space Weather Prediction Center, National
+  Hurricane Center, Storm Prediction Center, National Data Buoy Center,
+  CO-OPS (Tides and Currents), Coral Reef Watch, Global Monitoring Laboratory
+  and Tsunami Warning Centers. Weather balloon soundings: Iowa Environmental
+  Mesonet, Iowa State University. Satellite pictures, sea surface temperature
+  and sea ice: NASA GIBS, with GHRSST MUR data from NASA JPL.
+- Data stories, saved: public/stories-data.js lists the source of each record.
 
 Meteora is not an official NOAA product, and NOAA has not endorsed it.

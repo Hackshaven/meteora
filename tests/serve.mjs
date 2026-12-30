@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/worker.mjs';
 
-const root = fileURLToPath(new URL('../public', import.meta.url)), types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const root = fileURLToPath(new URL('../public', import.meta.url)), types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const ASSETS = { async fetch(r) {
   const p = new URL(r.url).pathname, f = path.join(root, path.normalize(p === '/' ? '/index.html' : p));
   try { return new Response(await fs.readFile(f), { headers: { 'Content-Type': types[path.extname(f)] || 'text/plain' } }); } catch { return new Response('Not found', { status: 404 }); }
