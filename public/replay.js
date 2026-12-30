@@ -95,7 +95,7 @@ MODS.push(G=>{
   function start(i){turn++;mine=1;put(i);shut=1;G.say(`Replaying ${STORMS[i].n}. This is not happening now`,6)}
   function stop(){turn++;put(-1)}
   let shut=0;// fold the card once it's built again, so the storm isn't hidden behind it
-  const share=G.shares.replay={near:()=>!G.space,get:()=>[on,on<0?0:Math.round(el*10)/10],key:()=>on+':'+turn,set([i,e],at,who){const age=(performance.now()-at)/1000+e;if(i>=0&&age>=STORMS[i].time)i=-1;if(i===on&&(i<0||Math.abs(age-el)<2))return;if(who)mine=0;put(i,age);if(who&&here(i))G.say(`${who||'Someone'} is replaying ${STORMS[i].n}. This is not happening now`,6)}};
+  const share=G.shares.replay={near:()=>!G.space,get:()=>[on,on<0?0:Math.round(el*10)/10],key:()=>on+':'+turn,set([i,e],at,who){mine=share.last.who===G.company.id?1:0;const age=(performance.now()-at)/1000+e;if(i>=0&&age>=STORMS[i].time)i=-1;if(i===on&&(i<0||Math.abs(age-el)<2))return;put(i,age);if(who&&here(i))G.say(`${who||'Someone'} is replaying ${STORMS[i].n}. This is not happening now`,6)}};
 
   /* What the sign and the card say */
   // Whoever started a storm is the one who can stop it, while they're here
