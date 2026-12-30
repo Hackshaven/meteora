@@ -55,7 +55,7 @@ MODS.push(G=>{
         const k=clamp((w.t-3)/27);cme.visible=w.t>3;cme.position.x=mix(-9.6,3.6,k);cme.scale.setScalar(mix(2.4,6,k));cme.rotation.y=Math.PI;cme.material.opacity=.55*(1-k*.4);
         if(w.t>=30){for(const q in w.late||{})if(w.late[q])w.done[q]=0;finish()}}
       else flash.visible=parts.visible=cme.visible=false;
-      if(night&&(nightT+=G.dw)>150){night=0;G.adopt(G.shares.night);G.say('The storm has passed. Good morning',4)}
+      if(night&&(nightT+=G.dw)>150){night=0;const n=G.shares.night;G.adopt(n);if(n.last)n.last.s=[0];G.say('The storm has passed. Good morning',4)}
       T0=T;if(real&&T>realT){real=0;if(!night)G.say('Back to daylight',3)}G.night+=((night||real?1:0)-G.night)*(1-Math.exp(-dt*(G.calm?4:1.1)));au.k.value=G.night*(night||!real?1:real);aur.visible=G.night>.02&&G.mode!=='sub'&&!G.room}};
 });
 
