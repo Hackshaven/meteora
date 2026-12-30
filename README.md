@@ -69,7 +69,7 @@ Every activity has a data story, and so does the tide gauge on the Storm Coast. 
 
 To add one, write an entry in `T` in `stories.js`:
 
-- `now` returns the live reading as `[headline, sentence, time]`, and `old` is a saved one with its date. If the live reading doesn't load, the story shows the saved one and says so. A story with no live reading uses `past`, a sentence of background.
+- `now` returns the live reading as `[headline, sentence, time]`, and `old` is a saved one with its date. If the live reading doesn't load, the story shows the saved one and says so. Every story with `now` needs an `old`. Saved pictures are in `public/saved`. To check them all, run the `tale1` scene with `OFFLINE=1`. A story with no live reading uses `past`, a sentence of background.
 - `q` is the question. `pick` lists the answers, and `range`, `number` and `tap` are other ways to answer. `right` says which answer is correct, from live data if need be.
 - `show` draws the charts, `then` is what happened next, `src` lists the sources, and `act` adds buttons that change something on the island.
 
