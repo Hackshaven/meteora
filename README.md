@@ -12,6 +12,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | --- | --- |
 | `index.html` | Page, styles and the order scripts load in |
 | `data.js`, `art.js` | Data snapshots and pictures |
+| `co2.js` | NOAA's monthly and annual carbon dioxide readings from Mauna Loa, and how to update them |
 | `land.js` | Ground, water, areas and signposts (`POSTS`) |
 | `game.js` | Movement, camera, field log (`LOG`, `SPOT`, `WIN`) and the main loop |
 | `exhibits.js` | The first activities and the monorail |
