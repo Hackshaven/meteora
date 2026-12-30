@@ -1,6 +1,6 @@
 # Meteora
 
-A 3D science island for the web browser, to explore alone or with whoever else is there. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 22 activities. There's a guided tour and a treasure hunt too.
+A 3D science island for the web browser, to explore alone or with whoever else is there. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 23 activities. There's a guided tour and a treasure hunt too.
 
 It's inspired by an island in Second Life from 2006. It isn't a copy, and it isn't an official NOAA product.
 
@@ -18,6 +18,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `exhibits.js` | The first activities and the monorail |
 | `storm.js`, `skyward.js`, `prairie.js`, `forecast.js` | Hurricane flight, space weather and satellites, tornado, forecasting |
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
+| `ocean.js` | The sea offshore, with waves set by a live buoy reading, and the boat trip out to it |
 | `past.js` | Ice cores and tree rings |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
@@ -42,7 +43,7 @@ The rest of the island is shared too:
 - **Climate:** one Warming slider for everyone, so the ice, the sea level, the reef and the beaver ponds match.
 - **Tsunami:** anyone can start one, at most once a minute. People at the Storm Coast have to run. Everyone else is told and carries on.
 - **Monorail:** four trains follow a timetable worked out from the time of day (`makeRail` in `exhibits.js`), so they're in the same place for everyone and nothing is sent. The server's clock is used, in case a visitor's is wrong. You step onto the train nearest the station.
-- **Rides:** others see you on the monorail, the balloon, in the submersible and in the P-3 while it's near the island. The robot dive, the view from orbit and the secret cave are out of sight.
+- **Rides:** others see you on the monorail, the balloon, in the submersible and in the P-3 while it's near the island. The robot dive, the view from orbit, the trip out to the buoy and the secret cave are out of sight.
 - **Launch, storm and aurora:** people nearby see the rocket go up and the storm cross the prairie, and hear when the warning goes out. The aurora after a space weather shift is out for everyone until it passes or someone brings back the day.
 - **Kelp forest:** one forest. Each device works out the years for itself from the last change anyone made.
 - **Animals:** the seal and the caribou keep an eye on every visitor. Each device decides for itself from where people are.
@@ -63,9 +64,15 @@ The globe starts as the live Earth: the real day and night line, city lights, an
 
 TerraViz doesn't let other websites read its catalog directly, so `src/worker.mjs` passes it along under `/tv/`. The Worker only answers this site, only fetches from the hosts it lists, and stores nothing. If TerraViz is down, the globe stays on the live Earth.
 
+## Waves offshore
+
+The boat on the Storm Coast goes out to whichever buoy is reporting the highest seas, the same one the Today on Meteora board shows. `ocean.js` builds that sea from 24 waves. Their lengths, headings and timing are fixed and follow the island's shared clock, so everyone sees the same waves. The buoy's wave height, period and wind only set how tall each wave is and how much of the sea is white. A buoy reports the average height of the highest third, so single waves run smaller and bigger. `swell1` in `tests/` measures an hour of the sea and checks it against the reading.
+
+The shader moves the surface, and `SWELL.at` does the same sums for the buoy, the boat and the swimmer, so change both together. If frames come slowly out there, `STEPS` lowers the detail. The water around the island is still the older, calmer sea in `land.js`.
+
 ## Data stories
 
-Every activity has a data story, and so does the tide gauge on the Storm Coast. "Data story" on a station's card opens it, and the field log lists all 23. Each one goes in the same order: what the instruments say right now, a question to answer before you see the data, the chart that settles it, what happened next, and a link to the source.
+Every activity has a data story, and so does the tide gauge on the Storm Coast. "Data story" on a station's card opens it, and the field log lists all 24. Each one goes in the same order: what the instruments say right now, a question to answer before you see the data, the chart that settles it, what happened next, and a link to the source.
 
 To add one, write an entry in `T` in `stories.js`:
 

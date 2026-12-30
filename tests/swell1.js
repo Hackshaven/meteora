@@ -1,0 +1,12 @@
+// The boat trip out to the buoy. Measures the sea the way a buoy does and compares it with the reading, then looks at it.
+module.exports=async(p,shot)=>{const {ev,run,btn}=await require('./helpers').setup(p);const open=async()=>{if(await p.isVisible('#open'))await p.click('#open')},say=(n,ok)=>{console.log(ok?'ok  ':'BAD ',n);if(!ok)process.exitCode=1};
+  await ev(()=>meteora.G.go(meteora.G.LOG.find(l=>l.id==='swell')));await p.waitForTimeout(700);await run(3);await shot('beach');say('the boat is here',/Ride out/.test(await p.textContent('#card')));
+  await btn('Ride out');await p.waitForFunction(()=>meteora.G.mode==='offshore',null,{timeout:30000});await p.waitForTimeout(500);await run(4);
+  const n=await ev(()=>meteora.G.offshore.now);console.log('reading',JSON.stringify(n));await shot('water');
+  // An hour of the sea at one spot, for a big sea, a small one and a long swell
+  for(const [h,t,w] of [[9.2,12,22],[1,5,6],[4,17,5]]){const r=await ev(([h,t,w])=>{SWELL.set(h,t,w);const v=new THREE.Vector3(),y=[];for(let s=0;s<3600;s+=.5){SWELL.tick(s);y.push(SWELL.over(3,4))}const m=y.reduce((a,b)=>a+b)/y.length,H=[];let hi=-99,lo=99,on=0;for(let i=1;i<y.length;i++){if(y[i-1]<m&&y[i]>=m){if(on)H.push(hi-lo);on=1;hi=-99;lo=99}hi=Math.max(hi,y[i]);lo=Math.min(lo,y[i])}H.sort((a,b)=>b-a);const k=H.slice(0,Math.round(H.length/3));SWELL.tick(500);SWELL.at(20,30,v);return{third:k.reduce((a,b)=>a+b)/k.length,max:H[0],n:H.length,gap:Math.abs(SWELL.over(v.x,v.z)-v.y),wrap:(()=>{SWELL.tick(7200);const a=SWELL.over(1,2);SWELL.tick(0);return Math.abs(a-SWELL.over(1,2))})()}},[h,t,w]);
+    console.log(`${h} m, ${t} s:`,JSON.stringify(r));say('highest third within 12% of the reading',Math.abs(r.third/h-1)<.12);say('things float on the surface',r.gap<.05*h);say('no jump when the clock starts over',r.wrap<.01)}
+  await ev(()=>{const n=meteora.G.offshore.now;SWELL.set(n.h,n.p,n.wind)});
+  await run(3);await open();await btn('Climb aboard');await run(3);await shot('deck');await run(9);await shot('deck2');await open();await btn('Back in the water');for(let i=0;i<4;i++){await run(3);await shot('swim'+i)}
+  await ev(()=>{for(let i=0;i<40&&!meteora.G.got().has('swell');i++)meteora.run(8)});await run(.5);say('it counts',await ev(()=>meteora.G.got().has('swell')));await shot('found');await btn('Keep exploring');await run(.5);await open();await btn('Head back');await run(1);say('home again',await ev(()=>meteora.G.mode==='walk'&&meteora.P.x<200&&meteora.S.children.find(c=>c.renderOrder===2).visible));await shot('home');
+};
