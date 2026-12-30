@@ -62,7 +62,7 @@ MODS.push(G=>{
     if(o.pose===5){const {la,ra,ll,rl}=o.b;la.rotation.set(Math.PI,0,0);ra.rotation.set(Math.PI,0,0);ll.rotation.x=Math.sin(now()/500)*.25;rl.rotation.x=-ll.rotation.x;g.rotation.set(0,o.h,0);return g.position.set(o.x,o.y,o.z)}
     const sp=dt>0?Math.min(24,Math.hypot(o.x-px,o.z-pz)/dt):0;o.v=mix(o.v,sp,1-Math.exp(-dt*8));let y=o.y;
     // The weather map's mountains depend on how each visitor has zoomed it, so stand on yours
-    if(!o.pose&&Math.abs(o.x-MAP.x)<23&&Math.abs(o.z-MAP.z)<15)y=G.floor(o.x,o.z,o.y+1);
+    if(!o.pose&&Math.abs(o.x-MAP.x)<23&&Math.abs(o.z-MAP.z)<15)y=G.floor(o.x,o.z,o.y+1);if(o.pose===2)y+=lift(o.x,o.z,y);
     const {la,ra,ll,rl}=o.b,air=o.pose,wet=air===2,u=Math.min(1,o.v/(wet?5:12)),lean=air?(wet?.35:.1)+u*(wet?1.05:1.15):0;o.lean=mix(o.lean||0,lean,1-Math.exp(-dt*5));
     if(air){o.step+=dt*(wet?3+o.v*.6:1.5);const s=Math.sin(o.step);ll.rotation.x=wet?s*.5:.12+s*.05;rl.rotation.x=wet?-s*.5:.2-s*.05;la.rotation.x=wet?-2.2+Math.cos(o.step*.5)*1.1:mix(.3,-2.9,u);ra.rotation.x=wet?-2.2-Math.cos(o.step*.5)*1.1:.35;la.rotation.z=wet?-.3:-.25*(1-u);ra.rotation.z=wet?.3:.25*(1-u)}
     else{o.step+=o.v*dt*1.5;const s=Math.sin(o.step)*.85*Math.min(1,o.v/6);ll.rotation.x=s;rl.rotation.x=-s;la.rotation.x=-s*.9;ra.rotation.x=s*.9;la.rotation.z=ra.rotation.z=0}
@@ -107,10 +107,11 @@ MODS.push(G=>{
   G.others=()=>[...all.values()].filter(o=>o.pose!==3).map(o=>({x:o.x,z:o.z,c:tint(o.i)}));
   // Everyone on foot, in the air or in the water, you included. Animals keep an eye on all of them
   G.crowd=()=>[P,...[...all.values()].filter(o=>o.pose<3)];
-  G.mates=()=>({id,name:id<0?'':nameOf(id),group,all:[...all.values()].map(o=>({i:o.i,x:o.x,y:o.y,z:o.z,pose:o.pose,train:o.train,car:!!o.car&&o.car.visible,v:o.v,g:o.g,free:o.free,f:o.f,waving:now()-o.wave<2400,seen:o.b.g.visible}))});
+  G.where=where;G.mates=()=>({id,name:id<0?'':nameOf(id),group,all:[...all.values()].map(o=>({i:o.i,x:o.x,y:o.y,z:o.z,pose:o.pose,train:o.train,car:!!o.car&&o.car.visible,v:o.v,g:o.g,free:o.free,f:o.f,waving:now()-o.wave<2400,seen:o.b.g.visible}))});
   let clock=0;
-  const OUT=[0,0,0,0,3];function where(){const m=G.mode;if(G.room)return OUT;if(m==='rail')return[...G.train,0,0,4];const [p,h,k]=m==='walk'?[P,P.h,P.air||0]:m==='balloon'?[me.g.position,me.g.rotation.y,5]:m==='sub'&&!G.robot?[G.sub.position,G.sub.rotation.y,6]:m==='fly'&&G.fl()?[G.p3.p.getWorldPosition(vq),G.p3.p.rotation.y,7]:[OUT];
-    return!k&&k!==0||Math.abs(p.x)>880||Math.abs(p.z)>880?OUT:[+p.x.toFixed(1),+p.y.toFixed(1),+p.z.toFixed(1),+G.turn(0,h).toFixed(2),k]}
+  // A swimmer's height goes out as it would be in still water, and is put back on the waves when it's drawn. Otherwise just floating would mean telling everyone, all the time
+  const OUT=[0,0,0,0,3];function where(){const m=G.mode;if(G.room)return OUT;if(m==='rail')return[...G.train,0,0,4];const swim=m==='walk'&&P.air===2,[p,h,k]=m==='walk'?[P,P.h,P.air||0]:m==='balloon'?[me.g.position,me.g.rotation.y,5]:m==='sub'&&!G.robot?[G.sub.position,G.sub.rotation.y,6]:m==='fly'&&G.fl()?[G.p3.p.getWorldPosition(vq),G.p3.p.rotation.y,7]:[OUT];
+    return!k&&k!==0||Math.abs(p.x)>880||Math.abs(p.z)>880?OUT:[+p.x.toFixed(1),+(swim?P.y-lift(P.x,P.z,P.y-waterAt(P.x,P.z)+stillAt(P.x,P.z)):p.y).toFixed(1),+p.z.toFixed(1),+G.turn(0,h).toFixed(2),k]}
   return{LOGHTML:()=>`<div id="crew">${html()}</div>`,tick(dt){
     if(!joined){joined=1;if(!off){P.x+=Math.random()*7-3.5;P.z+=Math.random()*7-3.5;open()}}
     const t=now(),n=all.size>0;for(const o of all.values())draw(o,dt);if(G.mode!=='fly')G.p3.p.visible=![...all.values()].some(o=>o.pose===7);tags();arm(me.ra,waved);exhibits();

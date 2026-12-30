@@ -130,7 +130,7 @@ function setFly(v){if(G.tour||v&&(mode!=='walk'||room))return;P.fly=v?1:0;if(v){
 $('fly').onclick=()=>{setFly(!P.fly);$('view').focus({preventScroll:true})};addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.repeat&&e.target.tagName!=='INPUT'&&!e.metaKey&&!e.ctrlKey&&!$('play').hidden)setFly(!P.fly)});
 const tall=(x,z,y)=>SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3]&&y<Math.max(height(b[0],b[1]),0)+(b[4]||9));
 // Near the surface the waves carry you up and down
-function glide(dt,ix,iy){const ws=waterAt(P.x,P.z),wet=P.y<ws-.9;if(wet&&P.ws!==undefined)P.y+=clamp(ws-P.ws,-.3,.3)*Math.exp((P.y+1.3-ws)*.3);P.ws=ws;const l=Math.min(1,Math.hypot(ix,iy)),sp=(wet?8.5:20)*l;P.v=mix(P.v,sp,1-Math.exp(-dt*(wet?3:4)));
+function glide(dt,ix,iy){const ws=waterAt(P.x,P.z),wet=P.y<ws-.9;if(wet&&P.ws!==undefined)P.y+=clamp(ws-P.ws,-1.2,1.2)*Math.exp(Math.min(0,(P.y+1.3-P.ws)*.3));P.ws=ws;const l=Math.min(1,Math.hypot(ix,iy)),sp=(wet?8.5:20)*l;P.v=mix(P.v,sp,1-Math.exp(-dt*(wet?3:4)));
   const u=(up||K.q||K[' ']?1:0)-(dn||K.z||K.shift||K.c?1:0),ahead=Math.max(0,-iy),look=pitch>.42?-(pitch-.42)*1.4:pitch<.08?(.08-pitch)*2:0;P.kick=Math.max(0,(P.kick||0)-dt);if(!P.kick)P.vy=mix(P.vy||0,u*(wet?6:12)+look*sp*ahead,1-Math.exp(-dt*4));
   if(l>.05){const a=Math.atan2(ix,iy)+yaw,d=Math.atan2(Math.sin(a-P.h),Math.cos(a-P.h));P.h+=d*(1-Math.exp(-dt*7));if(dragged<=0&&matchMedia('(pointer:coarse)').matches)yaw-=ix*dt*1.1}
   const dx=Math.sin(P.h)*P.v*dt,dz=Math.cos(P.h)*P.v*dt,can=(x,z)=>x>-545&&x<388&&Math.abs(z)<285&&floor(x,z)<P.y+1.5&&!tall(x,z,P.y);
@@ -226,7 +226,7 @@ let last=performance.now(),t0=0,slow=0,frames=0;
 function frame(now){requestAnimationFrame(frame);let dt=clamp((now-last)/1000,0,.05);last=now;step(dt)}
 function step(dt){T+=dt;U.t.value=T;if(quiet)warp+=dt*1000;{const c=clock();W=c/1000%7200;dw=clamp((c-was)/1000,0,2);was=c}dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint').hidden=true;
   let ix=st.x+(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),iy=st.y+(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);const playing=!$('play').hidden;if(G.tour)ix=iy=0;
-  ISLE.tick(W);tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
+  ISLE.tick(W);ISLE.open.value=room?.08:1;tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
   U.sea.value=sea.y;U.ts.value.set(sea.on,sea.recede,sea.amp,sea.wx);
   globe.turn(dt);ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y=W*.5%TAU;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);afloat(beach.buoy,3.4,3.4);
   {const w=mode==='walk'&&!room,a=w&&!!P.air;if(!w)P.fly=P.air=0;document.body.classList.toggle('air',a);$('fly').hidden=!w||!!G.camera||!!cine;$('fly').textContent=P.fly?'Land':'Fly';if(mode!=='sub'){$('lift').hidden=!a;if(!a)up=dn=0}$('up').textContent=mode==='sub'?'Rise':'Up';$('dn').textContent=mode==='sub'?'Dive':'Down'}
@@ -245,7 +245,7 @@ function step(dt){T+=dt;U.t.value=T;if(quiet)warp+=dt*1000;{const c=clock();W=c/
     const k=b||jump?1:1-Math.exp(-dt*9);cp.lerp(want,k);ct.lerp(f,b||jump?1:1-Math.exp(-dt*14));jump=0;cam.position.copy(cp);if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}}
   cam.lookAt(ct);{const c=playing&&!$('card').hidden&&!folded&&!(near&&near.id==='globe'&&mode==='walk'),h=innerHeight,w=innerWidth;lift+=((G.tour?G.tour.lift:c?(w<h?.17:.13):0)-lift)*(1-Math.exp(-dt*5));cam.setViewOffset(w,h,0,lift*h,w,h)}
   // Low over the water, draw things right up to the camera, or the nearest wave is cut away
-  if(!G.camera){const n=mode==='walk'&&!room&&cam.position.y-waterAt(cam.position.x,cam.position.z)<4&&height(cam.position.x,cam.position.z)<sea.y?.4:1.5;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}
+  if(mode!=='offshore'){const n=!G.camera&&mode==='walk'&&!room&&cam.position.y-waterAt(cam.position.x,cam.position.z)<4&&height(cam.position.x,cam.position.z)<sea.y?.4:1.5;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}
   /* light and air */
   const swim=mode==='walk'&&!room,uy=G.tour?cam.position.y*.62:swim?P.y*.62:sv.y,under=(mode==='sub'||swim)&&cam.position.y<(swim?waterAt(cam.position.x,cam.position.z):sea.y)-.3,h=clamp(alt/35000);
   if(under){const a=clamp(-uy/22),b=clamp((-uy-18)/30);low.copy(COL.w0).lerp(COL.w1,a).lerp(COL.w2,b);S.fog.near=mix(8,3,b);S.fog.far=mix(105,46,b);SKY.top.value.copy(low);SKY.low.value.copy(low);SKY.glow.value=0;SKY.star.value=0;hemi.intensity=mix(1.5,.3,Math.max(a*.75,b));sun.intensity=mix(1.4,0,clamp(-uy/20));deep.lamp.intensity=swim?0:mix(0,420,clamp((-sv.y-8)/22));deep.glow.intensity=b*380;deep.snow.position.set(cam.position.x,cam.position.y,cam.position.z)}

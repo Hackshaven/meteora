@@ -22,14 +22,16 @@ const swell=(N,s,lo,span,wide)=>{
 const SWELL=swell(24,20517,.045,8,.55),ISLE=swell(16,4711,.075,6,.8);
 
 // Around the island: five-foot seas on the open side, where the Storm Coast is. The waves come from the east, so the west side lies in the island's shelter
-ISLE.set(1.5,7,8);
-const shelter=(x,z)=>1-.65*sst(185,-40,x)*sst(-900,-420,x)*sst(340,190,Math.abs(z)),SURF=TAU*925/7200;
-// The sea floor's height at a spot, and the distance out from the shore, read from the table makeLand fills in
-const bedAt=(x,z,o)=>{const {N,M,a}=SEABED,u=(x-AREA.x0)/(AREA.x1-AREA.x0)*N-.5,v=(z-AREA.z0)/(AREA.z1-AREA.z0)*M-.5;if(u<0||v<0||u>=N-1||v>=M-1){o.h=-20;o.d=60;return o}const i=u|0,j=v|0,f=u-i,g=v-j,q=(j*N+i)*2,p=q+N*2;o.h=mix(mix(a[q],a[q+2],f),mix(a[p],a[p+2],f),g);o.d=mix(mix(a[q+1],a[q+3],f),mix(a[p+1],a[p+3],f),g);return o};
+ISLE.set(1.5,7,8);ISLE.open={value:1};// open turns the waves down where there's a roof over the water, as in the secret cave
+const shelter=(x,z)=>ISLE.open.value*(1-.65*sst(185,-40,x)*sst(-900,-420,x)*sst(340,190,Math.abs(z))),SURF=TAU*925/7200;
+// The sea floor's height at a spot, and the distance out from the shore, read from the table makeLand fills in. The table ends in open water, so the last 18 meters slope off to that
+const bedAt=(x,z,o)=>{const {N,M,a}=SEABED,u=(x-AREA.x0)/(AREA.x1-AREA.x0)*N-.5,v=(z-AREA.z0)/(AREA.z1-AREA.z0)*M-.5;if(u<0||v<0||u>=N-1||v>=M-1){o.h=-20;o.d=60;return o}const i=u|0,j=v|0,f=u-i,g=v-j,q=(j*N+i)*2,p=q+N*2;o.h=mix(mix(a[q],a[q+2],f),mix(a[p],a[p+2],f),g);o.d=mix(mix(a[q+1],a[q+3],f),mix(a[p+1],a[p+3],f),g);const e=sst(18,0,Math.min(x-AREA.x0,AREA.x1-x,AREA.z1-Math.abs(z)));o.h=mix(o.h,-20,e);o.d=mix(o.d,60,e);return o};
 // Height of the water at a spot around the island, waves and all. SHORE is the same thing for the graphics chip
 const waterAt=(()=>{const b={},v=new V();return(x,z)=>{const y=stillAt(x,z);bedAt(x,z,b);const s=shelter(x,z),e=s*sst(.4,9,y-b.h),d=b.d+sea.y*3.2,w=sst(-3,3,d)*(1-sst(13,34,d));let X=x,Z=z,h=0;
   if(e>.001)for(let i=0;i<3;i++){ISLE.at(X,Z,v);h=v.y*e;X=x-(v.x-X)*e;Z=z-(v.z-Z)*e}
   return y+h+(w?.5*(.35+.65*s)*(.7+.3*Math.sin(x*.083-z*.061))*w*(Math.pow(.5+.5*Math.cos(d*.34+ISLE.t*SURF+1.1*Math.sin(x*.045+z*.028)+.9*Math.sin(z*.06-x*.021)),3)-.3125):0)}})();
+// How far the waves lift something that would be at height y in still water. They fade with depth
+const lift=(x,z,y)=>{const s=stillAt(x,z);return(waterAt(x,z)-s)*Math.exp(Math.min(0,(y+1.3-s)*.3))};
 // Rest a boat of this length and width on the water, facing the way it already does
 function afloat(o,l,w,up=0){const x=o.position.x,z=o.position.z,h=o.rotation.y,s=Math.sin(h)*l/2,c=Math.cos(h)*l/2,k=w/l,f=waterAt(x+s,z+c),b=waterAt(x-s,z-c),p=waterAt(x+c*k,z-s*k),q=waterAt(x-c*k,z+s*k);o.position.y=(f+b+p+q)/4+up;o.rotation.set(-Math.atan2(f-b,l),h,Math.atan2(p-q,w)*.6,'YXZ')}
 
@@ -91,27 +93,28 @@ function makeWater(scene){
   // A step of about a meter underfoot, and still only a few at the far side of the island, so the tsunami keeps its shape
   const grid=n=>{const g=new THREE.PlaneGeometry(2,2,n,n);g.rotateX(-Math.PI/2);const p=g.attributes.position,far=u=>{const a=Math.abs(u);return Math.sign(u)*(150*a+330*a*a+5700*Math.pow(a,14))},gap=u=>{const a=Math.abs(u);return(150+660*a+79800*Math.pow(a,13))*2/n};
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setXYZ(i,far(x),Math.max(gap(x),gap(z)),far(z))}g.deleteAttribute('normal');g.deleteAttribute('uv');return g};
-  const u={...U,A:{value:ISLE.A},B:{value:ISLE.B},steep:ISLE.steep,foam:ISLE.foam,rip:{value:rippleMap()},o:{value:new THREE.Vector2()},surf:{value:0},fine:{value:1},glow:SKY.glow,sky:SKY.top,low:SKY.low};
+  const u={...U,A:{value:ISLE.A},B:{value:ISLE.B},steep:ISLE.steep,foam:ISLE.foam,rip:{value:rippleMap()},o:{value:new THREE.Vector2()},surf:{value:0},open:ISLE.open,fine:{value:1},glow:SKY.glow,sky:SKY.top,low:SKY.low};
   const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,side:THREE.DoubleSide,
   vertexShader:`${WAVES(ISLE)}
-  uniform float sea,surf;uniform vec4 ts;uniform vec2 o;uniform sampler2D map;varying vec3 w,n;varying vec2 q;varying float fold,was,crest,e,roll,beach;
-  vec2 bed(vec2 p){vec2 u=vec2((p.x+560.)/960.,(p.y+300.)/600.);float k=max(abs(u.x-.5),abs(u.y-.5));return mix(texture2D(map,clamp(u,0.,1.)).rg,vec2(-20.,60.),smoothstep(.43,.495,k));}
+  uniform float sea,surf,open;uniform vec4 ts;uniform vec2 o;uniform sampler2D map;varying vec3 w,n;varying vec2 q;varying float fold,was,crest,e,roll,beach;
+  vec2 bed(vec2 p){vec2 u=vec2((p.x+560.)/960.,(p.y+300.)/600.);float m=min(min(p.x+560.,400.-p.x),300.-abs(p.y));return mix(vec2(-20.,60.),texture2D(map,clamp(u,0.,1.)).rg,smoothstep(0.,18.,m));}
   void main(){vec2 p=position.xz+o;q=p;float y=sea,m=smoothstep(52.,94.,p.y)*(1.-smoothstep(240.,340.,p.y)),f=p.x-ts.w;crest=0.;
   if(ts.x>.5){float k=f<0.?exp(-f*f/36.):exp(-f*f/1764.);y+=m*(ts.z*k-ts.y*smoothstep(174.,216.,p.x));crest=m*ts.z*exp(-f*f/40.)*.16;}
-  vec2 b=bed(p);float s=1.-.65*(1.-smoothstep(-40.,185.,p.x))*smoothstep(-900.,-420.,p.x)*(1.-smoothstep(190.,340.,abs(p.y)));e=s*smoothstep(.4,9.,y-b.x);
-  vec3 d=vec3(0.);n=vec3(0.,1.,0.);fold=was=roll=beach=0.;if(e>.004){waves(p,position.y,e,d,n,fold,was);n/=max(n.y,.2);}
+  vec2 b=bed(p);float s=open*(1.-.65*(1.-smoothstep(-40.,185.,p.x))*smoothstep(-900.,-420.,p.x)*(1.-smoothstep(190.,340.,abs(p.y))));e=s*smoothstep(.4,9.,y-b.x);
+  vec3 d=vec3(0.);n=vec3(0.,1.,0.);fold=was=0.;if(e>.004){waves(p,position.y,e,d,n,fold,was);n/=max(n.y,.2);}
   // Surf: lines of waves that follow the shape of the shore
   float D=b.y+sea*3.2,W=smoothstep(-3.,3.,D)*(1.-smoothstep(13.,34.,D));
-  if(W>.001){roll=D*.34+surf+1.1*sin(p.x*.045+p.y*.028)+.9*sin(p.y*.06-p.x*.021);beach=(.35+.65*s)*(.7+.3*sin(p.x*.083-p.y*.061))*W;float c=.5+.5*cos(roll),h=.5*beach;y+=h*(c*c*c-.3125);vec2 t=vec2(bed(p+vec2(2.,0.)).y,bed(p+vec2(0.,2.)).y)-b.y;n.xz+=h*3.*c*c*.5*sin(roll)*.34*t*.5;}
+  roll=D*.34+surf+1.1*sin(p.x*.045+p.y*.028)+.9*sin(p.y*.06-p.x*.021);beach=(.35+.65*s)*(.7+.3*sin(p.x*.083-p.y*.061))*W;
+  if(W>.001){float c=.5+.5*cos(roll),h=.5*beach;y+=h*(c*c*c-.3125);vec2 t=vec2(bed(p+vec2(2.,0.)).y,bed(p+vec2(0.,2.)).y)-b.y;n.xz+=h*3.*c*c*.5*sin(roll)*.34*t*.5;}
   w=vec3(p.x+d.x,y+d.y,p.y+d.z);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-  fragmentShader:`uniform float t,sea,foam,glow,fine;uniform sampler2D map,rip;uniform vec3 fogC,sun,sky,low;uniform vec2 fogR;varying vec3 w,n;varying vec2 q;varying float fold,was,crest,e,roll,beach;
+  fragmentShader:`uniform float t,sea,foam,glow,fine,open;uniform sampler2D map,rip;uniform vec3 fogC,sun,sky,low;uniform vec2 fogR;varying vec3 w,n;varying vec2 q;varying float fold,was,crest,e,roll,beach;
   void main(){vec2 u=vec2((w.x+560.)/960.,(w.z+300.)/600.);bool inside=u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.;
-  float d=inside?w.y-texture2D(map,u).r:20.;d=min(mix(d,20.,smoothstep(.43,.495,max(abs(u.y-.5),abs(u.x-.5)))),30.);
-  vec3 V=cameraPosition-w;float dist=length(V);V/=dist;float close=smoothstep(70.,8.,dist);
+  float d=inside?w.y-texture2D(map,u).r:20.;d=min(mix(20.,d,smoothstep(0.,18.,min(min(w.x+560.,400.-w.x),300.-abs(w.z)))),30.);
+  vec3 V=cameraPosition-w;float dist=length(V);V/=dist;float close=1.-smoothstep(8.,70.,dist);
   vec4 a=texture2D(rip,q/19.+vec2(-t*.02,t*.006)),b=texture2D(rip,vec2(q.x*.8-q.y*.6,q.x*.6+q.y*.8)/6.7+vec2(-t*.05,-t*.03));
   vec2 s=(a.rg-.5)*1.1+(b.rg-.5)*.9;float f=a.b*.55+b.b*.45;if(close>0.&&fine>.5){vec4 g=texture2D(rip,vec2(q.x*.6+q.y*.8,q.y*.6-q.x*.8)/2.3+vec2(-t*.1,t*.04));s+=(g.rg-.5)*1.3*close;f=mix(f,f*.6+g.b*.4,close);}
   vec3 N=normalize(n);N=normalize(vec3(N.xz/N.y+s*(.2+.16*e)/(1.+dist*.006),1.).xzy);bool under=!gl_FrontFacing;if(under)N=-N;
-  float lit=dot(low,vec3(.3,.5,.2)),day=.12+.88*min(1.,lit*1.7),nv=max(dot(N,V),0.),fr=.02+.98*pow(1.-nv,5.)/1.35;
+  float lit=dot(low,vec3(.3,.5,.2)),day=open<.5?.95:.12+.88*min(1.,lit*1.7),nv=max(dot(N,V),0.),fr=.02+.98*pow(1.-nv,5.)/1.35;
   // Turquoise over sand, blue where it's deep, and green where light comes through the top of a wave
   vec3 c=mix(vec3(.30,.76,.74),vec3(.035,.36,.47),smoothstep(0.,7.,d));c=mix(c,vec3(.015,.17,.28),smoothstep(7.,24.,d))*day;
   float up=clamp(w.y-sea,-1.,1.5)*e,thru=pow(max(dot(-V,normalize(vec3(sun.x,.12,sun.z))),0.),3.);c*=1.+.3*up;c+=vec3(.02,.24,.21)*lit*max(up,0.)*(.25+.9*thru*glow);
