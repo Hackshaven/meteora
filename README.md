@@ -19,6 +19,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `storm.js`, `skyward.js`, `prairie.js`, `forecast.js` | Hurricane flight, space weather and satellites, tornado, forecasting |
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
 | `ocean.js` | The sea offshore, with waves set by a live buoy reading, and the boat trip out to it |
+| `twins.js` | Live weather in each land, its signs, and the size of the island's waves |
 | `past.js` | Ice cores and tree rings |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
@@ -58,6 +59,26 @@ Each copy of the island is one Durable Object, a `Park`, with up to 30 people. W
 
 [MapLibre GL JS](https://maplibre.org) draws the map flat and out of sight, and `weather.js` lays that picture over real terrain on the pavilion floor. Station reports come from aviationweather.gov through the Worker (`/wx/stations`), because that site doesn't let other websites read it. Warnings come straight from api.weather.gov. Many list forecast zones instead of a shape, so `zones.json` holds simplified outlines of those zones. Storms come from NOAA's MRMS radar mosaic on Amazon, which covers the lower 48 states: phones load 8 height slices and larger screens 12. The color key on screen (`RAIN` in `weather.js`) has to match `COLOR` in `radar-worker.js`. If the map or the stations won't load, a map saved on December 28, 2026 stays in its place.
 
+## Live weather in the lands
+
+Each land has a twin, a real place whose latest weather report sets its sky, wind, rain and snow:
+
+| Land | Twin | Station, and its backup |
+| --- | --- | --- |
+| Ice Bay | Utqiaġvik, Alaska | PABR, PAWI |
+| Coral Coast | Key West, Florida | KEYW, KNQX |
+| Prairie Airfield | Norman, Oklahoma | KOUN, KOKC |
+| Storm Coast | Newport, Oregon | KONP, K6S2, and buoy 46050 for the waves |
+| Meteora Plaza | Boulder, Colorado | KBDU, KBJC |
+
+`TWINS` in `twins.js` lists them, and the Worker's `/live/lands` asks for the same stations, so change both together. A reading more than three hours old isn't used, and neither is a temperature far from what both stations have been saying. If a land has no good report, it shows a saved one and its sign says so.
+
+`twins.js` turns a report into the look of a land (`now` on each entry of `CLIMATES`), and `air` and `blend` in `game.js` mix the lands together as you cross between them. The title screen, the balloon, the submersible, the hurricane flight and the trip offshore keep the look chosen for them (`was`).
+
+The lands share one clock, so it's day in all of them, even when it's night at the twin. Everyone sees the same weather because everyone reads the same reports, so nothing is sent between visitors.
+
+`twin1` in `tests/` shows today's weather. `twin2` puts in weather of its own, from a gale to a flat calm, and checks how odd reports are handled. `twin3` checks the waves in small and very big seas, and `twin4` checks what happens when the reports don't load.
+
 ## The big globe
 
 The globe starts as the live Earth: the real day and night line, city lights, and a cloud picture that's replaced about every ten minutes. The kiosk beside it loads any dataset from [TerraViz](https://terraviz.zyra-project.org), including its videos, dates, color scales and descriptions.
@@ -72,7 +93,7 @@ The shader moves the surface, and `SWELL.at` does the same sums for the buoy, th
 
 ## The sea around the island
 
-`makeWater` in `ocean.js` draws the island's own sea, `ISLE`, from 16 waves. Its size is chosen, not measured: about five feet on the open east side, where the Storm Coast is, and about a third of that in the island's shelter to the west. Waves shrink where the water gets shallow, then rise again as surf that follows the shoreline. The sea floor's height and the distance from shore come from a table that `makeLand` fills in.
+`makeWater` in `ocean.js` draws the island's own sea, `ISLE`, from 16 waves. The open east side, where the Storm Coast is, gets the seas that buoy 46050 off Newport, Oregon is measuring. If that buoy is quiet, the next ones along the coast stand in. The west side lies in the island's shelter and stays at about a foot and a half. `ISLE.size` sets all of this. Waves shrink where the water gets shallow, then rise again as surf that follows the shoreline. The sea floor's height and the distance from shore come from a table that `makeLand` fills in.
 
 `waterAt(x, z)` gives the height of the water with its waves. Use it to place anything that rides on them, such as a boat (`afloat` does that) or a swimmer. `stillAt` leaves the waves out. Use it for yes or no questions, such as whether someone is deep enough to swim or was caught by the tsunami, so a passing wave doesn't flip the answer. `makeWater` and `waterAt` do the same sums, so change both together. If frames come slowly while you walk, swim or fly, the sea switches to a simpler version. `isle2` in `tests/` checks the wave heights and that the drawn sea matches `waterAt`, and `isle1` and `isle3` take pictures.
 

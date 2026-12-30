@@ -1,0 +1,12 @@
+// Big seas off Newport, Oregon: they reach the open side, leave the sheltered side alone, and the drawn sea still matches waterAt
+const {setup}=require('./helpers');
+module.exports=async p=>{const {ev,run,at}=await setup(p),say=(n,ok,x='')=>{console.log(ok?'ok  ':'BAD ',n,x);if(!ok)process.exitCode=1};
+  await ev(()=>meteora.R.setPixelRatio(.15));
+  for(const [hs,tp] of [[.4,6],[4.3,13],[9,17]]){await ev(([h,t])=>{meteora.G.twins.seas(h,t,18);meteora.G.twins.settle()},[hs,tp]);
+    const m=await ev(()=>{const high=(x,z)=>{let v=0,n=0;for(let t=0;t<900;t+=.7){ISLE.tick(t);v+=(waterAt(x,z)-sea.y)**2;n++}return 4*Math.sqrt(v/n)};return{open:high(300,125),west:high(-320,20),lagoon:high(-140,130),beach:Math.max(...Array.from({length:400},(_,t)=>{ISLE.tick(t);return waterAt(192,125)}))}}),want=Math.min(hs,7.5);
+    say(`${hs} m: the open side matches the buoy, up to what the depth can hold`,m.open>want*.8&&m.open<want*1.2,m.open.toFixed(2));say('the west stays calm',m.west<.62&&m.lagoon<.25,m.west.toFixed(2)+' '+m.lagoon.toFixed(2));say('surf stays on the beach',m.beach<2.6,m.beach.toFixed(2));
+    const gap=await ev(()=>{const {R,S}=meteora,m=S.children.find(c=>c.renderOrder===2),mat=m.material,t=new THREE.WebGLRenderTarget(3,3,{type:THREE.FloatType}),px=new Float32Array(4),c=new THREE.OrthographicCamera(-.3,.3,.3,-.3,1,200);c.up.set(0,0,-1);
+      m.material=new THREE.ShaderMaterial({uniforms:mat.uniforms,side:THREE.DoubleSide,vertexShader:mat.vertexShader,fragmentShader:'varying vec3 w;void main(){gl_FragColor=vec4(w.y,0.,0.,1.);}'});
+      const o={};for(const [x,z] of [[300,125],[196,125],[262,60],[-140,130],[-320,20]]){let g=0;for(let i=0;i<12;i++){ISLE.tick(i*3.7);c.position.set(x,100,z);c.lookAt(x,0,z);c.updateMatrixWorld();R.setRenderTarget(t);R.render(m,c);R.readRenderTargetPixels(t,1,1,1,1,px);g=Math.max(g,Math.abs(px[0]-waterAt(x,z)))}o[x+','+z]=+g.toFixed(2)}R.setRenderTarget(null);m.material=mat;return o});say('the drawn sea and the sums agree',Object.values(gap).every(g=>g<Math.max(.12,hs*.08)),JSON.stringify(gap))}
+  // Standing in the shallows in a big sea, you shouldn't flip between wading and swimming
+  await at(181,140,-1.7,.12);const f=await ev(()=>{const {P}=meteora;let n=0,was=null;for(let x=184;x<205;x+=3){P.x=x;P.z=125;P.y=height(x,125);P.air=0;meteora.run(.3);was=P.air;for(let i=0;i<15;i++){meteora.run(.1);if(P.air!==was){n++;was=P.air}}}return n});say('no flipping between wading and swimming',f<4,f)};

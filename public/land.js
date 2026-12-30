@@ -38,7 +38,8 @@ const PATHS=[
  {w:3,c:'#cdbf9f',p:[[-183,-11],[-190,-16],[-199,-18]]},
  {w:3,c:'#c9b180',p:[[56,98],[48,124],[34,146],[6,152],[-34,134],[-60,98],[-88,62],[-102,37]]}].map(q=>({...q,l:spline(q.p,false,48)}));
 const BRICK=spline([[58,-28],[30,-37],[-8,-33],[-34,-37],[-66,-31],[-81,0],[-66,29],[-36,37],[-14,34],[2,46],[24,51],[44,38],[62,24],[67,-4]],true,120);
-// Climates blend into each other as you cross between lands
+// Climates blend into each other as you cross between lands. These are the skies used where the live weather isn't, such as the title screen.
+// twins.js sets the live ones, from the real place each land follows
 const CLIMATES=[
  {n:'Ice Bay',at:[[-150,-150],[-100,-150],[-160,-70]],t:12,low:'#d3e6ee',top:'#6aa3c6',sun:2,far:430},
  {n:'Coral Coast',at:[[-205,80],[-140,100],[-150,40],[-260,70]],t:84,low:'#bfeee2',top:'#1b8fc8',sun:3,far:900},
@@ -168,6 +169,11 @@ function scatter(scene,geo,mat,list,shadow=true){
   list.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(p.rx||0,p.r||0,p.rz||0);o.scale.set(p.s,p.sy||p.s,p.s);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(p.c)m.setColorAt(i,c.set(p.c))});
   m.castShadow=shadow;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m;
 }
+// Plants lean and sway with the wind where you are. h: how high this part sits on its plant. top: how tall the plant is
+const SWAY={value:new THREE.Vector3()};// the lean at the top, in meters east and south, and the island's clock
+const bendy=(h,top=7,o)=>{const m=lam('#fff',o),part={value:new THREE.Vector2(h,top)};m.onBeforeCompile=s=>{s.uniforms.sway=SWAY;s.uniforms.part=part;s.vertexShader='uniform vec3 sway;uniform vec2 part;\n'+s.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
+  {vec3 at=instanceMatrix[3].xyz;float up=max(0.,part.x*length(instanceMatrix[0].xyz)+mvPosition.y-at.y)/part.y;mvPosition.xz+=sway.xy*up*up*(.7+.22*sin(sway.z*1.6+at.x*.05+at.z*.07)+.12*sin(sway.z*4.3+at.x*1.3+at.z));}
+  mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`)};return m};
 function makePlants(scene){
   const lines=PATHS.map(p=>[p.l.filter((_,i)=>i%2===0),p.w]);
   const clear=(x,z)=>STOPS.every(s=>{for(let a=2;a<s.len+7;a+=3){const q=s.at(a,0);if(Math.hypot(x-q[0],z-q[1])<6)return false}return true})&&POSTS.every(p=>Math.hypot(x-p[0],z-p[1])>6)&&Math.hypot(x+193,z-66)>17&&!(Math.abs(x+114)<14&&Math.abs(z+39)<9)&&PONDS.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+3)&&Math.hypot(x+126,z+66)>13&&Math.hypot(x-62,z+61)>12&&!(Math.abs(x+215)<7&&z>116&&z<150)&&!(x>268&&z<-105)&&!(Math.abs(x+30)<17&&z>150)&&!(Math.abs(x+240)<10&&Math.abs(z-94)<9)&&!(x>30&&x<60&&z>38&&z<62)&&PADS.every((p,i)=>padD(x,z,p)>(i===10?-9:3))&&lines.every(([l,w])=>lineD(x,z,l)>w/2+3.4)&&DECKS.every(d=>segD(x,z,d[0],d[1])>7)&&!(x>132&&z>92)&&lineD(x,z,RAIL)>4.5;
@@ -180,18 +186,18 @@ function makePlants(scene){
     else if(k===3){if(y>4&&q<.33&&pine.length<420)pine.push({x,y:y-.2,z,s:s*.9,r,rz:-.13,c:['#3d5d4f','#4b6b58','#35524a'][i%3]});else if(tuft.length<1900&&q>.6)tuft.push({x,y:y+.25,z,s:1,r,c:'#8f9a63'})}
     else if(q<.34&&y>4.4){if(oak.length<420)oak.push({x,y:y-.2,z,s,r,c:['#5f9a3f','#77ab45','#4c8a45','#d9a23a'][i%4]})}else if(y>4&&flower.length<900)flower.push({x,y:y+.18,z,s:.7+rnd()*.7,r,c:['#ffd34d','#ff8a5c','#ffffff','#c59bff'][i%4]})}
   for(const [x,z] of [[-14,-31],[4,-34],[58,-22],[60,16],[44,34],[-20,31],[2,42],[-64,31]])oak.push({x,y:6.9,z,s:1.1,r:x,c:'#6aa342'});
-  scatter(scene,new THREE.ConeGeometry(.3,1,4),lam('#fff'),tuft,false);
+  scatter(scene,new THREE.ConeGeometry(.3,1,4),bendy(.25,1.8),tuft,false);
   const up=(l,h)=>l.map(p=>({...p,y:p.y+h*p.s}));
-  scatter(scene,cyl(.22,.34,2.4,6),lam('#7b5a3e'),up(pine,1).map(p=>({...p,c:0})));
-  for(const [h,r,t] of [[3,1.9,3.4],[4.7,1.45,2.9],[6.2,.95,2.4]])scatter(scene,new THREE.ConeGeometry(r,t,7),lam('#fff'),up(pine,h));
-  scatter(scene,cyl(.2,.34,3,6),lam('#80603f'),up(oak,1.4).map(p=>({...p,c:0})));
-  scatter(scene,new THREE.IcosahedronGeometry(1.9,1),lam('#fff',{flatShading:true}),up(oak,3.9));
-  scatter(scene,new THREE.IcosahedronGeometry(1.25,1),lam('#fff',{flatShading:true}),up(oak,5.2).map(p=>({...p,x:p.x+.9*p.s})));
-  scatter(scene,cyl(.15,.26,6,6),lam('#a58358'),up(palm,2.9));
+  scatter(scene,cyl(.22,.34,2.4,6),bendy(1,7,{color:'#7b5a3e'}),up(pine,1).map(p=>({...p,c:0})));
+  for(const [h,r,t] of [[3,1.9,3.4],[4.7,1.45,2.9],[6.2,.95,2.4]])scatter(scene,new THREE.ConeGeometry(r,t,7),bendy(h),up(pine,h));
+  scatter(scene,cyl(.2,.34,3,6),bendy(1.4,7,{color:'#80603f'}),up(oak,1.4).map(p=>({...p,c:0})));
+  scatter(scene,new THREE.IcosahedronGeometry(1.9,1),bendy(3.9,7,{flatShading:true}),up(oak,3.9));
+  scatter(scene,new THREE.IcosahedronGeometry(1.25,1),bendy(5.2,7,{flatShading:true}),up(oak,5.2).map(p=>({...p,x:p.x+.9*p.s})));
+  scatter(scene,cyl(.15,.26,6,6),bendy(2.9,7,{color:'#a58358'}),up(palm,2.9));
   const leaf=new THREE.ConeGeometry(.55,3.4,4);leaf.scale(1,1,.16);leaf.translate(0,1.6,0);const leaves=[];
   for(const p of palm)for(let k=0;k<7;k++)leaves.push({x:p.x,y:p.y+5.85*p.s,z:p.z,s:p.s,r:p.r+k/7*TAU,rz:1.75+.15*(k%2),c:k%2?'#4f9a4a':'#6bb04e'});
-  leaves.forEach(l=>{l.rx=0});scatter(scene,leaf,lam('#fff',{side:THREE.DoubleSide}),leaves);
-  scatter(scene,new THREE.ConeGeometry(.2,.4,5),lam('#fff'),flower,false);
+  leaves.forEach(l=>{l.rx=0});scatter(scene,leaf,bendy(5.85,7,{side:THREE.DoubleSide}),leaves);
+  scatter(scene,new THREE.ConeGeometry(.2,.4,5),bendy(.18,1.8),flower,false);
 }
 function makeClouds(scene){
   const l=[];for(let i=0;i<34;i++){const a=rnd()*TAU,r=150+rnd()*800,x=Math.cos(a)*r,z=Math.sin(a)*r,y=95+rnd()*40,s=9+rnd()*13;for(let k=0;k<5;k++)l.push({x:x+(k-2)*s*.8,y:y+rnd()*s*.25,z:z+(rnd()-.5)*s,s:s*(1-.16*Math.abs(k-2)),sy:s*.42})}

@@ -3,7 +3,7 @@ MODS.push(G=>{
   const {S,P,LOG,$}=G,L=id=>LOG.find(l=>l.id===id);
   // v: where the camera looks (x, y, z), which side it stands on (radians, 0 is south), how far back and how much higher
   const STOPS=[
-    {t:'Welcome to Meteora',g:'The whole island',p:'Five lands with five climates share one island. This tour stops at every activity, and you can drop in and try any of them.',w:'Change one place and the others feel it, just like the real planet.',v:[30,0,-10,.5,330,190],wide:1},
+    {t:'Welcome to Meteora',g:'The whole island',p:'Five lands share one island, and the weather in each one is live from a real place, from Arctic Alaska to Key West. This tour stops at every activity, and you can drop in and try any of them.',w:'Change one place and the others feel it, just like the real planet.',v:[30,0,-10,.5,330,190],wide:1},
     {id:'globe',g:'Meteora Plaza',p:'A giant globe shows the Earth as it is right now, with tonight\'s city lights. Use the kiosk to load one of more than 170 datasets.',w:'NOAA invented Science On a Sphere so people could see the whole planet at once.',v:[-42,24,0,1.45,58,-6]},
     {id:'fcst',g:'Meteora Plaza',p:'The balloon, the hurricane flight, the satellite and the ocean buoy all feed one storm forecast here. Then you choose who to warn.',w:'A sharper forecast can warn one town instead of a whole coast.',v:[66,13,54,-1.15,40,9]},
     {id:'sun',g:'Meteora Plaza',p:'Start a shift on the day the Sun erupts. Decide who needs a call before the storm reaches Earth.',w:'NOAA forecasters watch the Sun around the clock for astronauts, airlines and power companies.',v:[-20,14,-114,.45,36,8]},

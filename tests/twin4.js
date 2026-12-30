@@ -1,0 +1,7 @@
+// When the live reports don't load, the signs say they show saved ones. When the reports come back, so does the live weather
+const {setup}=require('./helpers');
+module.exports=async(p,shot)=>{let down=1;await p.route(/\/live\/(lands|newport|buoys)/,r=>down?r.abort():r.fallback());await p.reload({waitUntil:'commit'});await p.waitForFunction('window.meteora',null,{timeout:60000});const {ev,run,at,card}=await setup(p),must=(ok,m)=>{if(!ok)throw new Error(m)};
+  await p.waitForFunction(()=>meteora.G.twins.now.every(r=>r&&r.saved)&&meteora.G.twins.sea,null,{timeout:20000});await ev(()=>{const s=meteora.G.twins.signs[3],{P}=meteora;P.x=s.x+Math.sin(s.r)*4;P.z=s.z+Math.cos(s.r)*4;meteora.set({yaw:s.r,pitch:.12});meteora.run(25)});await card();must(/saved one from December 30, 2026/.test(await p.textContent('#card')),'The card did not say it was saved');await ev(()=>meteora.G.fold(1));await run(.3);await shot('saved');
+  down=0;await ev(()=>{const d=Date.now;Date.now=()=>d()+61000});await run(1);await p.waitForFunction(()=>meteora.G.twins.now.every(r=>!r.saved),null,{timeout:20000});await run(1);must(/Live from Newport/.test(await p.textContent('#card')),'The card did not go back to live');
+  // Four hours without a new report
+  await p.route(/\/live\/(lands|newport|buoys)/,r=>r.abort());await ev(()=>{const d=Date.now;Date.now=()=>d()+4*36e5});await run(25);must(await ev(()=>meteora.G.twins.now.every(r=>r.saved)&&meteora.G.twins.sea.saved),'Old reports were still shown as live');console.log('Saved, live and old readings ok')};
