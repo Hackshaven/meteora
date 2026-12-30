@@ -1,6 +1,6 @@
 # Meteora
 
-A single-player 3D science island for the web browser. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 22 activities. There's a guided tour and a treasure hunt too.
+A 3D science island for the web browser, to explore alone or with whoever else is there. Walk, fly, swim and ride the monorail between areas with very different climates, and fill in a field log of 22 activities. There's a guided tour and a treasure hunt too.
 
 It's inspired by an island in Second Life from 2006. It isn't a copy, and it isn't an official NOAA product.
 
@@ -23,8 +23,19 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
 | `hunt.js` | Treasure hunt and cave |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
+| `company.js` | Visiting together: other people, waving and group tours |
 
 A new activity needs an entry in `LOG`, `SPOT` and `WIN`, a board on a nearby signpost, and a tour stop.
+
+## Visiting together
+
+Visitors see each other walk, swim and fly, and can wave (the hand button, or H). Anyone can lead a group tour from the field log: others are asked to join, and the guide's Next button moves everyone. "Explore on my own" in the field log turns all of this off for that visitor.
+
+There's no chat and nobody types a name. The server only passes numbers (`src/park.mjs` lists the messages) and names like "Teal Otter" come from two lists in `company.js`, so there's nothing to moderate. It keeps nothing once a visitor leaves.
+
+What each visitor changes on the island, such as melting the glacier, stays theirs. People on rides are out of sight until they get off.
+
+Each copy of the island is one Durable Object, a `Park`, with up to 30 people. When it's full, the next visitor goes to another copy, up to 4. An island sends its visitor's position about 4 times a second, and only while someone else is there and they're moving. On Cloudflare's free plan that's roughly 130 hours of steady movement a day, all visitors added together. Past that, people simply explore alone until midnight UTC.
 
 ## The weather map
 
@@ -42,7 +53,9 @@ TerraViz doesn't let other websites read its catalog directly, so `src/worker.mj
 
 `node tests/serve.mjs 8124` does the same without Wrangler, for places where Wrangler can't reach the internet.
 
-To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
+To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. The `visit` scenes need the real server, so start `npm run dev` and add `BASE_URL=http://localhost:8787/`. Run them one or two at a time. Every other scene explores alone.
+
+Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
 
 ## Putting it online
 

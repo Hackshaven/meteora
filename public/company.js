@@ -1,0 +1,98 @@
+// Visiting together: other people walk around as you do, you can wave to each other, and anyone can lead a group tour.
+// There's no chat, and names come from the lists below, so there is nothing to moderate. src/park.mjs is the other end.
+MODS.push(G=>{
+  const {S,P,me,$}=G,KEY='meteora-alone',TINT=[['Coral','#ff6a3d'],['Teal','#12a594'],['Violet','#8257d8'],['Green','#4d9b2f'],['Blue','#2b7de0'],['Rose','#e0457b']],KIND=['Otter','Heron','Turtle','Seal','Puffin','Orca','Beaver','Caribou','Pelican','Dolphin','Crab','Osprey'];
+  const nameOf=i=>TINT[i%6][0]+' '+KIND[i/6|0],tint=i=>TINT[i%6][1],now=()=>performance.now();
+  const crowd=new THREE.Group();S.add(crowd);const all=new Map(),bodies=[];// bodies wait here to be used again
+  let id=-1,ws=null,off=false,tries=0,again=0,seen=0,sent=[],sentAt=0,force=1,waved=-9,joined=0,skip=new Set(),met=0;try{off=!!localStorage.getItem(KEY)}catch{}
+  // Your part in a group tour: lead is you, otherwise id is the guide you follow
+  let group=null;
+  const mine=[];me.g.traverse(m=>{if(m.isMesh&&m.material.color.getHexString()==='ff6a3d')mine.push(m.material)});
+
+  /* The line to everyone else */
+  const send=(...m)=>{if(ws&&ws.readyState===1&&id>=0)ws.send(JSON.stringify(m))};
+  function open(){clearTimeout(again);if(off||ws||document.hidden)return;let s;try{s=new WebSocket(location.origin.replace(/^http/,'ws')+'/together')}catch{return}ws=s;seen=now();
+    s.onmessage=e=>{if(s!==ws)return;seen=now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch{return}hear(m)};
+    s.onclose=()=>{if(s===ws)shut(1)}}
+  function shut(retry){const s=ws;ws=null;id=-1;if(s)try{s.close()}catch{}for(const o of [...all.values()])drop(o);if(retry&&!off){tries++;clearTimeout(again);again=setTimeout(open,Math.min(300,2**tries)*1000*(.7+Math.random()*.6))}crew()}
+  setInterval(()=>{if(!ws)return;if(now()-seen>60000)return shut(1);if(ws.readyState===1)ws.send('ping')},25000);
+  let nap=0;document.addEventListener('visibilitychange',()=>{clearTimeout(nap);if(document.hidden)nap=setTimeout(()=>shut(),20000);else if(!joined)return;else if(!ws)open();else if(ws.readyState===1){const t=seen;ws.send('ping');nap=setTimeout(()=>{if(seen===t){shut();open()}},5000)}});
+
+  function hear([k,i,...v]){
+    if(k==='hi'){id=i;tries=0;force=1;for(const r of v[0])place(add(r[0]),r.slice(1));paint();if(group){if(group.lead)send('g',group.stop,group.free);else if(all.has(group.id))send('f',group.id);else over('The tour has ended')}
+      if(all.size&&!met){met=1;G.after(8,()=>all.size&&G.say(all.size===1?'Someone else is exploring too. Look for them on the round map':all.size+' other people are exploring too. Look for them on the round map',6))}return crew()}
+    if(k==='+'){add(i);force=1;if(!met&&!G.tour){met=1;G.say('Another visitor just arrived',4)}return crew()}
+    const o=all.get(i);if(!o)return;
+    if(k==='-'){drop(o);if(group&&!group.lead&&group.id===i)over(nameOf(i)+' has left, so the tour is over');crew()}
+    else if(k==='p')move(o,v);
+    else if(k==='w'){o.wave=now();if(P.x&&(Math.hypot(o.x-P.x,o.z-P.z)<60||group)&&o.pose<3&&now()-o.told>15000){o.told=now();G.say(nameOf(i)+' waved',3)}}
+    else if(k==='f'){o.f=v[0];if(group&&group.lead)G.tourCtl.redraw();crew()}
+    else if(k==='g')guide(o,v[0],v[1])}
+
+  /* People */
+  function add(i){let o=all.get(i);if(o)return o;const b=bodies.pop()||body(),d=document.createElement('div');d.className='who';d.textContent=nameOf(i);d.style.background=tint(i);$('signs').append(d);b.cloth.color.set(tint(i));o={i,b,d,q:[],x:0,y:0,z:0,h:0,v:0,pose:3,step:i,g:-1,free:0,f:-1,wave:-1e9,told:-1e9};all.set(i,o);return o}
+  function drop(o){all.delete(o.i);skip.delete(o.i);o.d.remove();o.b.g.visible=false;bodies.push(o.b)}
+  function body(){const p=makePerson(crowd,'#fefefe');fuse(p.g,[p.la,p.ra,p.ll,p.rl,p.b]);p.g.visible=false;p.cloth=p.b.material;p.g.traverse(m=>{if(m.isMesh&&m.material.color.getHexString()==='fefefe')m.material=p.cloth});return p}
+  function place(o,[x,y,z,h,pose,g,free,f]){Object.assign(o,{x,y,z,h,pose,g,free,f});o.q=[{t:now(),x,y,z,h}]}
+  // People are drawn a moment late, so there is always a next place to walk toward
+  const LAG=320;
+  function move(o,[x,y,z,h,pose]){const t=now(),l=o.q[o.q.length-1];if(!l||pose===3||o.pose===3||Math.hypot(x-l.x,y-l.y,z-l.z)>14)o.q=[{t:t-LAG,x,y,z,h}];else{if(t-l.t>600)o.q.push({...l,t:t-250});o.q.push({t,x,y,z,h});if(o.q.length>12)o.q.shift()}o.pose=pose}
+  function draw(o,dt){const g=o.b.g,t=now()-LAG,q=o.q;while(q.length>1&&q[1].t<=t)q.shift();const a=q[0],b=q[1];if(!a)return g.visible=false;let k=b?clamp((t-a.t)/Math.max(1,b.t-a.t)):0;const px=o.x,pz=o.z;
+    if(b){o.x=mix(a.x,b.x,k);o.y=mix(a.y,b.y,k);o.z=mix(a.z,b.z,k);o.h=a.h+G.turn(a.h,b.h)*k}else{o.x=a.x;o.y=a.y;o.z=a.z;o.h=a.h}
+    const far=Math.hypot(o.x-G.cam.position.x,o.z-G.cam.position.z);g.visible=o.pose<3&&far<330;if(!g.visible)return;
+    const sp=dt>0?Math.min(24,Math.hypot(o.x-px,o.z-pz)/dt):0;o.v=mix(o.v,sp,1-Math.exp(-dt*8));let y=o.y;
+    // The weather map's mountains depend on how each visitor has zoomed it, so stand on yours
+    if(!o.pose&&Math.abs(o.x-MAP.x)<23&&Math.abs(o.z-MAP.z)<15)y=G.floor(o.x,o.z,o.y+1);
+    const {la,ra,ll,rl}=o.b,air=o.pose,wet=air===2,u=Math.min(1,o.v/(wet?5:12)),lean=air?(wet?.35:.1)+u*(wet?1.05:1.15):0;o.lean=mix(o.lean||0,lean,1-Math.exp(-dt*5));
+    if(air){o.step+=dt*(wet?3+o.v*.6:1.5);const s=Math.sin(o.step);ll.rotation.x=wet?s*.5:.12+s*.05;rl.rotation.x=wet?-s*.5:.2-s*.05;la.rotation.x=wet?-2.2+Math.cos(o.step*.5)*1.1:mix(.3,-2.9,u);ra.rotation.x=wet?-2.2-Math.cos(o.step*.5)*1.1:.35;la.rotation.z=wet?-.3:-.25*(1-u);ra.rotation.z=wet?.3:.25*(1-u)}
+    else{o.step+=o.v*dt*1.5;const s=Math.sin(o.step)*.85*Math.min(1,o.v/6);ll.rotation.x=s;rl.rotation.x=-s;la.rotation.x=-s*.9;ra.rotation.x=s*.9;la.rotation.z=ra.rotation.z=0}
+    arm(ra,o.wave);const l=o.lean;g.rotation.set(l,o.h,0,'YXZ');g.position.set(o.x-Math.sin(o.h)*Math.sin(l)*1.1,y+(l>.01?.9-Math.cos(l)*.9:0),o.z-Math.cos(o.h)*Math.sin(l)*1.1)}
+  const arm=(a,t)=>{const s=(now()-t)/1000;if(s<2.4){a.rotation.x=Math.PI;a.rotation.z=.25+Math.sin(s*(G.calm?4:11))*.4}};
+  function paint(){for(const m of mine)m.color.set(tint(id))}
+  const vq=new V();function tags(){const on=G.mode==='walk'&&!G.room&&!G.camera,w=innerWidth,h=innerHeight,used=[],l=[...all.values()].map(o=>({o,m:o.b.g.visible?Math.hypot(o.x-P.x,o.z-P.z):1e9})).sort((a,b)=>a.m-b.m);
+    l.forEach(({o,m},n)=>{let ok=on&&m<60&&n<8;if(ok){vq.set(o.x,o.b.g.position.y+2.7,o.z).project(G.cam);const x=(vq.x+1)/2*w,y=(1-vq.y)/2*h;ok=vq.z<1&&x>60&&x<w-60&&y>90&&y<h*.8&&!(x>w-(w>600?210:190)&&y<(w>600?230:210))&&!used.some(u=>Math.abs(u[0]-x)<104&&Math.abs(u[1]-y)<24);if(ok)used.push([x,y]);if(ok)o.d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}o.d.style.visibility=ok?'visible':'hidden'})}
+
+  /* Waving */
+  const wb=document.createElement('button');wb.id='wave';wb.hidden=true;wb.textContent='👋';wb.setAttribute('aria-label','Wave');wb.title='Wave (H)';$('play').append(wb);
+  function wave(){if(!all.size||now()-waved<1600)return;waved=now();send('w')}G.wave=wave;
+  wb.onclick=()=>{wave();$('view').focus({preventScroll:true})};
+  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat&&e.target.tagName!=='INPUT'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!$('play').hidden)wave()});
+
+  /* Group tours. tour.js flies the camera and draws the card. This keeps the group on the same stop */
+  const ask=document.createElement('div');ask.id='invite';ask.hidden=true;ask.innerHTML='<button></button><button aria-label="No thanks">×</button>';$('play').append(ask);
+  const guides=()=>[...all.values()].filter(o=>o.g>=0),last=()=>G.tourStops.length-1;
+  ask.onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=all.get(ask.g);if(b===ask.lastChild)skip.add(ask.g);else if(o)join(o)};
+  function join(o){if(o.g<0||G.tour)return;if(group&&!group.lead&&group.id===o.i)return G.startTour();if(group)return;group={id:o.i,name:nameOf(o.i),stop:Math.min(o.g,last()),free:o.free};if(!G.startTour()){group=null;return}send('f',o.i);crew()}
+  function lead(){if(group||id<0)return;group={lead:1,stop:0,free:0};if(!G.startTour(0)){group=null;return}crew()}
+  function guide(o,g,free){const was=o.g;o.g=g;o.free=free;crew();if(g<0)skip.delete(o.i);if(!group||group.lead||group.id!==o.i)return;if(g<0)return over(group.name+' has ended the tour');
+    const moved=group.free&&!free;group.stop=Math.min(g,last());group.free=free;if(free){if(G.tour)G.tourCtl.explore();G.say(group.name+' is giving everyone time to explore here',6)}else if(G.tour)G.tourCtl.sync();else if(moved||was!==g)G.say('The tour is moving on. Rejoin when you like',5)}
+  function over(t){group=null;G.tourCtl.over();G.say(t,5);crew()}
+  G.company={get group(){return group},get size(){return group&&group.lead?[...all.values()].filter(o=>o.f===id).length:0},get id(){return id},
+    at(n){if(group&&group.lead){group.stop=n;group.free=0;send('g',n,0)}},free(){if(group&&group.lead){group.free=1;send('g',group.stop,1)}},
+    leave(){if(!group)return;if(group.lead)send('g',-1,0);else{skip.add(group.id);send('f',-1)}group=null;crew()},wave};
+
+  /* Where it lives in the field log */
+  const dist=o=>o.pose>2?'On a ride':Math.round(Math.hypot(o.x-P.x,o.z-P.z))+' m';
+  function html(){if(off)return'<h3>Visiting together</h3><p>You are exploring on your own. Nobody can see you.</p><button data-c="on">Explore with others</button>';if(id<0)return`<h3>Visiting together</h3><p>${joined?'Looking for other visitors…':'You will see other visitors once you are on the island.'}</p><button data-c="off">Explore on my own</button>`;
+    const l=[...all.values()],g=group?[]:guides();return`<h3>Visiting together</h3><p>You are <b>${nameOf(id)}</b>. ${l.length?l.length===1?'One other person is here.':l.length+' other people are here.':'Nobody else is here right now.'}</p>`
+      +g.map(o=>`<button class="go" data-c="join" data-o="${o.i}">Join ${nameOf(o.i)}'s tour</button>`).join('')+(group?`<button data-c="end">${group.lead?'End the group tour':'Leave the group tour'}</button>`:l.length?'<button data-c="lead">Lead a group tour</button>':'')
+      +(l.length?'<ul>'+l.map(o=>`<li><button data-c="find" data-o="${o.i}"><i style="background:${tint(o.i)}"></i>${nameOf(o.i)}<small data-d="${o.i}">${dist(o)}</small></button></li>`).join('')+'</ul><p>Choose someone to go to them.</p>':'')+'<button data-c="off">Explore on my own</button><p>Others see where you are and this made-up name. Nothing is saved.</p>'}
+  function crew(){const c=$('crew');if(c)c.innerHTML=html()}
+  $('log').addEventListener('click',e=>{const b=e.target.closest('#crew button');if(!b)return;e.stopPropagation();const c=b.dataset.c,o=all.get(+b.dataset.o),shutLog=()=>$('log').hidden||$('logb').click();
+    if(c==='on'||c==='off'){off=c==='off';try{off?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch{}if(off){if(group){const t=group;G.company.leave();G.tourCtl.over(t)}shut()}else{tries=0;open()}crew()}
+    else if(c==='lead'){shutLog();lead()}else if(c==='join'&&o){shutLog();join(o)}else if(c==='end'){G.company.leave();G.tourCtl.over();shutLog()}else if(c==='find'&&o){shutLog();find(o)}},true);
+  function find(o){if(o.pose>2)return G.say(nameOf(o.i)+' is on a ride. Try again in a moment',4);let at=[o.x,o.z];for(let k=0;k<8;k++){const a=o.h+k*Math.PI/4,x=o.x+Math.sin(a)*3.5,z=o.z+Math.cos(a)*3.5;if((o.pose||Math.abs(G.floor(x,z,o.y+1)-o.y)<1)&&!SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])){at=[x,z];break}}
+    G.go({x:at[0],z:at[1],y:o.pose?undefined:G.floor(at[0],at[1],o.y+1),look:Math.atan2(at[0]-o.x,at[1]-o.z)})}
+  // For the maps
+  G.others=()=>[...all.values()].filter(o=>o.pose<3).map(o=>({x:o.x,z:o.z,c:tint(o.i)}));
+  G.mates=()=>({id,name:id<0?'':nameOf(id),group,all:[...all.values()].map(o=>({i:o.i,x:o.x,y:o.y,z:o.z,pose:o.pose,v:o.v,g:o.g,free:o.free,f:o.f,waving:now()-o.wave<2400,seen:o.b.g.visible}))});
+  let clock=0;
+  return{LOGHTML:()=>`<div id="crew">${html()}</div>`,tick(dt){
+    if(!joined){joined=1;if(!off){P.x+=Math.random()*7-3.5;P.z+=Math.random()*7-3.5;open()}}
+    const t=now(),n=all.size>0;for(const o of all.values())draw(o,dt);tags();arm(me.ra,waved);
+    // About four times a second, and only while there is someone to see it
+    if(n&&id>=0&&(t-sentAt>250||force)){const pose=G.mode!=='walk'||G.room?3:P.air||0,m=pose===3?[0,0,0,0,3]:[+P.x.toFixed(1),+P.y.toFixed(1),+P.z.toFixed(1),+G.turn(0,P.h).toFixed(2),pose];if(force||m.some((v,i)=>v!==sent[i])){send('p',...m);sent=m;sentAt=t;force=0}}
+    const w=n&&!$('fly').hidden;wb.hidden=!w;document.body.classList.toggle('company',w);
+    const g=!G.tour&&!group&&G.mode==='walk'&&!G.room&&!G.camera&&!G.busy&&!G.ts()&&!document.body.classList.contains('onmap')&&$('log').hidden&&$('tback').hidden?guides().find(o=>!skip.has(o.i)):null;if(ask.hidden!==!g||g&&ask.g!==g.i){ask.hidden=!g;if(g){ask.g=g.i;ask.firstChild.textContent=`Join ${nameOf(g.i)}'s tour`}}document.body.classList.toggle('invited',!!g);
+    if((clock+=dt)>1){clock=0;if(!$('log').hidden)for(const e of $('log').querySelectorAll('[data-d]')){const o=all.get(+e.dataset.d);if(o)e.textContent=dist(o)}}}};
+});

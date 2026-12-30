@@ -164,9 +164,9 @@ function makeRail(scene){
   const cars=[];for(let i=0;i<3;i++){const c=new THREE.Group();scene.add(c);const m=mesh(new THREE.CapsuleGeometry(1.25,4.2,8,16),'#ff6a3d',0,1.35,0,c);m.rotation.x=Math.PI/2;const w=mesh(new THREE.CapsuleGeometry(1.28,3.7,8,16),'#153f4e',0,1.75,0,c);w.rotation.x=Math.PI/2;w.scale.set(1,1,.62);const t=mesh(box(1.7,.3,5),'#ffffff',0,2.62,0,c);cars.push(c)}
   return{g:R,len:curve.getLength(),set(u){cars.forEach((c,i)=>{const v=u-i*6.9/this.len,[x,y,z]=railAt(v),a=railAt(v+.003);c.position.set(x,y,z);c.lookAt(a[0],a[1],a[2])})}};
 }
-function makePerson(scene){
-  const g=new THREE.Group();scene.add(g);const jacket='#ff6a3d',skin='#c98d62',leg='#24505f';
+function makePerson(scene,jacket='#ff6a3d'){
+  const g=new THREE.Group();scene.add(g);const skin='#c98d62',leg='#24505f';
   const b=mesh(new THREE.CapsuleGeometry(.33,.55,6,14),jacket,0,1.22,0,g);b.scale.z=.8;mesh(ball(.27,18),skin,0,1.95,0,g);const hat=mesh(new THREE.SphereGeometry(.3,16,8,0,TAU,0,Math.PI/2),'#0b3a4a',0,1.99,0,g);mesh(cyl(.3,.34,.05,16),'#0b3a4a',0,2,.12,g);mesh(box(.46,.56,.24),'#ffd34d',0,1.32,-.36,g);
   const limb=(x,y,l,r,c)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);mesh(new THREE.CapsuleGeometry(r,l,4,8),c,0,-l/2-r*.6,0,p);return p};
-  return{g,la:limb(-.42,1.55,.5,.1,jacket),ra:limb(.42,1.55,.5,.1,jacket),ll:limb(-.17,.85,.56,.13,leg),rl:limb(.17,.85,.56,.13,leg)};
+  return{g,b,la:limb(-.42,1.55,.5,.1,jacket),ra:limb(.42,1.55,.5,.1,jacket),ll:limb(-.17,.85,.56,.13,leg),rl:limb(.17,.85,.56,.13,leg)};
 }
