@@ -77,7 +77,7 @@ function tickWave(dt){if(!ts){return}const t=ts.t=ts.at?(performance.now()-ts.at
   if(ts.in&&!ts.safe&&!ts.hit&&t>9&&t<30&&Math.max(floor(P.x,P.z),P.fly?P.y:0)>13){ts.safe=1;ts.said=3;say('You made it. Turn around and watch',6)}
   beach.ping.visible=t>3.5&&t<16;const k=(t*1.1)%1;beach.ping.scale.setScalar(1+k*5);beach.ping.material.opacity=1-k;
   sea.recede=4.6*sst(5,12,t)*(1-sst(20,25,t));sea.amp=9*sst(9,16,t)*(1-sst(29,38,t));sea.wx=t<30?480-t*11.3:141;
-  const w=waterAt(P.x,P.z),f=floor(P.x,P.z);if(P.air===2)ts.wet=1;
+  const w=stillAt(P.x,P.z),f=floor(P.x,P.z);if(P.air===2)ts.wet=1;
   if(ts.in&&mode==='walk'&&!room&&!ts.hit&&!P.air&&t>12&&w>f+.7&&P.y<w){ts.hit=1;fade(()=>{P.x=140;P.z=54;P.h=.5;yaw=-2.5;pitch=.3;jump=1;setCard('<h2>The wave caught you</h2><p>Fast, isn\'t it? In the deep ocean a tsunami can cross at more than 500 miles an hour. Next time, start running when the ground shakes.</p>','found',[['Watch the water drain',()=>setCard()]]);cardId='found'})}
   if(t>39){sea.on=0;sea.amp=sea.recede=0;const h=ts.hit||ts.wet,o=ts;ts=null;if(!o.in)return;if(!h&&(o.mine||o.safe))found('wave');else near=null}}
 
@@ -129,19 +129,21 @@ let deepSaid=0;
 function setFly(v){if(G.tour||v&&(mode!=='walk'||room))return;P.fly=v?1:0;if(v){P.vy=P.air===2?13:9;P.kick=P.air===2?1.1:.45;if(!P.told){P.told=1;say(matchMedia('(pointer:coarse)').matches?'Push ahead to fly. Drag to look up or down, or use the buttons':'Space goes up, C goes down, F lands',5)}}else P.vy=Math.min(P.vy||0,0)}
 $('fly').onclick=()=>{setFly(!P.fly);$('view').focus({preventScroll:true})};addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.repeat&&e.target.tagName!=='INPUT'&&!e.metaKey&&!e.ctrlKey&&!$('play').hidden)setFly(!P.fly)});
 const tall=(x,z,y)=>SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3]&&y<Math.max(height(b[0],b[1]),0)+(b[4]||9));
-function glide(dt,ix,iy){const ws=waterAt(P.x,P.z),wet=P.y<ws-.9,l=Math.min(1,Math.hypot(ix,iy)),sp=(wet?8.5:20)*l;P.v=mix(P.v,sp,1-Math.exp(-dt*(wet?3:4)));
+// Near the surface the waves carry you up and down
+function glide(dt,ix,iy){const ws=waterAt(P.x,P.z),wet=P.y<ws-.9;if(wet&&P.ws!==undefined)P.y+=clamp(ws-P.ws,-.3,.3)*Math.exp((P.y+1.3-ws)*.3);P.ws=ws;const l=Math.min(1,Math.hypot(ix,iy)),sp=(wet?8.5:20)*l;P.v=mix(P.v,sp,1-Math.exp(-dt*(wet?3:4)));
   const u=(up||K.q||K[' ']?1:0)-(dn||K.z||K.shift||K.c?1:0),ahead=Math.max(0,-iy),look=pitch>.42?-(pitch-.42)*1.4:pitch<.08?(.08-pitch)*2:0;P.kick=Math.max(0,(P.kick||0)-dt);if(!P.kick)P.vy=mix(P.vy||0,u*(wet?6:12)+look*sp*ahead,1-Math.exp(-dt*4));
   if(l>.05){const a=Math.atan2(ix,iy)+yaw,d=Math.atan2(Math.sin(a-P.h),Math.cos(a-P.h));P.h+=d*(1-Math.exp(-dt*7));if(dragged<=0&&matchMedia('(pointer:coarse)').matches)yaw-=ix*dt*1.1}
   const dx=Math.sin(P.h)*P.v*dt,dz=Math.cos(P.h)*P.v*dt,can=(x,z)=>x>-545&&x<388&&Math.abs(z)<285&&floor(x,z)<P.y+1.5&&!tall(x,z,P.y);
   if(can(P.x+dx,P.z+dz)){P.x+=dx;P.z+=dz}else if(can(P.x+dx,P.z))P.x+=dx;else if(can(P.x,P.z+dz))P.z+=dz;
   {const a=P.x-SOS.x,b=P.y+1-46.4,c=P.z-SOS.z,r=Math.hypot(a,b,c);if(r<21.4&&r>.1){const k=21.4/r;P.x=SOS.x+a*k;P.y=45.4+b*k;P.z=SOS.z+c*k}}
   const f=floor(P.x,P.z),deepest=sea.y-24;let lo=f+.05;if(wet&&lo<deepest){lo=deepest;if(P.y<deepest+.6&&T>deepSaid){deepSaid=T+20;say('Too deep to swim. The yellow submarine goes all the way down',4)}}
+  if(wet&&u>=0&&look*ahead>=0&&ws-P.y<2.6)P.y=mix(P.y,ws-1.3,1-Math.exp(-dt*2));
   P.y=Math.min(P.y+P.vy*dt,P.fly?120:Math.max(ws-1.3,lo));if(P.y<lo){P.y=mix(P.y,lo,1-Math.exp(-dt*18));if(P.y<lo-1)P.y=lo-1;if(P.fly&&!wet&&u<0){P.fly=0;P.air=0;P.vy=0}}
   const q=Math.min(1,P.v/(wet?5:12));P.lean=mix(P.lean||0,(wet?.35:.1)+q*(wet?1.05:1.15),1-Math.exp(-dt*5));P.step+=dt*(wet?3+P.v*.6:1.5);const s=Math.sin(P.step);
   me.ll.rotation.x=wet?s*.5:.12+s*.05;me.rl.rotation.x=wet?-s*.5:.2-s*.05;me.la.rotation.x=wet?-2.2+Math.cos(P.step*.5)*1.1:mix(.3,-2.9,q);me.ra.rotation.x=wet?-2.2-Math.cos(P.step*.5)*1.1:.35;me.la.rotation.z=wet?-.3:-.25*(1-q);me.ra.rotation.z=wet?.3:.25*(1-q);
   me.g.position.set(P.x-Math.sin(P.h)*Math.sin(P.lean)*1.1,P.y+.9-Math.cos(P.lean)*.9+.06*Math.sin(T*2),P.z-Math.cos(P.h)*Math.sin(P.lean)*1.1);me.g.rotation.set(P.lean-clamp(P.vy*.05,-.5,.5)*q,P.h,0,'YXZ')}
 function walk(dt,ix,iy){
-  if(room){P.fly=P.air=0}else{const ws=waterAt(P.x,P.z),g=floor(P.x,P.z);if(P.fly)P.air=1+(P.y<ws-.9);else if(ws-g>(P.air?1.15:1.35)&&P.y<ws-.9)P.air=2;else P.air=0;if(P.air)return glide(dt,ix,iy)}
+  if(room){P.fly=P.air=0}else{const ws=waterAt(P.x,P.z),g=floor(P.x,P.z);if(P.fly)P.air=1+(P.y<ws-.9);else if(stillAt(P.x,P.z)-g>(P.air?1.15:1.35)&&P.y<ws-.9)P.air=2;else P.air=0;if(P.air)return glide(dt,ix,iy);P.ws=undefined}
   P.lean=0;me.g.rotation.set(0,P.h,0);
   const l=Math.min(1,Math.hypot(ix,iy)),sp=11*l;P.v=mix(P.v,sp,1-Math.exp(-dt*10));
   if(l>.05){const a=Math.atan2(ix,iy)+yaw,d=Math.atan2(Math.sin(a-P.h),Math.cos(a-P.h));P.h+=d*(1-Math.exp(-dt*11));
@@ -224,13 +226,13 @@ let last=performance.now(),t0=0,slow=0,frames=0;
 function frame(now){requestAnimationFrame(frame);let dt=clamp((now-last)/1000,0,.05);last=now;step(dt)}
 function step(dt){T+=dt;U.t.value=T;if(quiet)warp+=dt*1000;{const c=clock();W=c/1000%7200;dw=clamp((c-was)/1000,0,2);was=c}dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint').hidden=true;
   let ix=st.x+(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),iy=st.y+(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);const playing=!$('play').hidden;if(G.tour)ix=iy=0;
-  tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
+  ISLE.tick(W);tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
   U.sea.value=sea.y;U.ts.value.set(sea.on,sea.recede,sea.amp,sea.wx);
-  globe.turn(dt);ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y=W*.5%TAU;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);beach.buoy.position.y=waterAt(262,122)+.1*Math.sin(T);beach.buoy.rotation.z=Math.sin(T*.9)*.07;
+  globe.turn(dt);ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y=W*.5%TAU;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);afloat(beach.buoy,3.4,3.4);
   {const w=mode==='walk'&&!room,a=w&&!!P.air;if(!w)P.fly=P.air=0;document.body.classList.toggle('air',a);$('fly').hidden=!w||!!G.camera||!!cine;$('fly').textContent=P.fly?'Land':'Fly';if(mode!=='sub'){$('lift').hidden=!a;if(!a)up=dn=0}$('up').textContent=mode==='sub'?'Rise':'Up';$('dn').textContent=mode==='sub'?'Dive':'Down'}
   let alt=0,dep=0;me.g.visible=mode!=='sub'&&mode!=='fly';deep.snow.visible=mode==='sub'&&sv.y<-3||uw();
   if(playing&&mode==='walk')walk(dt,ix,iy);else if(mode==='balloon')alt=balloon(dt);else if(mode==='rail')ride2(dt);else if(mode==='fly')fly(dt,ix,iy);else if(mode==='sub')dep=dive(dt,ix,iy);else if(G.modes[mode]){me.g.visible=false;alt=G.modes[mode](dt,ix,iy)||0}
-  if(mode!=='sub'&&!room){deep.sub.position.set(-304.5,-.35+sea.y+.1*Math.sin(T),71);deep.sub.rotation.set(0,.22,0);deep.lamp.intensity=0}
+  if(mode!=='sub'&&!room){deep.sub.position.set(-304.5,waterAt(-304.5,71)-.35,71);deep.sub.rotation.set(0,.22,0);deep.lamp.intensity=0}
   document.body.classList.toggle('ride',mode==='balloon'||mode==='rail'||!!G.ride);if(playing){stations();onMap();for(let i=later.length;i--;)if(T>later[i][0])later.splice(i,1)[0][1]();for(const m of mods)m.tick&&m.tick(dt,T)}
   {const fw=mode==='fly'?fl.air:null,g=fw?[0,0,.6,0,.4]:G.airs?G.airs:playing&&!room&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);clouds.visible=wx.storm.visible=!fw||fw.band+fw.wall+fw.eye<.25;wx.off=G.space||uw()||mode==='sub'&&sv.y<-2;if(room||G.space||G.tour&&G.tour.wide>.4)clouds.visible=wx.storm.visible=false;wx.tick(T,cam,CW[0]*(1-melt*.8),fw?fw.band*.7+fw.wall*1.4:CW[3]*(.8+melt*.6));rail.set(clock())}
   /* camera */
@@ -239,9 +241,11 @@ function step(dt){T+=dt;U.t.value=T;if(quiet)warp+=dt*1000;{const c=clock();W=c/
   else if(G.camera){G.camera(cam,ct,dt);cp.copy(cam.position);jump=1}
   else{const s=mode==='sub',b=mode==='balloon',y3=mode==='fly',sd=y3&&fl.ph==='drop',f=sd?tmp.copy(hur.sonde.position).setY(hur.sonde.position.y+2):s?tmp.set(sv.x,sv.y+1.5,sv.z):y3?tmp.copy(me.g.position).setY(me.g.position.y+5):tmp.copy(me.g.position).setY((mode==='walk'?P.y:me.g.position.y)+(b?3+ride*3:P.air?1.1:1.9)),D=sd?13:y3?(innerWidth<innerHeight?46:38):mode==='rail'?14:s?(atVent?19:13):b?13+clamp(ride)*12:zoom,pt=b?clamp(pitch+.1,-.6,.55):pitch;
     const want=new V(f.x+Math.sin(yaw)*Math.cos(pt)*D,f.y+Math.sin(pt)*D,f.z+Math.cos(yaw)*Math.cos(pt)*D);
-    if(room)room.cam(want);else if(uw()){const g=height(want.x,want.z)+.7;want.y=Math.min(Math.max(want.y,g),waterAt(want.x,want.z)-.9)}else if(!b){const fl=s?height(want.x,want.z)+1:Math.max(Math.max(...[[0,0],[2,0],[-2,0],[0,2],[0,-2]].map(([a,b])=>height(want.x+a,want.z+b)))+1.5,!s&&map.floor&&Math.abs(want.x-MAP.x)<23&&Math.abs(want.z-MAP.z)<15?MAP.y+1+map.floor(want.x,want.z):-99,waterAt(want.x,want.z)+.5);if(want.y<fl)want.y=fl;if(s&&sv.y<-3)want.y=Math.min(want.y,-1.1)}
+    if(room)room.cam(want);else if(uw()){const g=height(want.x,want.z)+.7;want.y=Math.min(Math.max(want.y,g),waterAt(want.x,want.z)-.9)}else if(!b){const fl=s?height(want.x,want.z)+1:Math.max(Math.max(...[[0,0],[2,0],[-2,0],[0,2],[0,-2]].map(([a,b])=>height(want.x+a,want.z+b)))+1.5,!s&&map.floor&&Math.abs(want.x-MAP.x)<23&&Math.abs(want.z-MAP.z)<15?MAP.y+1+map.floor(want.x,want.z):-99,waterAt(want.x,want.z)+.9);if(want.y<fl)want.y=fl;if(s&&sv.y<-3)want.y=Math.min(want.y,-1.1)}
     const k=b||jump?1:1-Math.exp(-dt*9);cp.lerp(want,k);ct.lerp(f,b||jump?1:1-Math.exp(-dt*14));jump=0;cam.position.copy(cp);if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}}
   cam.lookAt(ct);{const c=playing&&!$('card').hidden&&!folded&&!(near&&near.id==='globe'&&mode==='walk'),h=innerHeight,w=innerWidth;lift+=((G.tour?G.tour.lift:c?(w<h?.17:.13):0)-lift)*(1-Math.exp(-dt*5));cam.setViewOffset(w,h,0,lift*h,w,h)}
+  // Low over the water, draw things right up to the camera, or the nearest wave is cut away
+  if(!G.camera){const n=mode==='walk'&&!room&&cam.position.y-waterAt(cam.position.x,cam.position.z)<4&&height(cam.position.x,cam.position.z)<sea.y?.4:1.5;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}
   /* light and air */
   const swim=mode==='walk'&&!room,uy=G.tour?cam.position.y*.62:swim?P.y*.62:sv.y,under=(mode==='sub'||swim)&&cam.position.y<(swim?waterAt(cam.position.x,cam.position.z):sea.y)-.3,h=clamp(alt/35000);
   if(under){const a=clamp(-uy/22),b=clamp((-uy-18)/30);low.copy(COL.w0).lerp(COL.w1,a).lerp(COL.w2,b);S.fog.near=mix(8,3,b);S.fog.far=mix(105,46,b);SKY.top.value.copy(low);SKY.low.value.copy(low);SKY.glow.value=0;SKY.star.value=0;hemi.intensity=mix(1.5,.3,Math.max(a*.75,b));sun.intensity=mix(1.4,0,clamp(-uy/20));deep.lamp.intensity=swim?0:mix(0,420,clamp((-sv.y-8)/22));deep.glow.intensity=b*380;deep.snow.position.set(cam.position.x,cam.position.y,cam.position.z)}

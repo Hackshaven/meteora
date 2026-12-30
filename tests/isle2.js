@@ -1,0 +1,10 @@
+// The sea around the island does what the text says: rough on the open side, calm in the lagoon, and it carries what floats.
+module.exports=async(p,shot)=>{const {ev,run,at}=await require('./helpers').setup(p);const say=(n,ok,x='')=>{console.log(ok?'ok  ':'BAD ',n,x);if(!ok)process.exitCode=1};
+  const m=await ev(()=>{const high=(x,z)=>{let v=0,n=0;for(let t=0;t<600;t+=.7){ISLE.tick(t);v+=(waterAt(x,z)-sea.y)**2;n++}return 4*Math.sqrt(v/n)};const o={open:high(300,125),west:high(-320,20),lagoon:high(-140,130)};let j=0;for(const [x,z] of [[300,125],[200,120],[260,60]]){ISLE.tick(7200-1e-6);const a=waterAt(x,z);ISLE.tick(0);j=Math.max(j,Math.abs(waterAt(x,z)-a))}o.jump=j;return o});
+  say('about five-foot seas on the open side',m.open>1.2&&m.open<1.8,m.open.toFixed(2)+' m');say('the west side is sheltered',m.west<m.open*.55,m.west.toFixed(2)+' m');say('the lagoon is calm',m.lagoon<.25,m.lagoon.toFixed(2)+' m');say('no jump when the clock starts over',m.jump<.001);
+  await ev(()=>{const {P}=meteora;P.x=290;P.z=125;P.y=-1.3;P.air=2;meteora.G.fold(1)});await run(3);
+  const s=await ev(()=>{const {P,G}=meteora;let far=0,lo=9,hi=-9,air=0;for(let i=0;i<500;i++){meteora.run(.05);const w=waterAt(P.x,P.z);far=Math.max(far,Math.abs(P.y-(w-1.3)));lo=Math.min(lo,P.y);hi=Math.max(hi,P.y);if(P.air!==2)air++}return{far,ride:hi-lo,air}});say('a swimmer rides the waves',s.far<.25&&s.ride>.8&&!s.air,JSON.stringify(s));
+  // Standing in the shallows, you shouldn't flip between wading and swimming
+  await at(181,140,-1.7,.12);const f=await ev(()=>{const {P}=meteora;let n=0,was=null;for(let x=184;x<205;x+=1.5){P.x=x;P.z=125;P.y=height(x,125);P.air=0;meteora.run(.3);was=P.air;for(let i=0;i<30;i++){meteora.run(.05);if(P.air!==was){n++;was=P.air}}}return n});say('no flipping between wading and swimming',f<3,f);
+  const d=await ev(()=>{const was=performance.now;let t=was.call(performance)+100,s=0;performance.now=()=>t+=90;for(let i=0;i<80&&!s;i++){meteora.run(.5);s=meteora.G.offshore.isle.step}performance.now=was;return s});say('lowers the detail when frames are slow',d===1);
+};
