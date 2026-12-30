@@ -9,6 +9,8 @@ const globe=makeGlobe(S),map=makeMap(S),bal=makeBalloon(S),beach=makeBeach(S),ic
 
 const P={x:46,z:12,y:7,h:-1.6,v:0,step:0};let yaw=0,pitch=.24,mode='walk',T=0,ride=0,near=null,melt=0,meltTo=0,shake=0,dragged=0,ts=null,sv={v:0,vy:0,h:-Math.PI/2};
 sv.x=-304;sv.z=69;sv.y=-.4;
+// The island's clock, in milliseconds. company.js sets it by the server's, so trains and animals are in the same place for everyone
+let skew=0,warp=0,W=0,was=0,dw=0;const clock=()=>Date.now()+skew+warp;
 function floor(x,z,py=P.y){if(room)return room.floor(x,z);let y=height(x,z);const up=liftAt(x,z);if(up>y&&up<py+1.1)return up;for(const [a,b,w,h,f] of DECKS)if(segD(x,z,a,b)<w&&!(P.air&&py>-40&&py<h-.6))y=Math.max(y,h+(f?sea.y:0));if(Math.abs(x-MAP.x)<23.7&&Math.abs(z-MAP.z)<15.7)y=Math.max(y,Math.abs(x-MAP.x)<23&&Math.abs(z-MAP.z)<15?MAP.y-.2+(map.floor?map.floor(x,z):0):7.25);const d=Math.hypot(x-SOS.x,z-SOS.z);if(d<22.4)y=Math.max(y,7.48);if(Math.hypot(x-HUB.x,z-HUB.z)<5)y=Math.max(y,7.2);if(Math.hypot(x-SPIN.x,z-SPIN.z)<6.4)y=Math.max(y,17.4);if(Math.hypot(x-BAL.x,z-BAL.z)<8)y=Math.max(y,7.2);return y}
 
 /* Field log */
@@ -59,20 +61,25 @@ function finale(){setCard('<h2>You explored Meteora</h2><p>From the Sun to the s
 function drawLog(){$('logb').textContent=`Field log ${got.size}/${LOG.length}`;$('log').innerHTML='<h2>Field log</h2><button class="x" id="logx" aria-label="Close">×</button><button id="mapo">Open the map</button>'+mods.map(m=>m.LOGHTML?m.LOGHTML():'').join('')+'<ol>'+LOG.map((l,i)=>`<li><button data-i="${i}" class="${got.has(l.id)?'done':''}"><i>${i+1}</i><span>${l.n}</span><small>${l.t}</small></button></li>`).join('')+'</ol><p>Choose one to find it on the map.</p><button id="wipe">Start the log over</button>'}
 $('logb').onclick=()=>{const o=$('log').hidden;$('log').hidden=!o;$('logb').setAttribute('aria-expanded',o)};
 $('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='logx')return $('logb').click();if(b.id==='tourgo'){G.startTour(b.textContent[0]==='B'?undefined:0);return}if(b.id==='wipe'){got.clear();try{localStorage.removeItem('meteora')}catch{}mods.forEach(m=>m.wipe&&m.wipe());drawLog();return}G.openMap(LOG[b.dataset.i])};
-function go(l){if(G.stop)G.stop();if(mode==='fly')return fade(()=>{endFly();P.x=l.x;P.z=l.z;P.fly=P.air=0;P.y=l.y??floor(l.x,l.z,-50);P.h=l.look+Math.PI;yaw=l.look;near=null});if(mode!=='walk'||ts)return say(ts?'Get to high ground first':'Finish this ride first');fade(()=>{G.drop();P.x=l.x;P.z=l.z;P.fly=P.air=0;P.y=l.y??floor(l.x,l.z,-50);P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
+function go(l){if(G.stop)G.stop();if(mode==='fly')return fade(()=>{endFly();P.x=l.x;P.z=l.z;P.fly=P.air=0;P.y=l.y??floor(l.x,l.z,-50);P.h=l.look+Math.PI;yaw=l.look;near=null});if(mode!=='walk'||ts&&ts.in)return say(ts&&ts.in?'Get to high ground first':'Finish this ride first');fade(()=>{G.drop();P.x=l.x;P.z=l.z;P.fly=P.air=0;P.y=l.y??floor(l.x,l.z,-50);P.h=l.look+Math.PI;yaw=l.look;pitch=.24;near=null;setCard()})}
 function fade(f){$('fade').style.opacity=1;setTimeout(()=>{f();$('fade').style.opacity=0},260)}
 
 /* Tsunami */
-function quake(){setCard();ts={t:0,said:0};sea.on=1;say('Earthquake! Hold on',4)}
-function tickWave(dt){if(!ts){return}const t=ts.t+=dt;shake=t<4?(calm?.05:.35)*(1-t/5):0;
+const G0={};// what everyone shares. company.js sends it
+// ts.in: it's your problem. That's whoever started it, and anyone who is down at the Storm Coast. For everyone else it's something in the distance
+let waves=0;const coast=()=>mode==='walk'&&!room&&!G.tour&&!G.busy&&!G.camera&&P.x>95&&P.z>50;
+function quake(){const l=G.shares.wave.last,left=l&&G.mates().all.length?Math.ceil(60-(performance.now()-l.at)/1000):0;if(ts||left>0)return say(ts?'A wave is already on its way':`The sea is still settling. Try again in ${left} seconds`,4);setCard();waves++;ts={t:0,said:0,in:1,mine:1,at:G.mates().all.length?performance.now():0};sea.on=1;say('Earthquake! Hold on',4)}
+G0.wave={event:1,near:()=>true,get:()=>[1],key:()=>waves,set(s,at,who){const t=(performance.now()-at)/1000;if(t>(ts?39:34)){if(ts&&ts.mine&&ts.t<30){ts=null;sea.on=sea.amp=sea.recede=0}return}ts={in:0,mine:0,...ts,t,at,said:t>9?3:0};sea.on=1;if(!coast()&&!ts.in&&!$('play').hidden&&t<9)say(`${who||'Someone'} set off a tsunami at the Storm Coast`,5)}};
+function tickWave(dt){if(!ts){return}const t=ts.t=ts.at?(performance.now()-ts.at)/1000:ts.t+dt;
+  if(!ts.in&&t<28&&coast()){ts.in=1;if(cardId!=='found'){near=null;setCard()}if(t<4)say('Earthquake! Hold on',4)}shake=t<4?(calm?.05:.35)*(1-t/5)*(ts.in?1:mode==='walk'||mode==='rail'?.4:0):0;
   const S1=[[4,'The buoy felt the pressure change'],[7,'The sea is pulling back. Run for high ground!'],[14,'Take the trail up the ridge!']];
-  if(P.air===2){if(ts.said<3){ts.said=3;say('Watch the sensor. The wave is on its way',5)}}else while(ts.said<3&&t>S1[ts.said][0])say(S1[ts.said++][1],5);
-  if(!ts.safe&&!ts.hit&&t>9&&t<30&&Math.max(floor(P.x,P.z),P.fly?P.y:0)>13){ts.safe=1;ts.said=3;say('You made it. Turn around and watch',6)}
+  if(!ts.in);else if(P.air===2){if(ts.said<3){ts.said=3;say('Watch the sensor. The wave is on its way',5)}}else while(ts.said<3&&t>S1[ts.said][0])say(S1[ts.said++][1],5);
+  if(ts.in&&!ts.safe&&!ts.hit&&t>9&&t<30&&Math.max(floor(P.x,P.z),P.fly?P.y:0)>13){ts.safe=1;ts.said=3;say('You made it. Turn around and watch',6)}
   beach.ping.visible=t>3.5&&t<16;const k=(t*1.1)%1;beach.ping.scale.setScalar(1+k*5);beach.ping.material.opacity=1-k;
   sea.recede=4.6*sst(5,12,t)*(1-sst(20,25,t));sea.amp=9*sst(9,16,t)*(1-sst(29,38,t));sea.wx=t<30?480-t*11.3:141;
   const w=waterAt(P.x,P.z),f=floor(P.x,P.z);if(P.air===2)ts.wet=1;
-  if(!ts.hit&&!P.air&&t>12&&w>f+.7&&P.y<w){ts.hit=1;fade(()=>{P.x=140;P.z=54;P.h=.5;yaw=-2.5;pitch=.3;jump=1;setCard('<h2>The wave caught you</h2><p>Fast, isn\'t it? In the deep ocean a tsunami can cross at more than 500 miles an hour. Next time, start running when the ground shakes.</p>','found',[['Watch the water drain',()=>setCard()]]);cardId='found'})}
-  if(t>39){sea.on=0;sea.amp=sea.recede=0;const h=ts.hit||ts.wet;ts=null;if(!h)found('wave');else near=null}}
+  if(ts.in&&mode==='walk'&&!room&&!ts.hit&&!P.air&&t>12&&w>f+.7&&P.y<w){ts.hit=1;fade(()=>{P.x=140;P.z=54;P.h=.5;yaw=-2.5;pitch=.3;jump=1;setCard('<h2>The wave caught you</h2><p>Fast, isn\'t it? In the deep ocean a tsunami can cross at more than 500 miles an hour. Next time, start running when the ground shakes.</p>','found',[['Watch the water drain',()=>setCard()]]);cardId='found'})}
+  if(t>39){sea.on=0;sea.amp=sea.recede=0;const h=ts.hit||ts.wet,o=ts;ts=null;if(!o.in)return;if(!h&&(o.mine||o.safe))found('wave');else near=null}}
 
 /* Submersible */
 function board(){setCard();mode='sub';sv={x:-324,z:74,y:-1.2,h:-Math.PI/2,v:0,vy:0};yaw=Math.PI/2;pitch=.22;$('lift').hidden=false;say('Head west past the shelf, then dive to the vent',6);document.body.classList.add('dive')}
@@ -92,7 +99,7 @@ const hold=(b,f)=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);f(1)};b.
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('a'))e.preventDefault()});
 
 /* What the add-on files can reach */
-const G={S,cam,P,me,hemi,sun,LOG,SPOT,WIN,K,st,calm,night:0,dark:0,space:0,busy:0,modes:{},camera:null,ride:0,deep,reef,sub:deep.sub,wx,ice,hur,globe,map,rail,sv:()=>sv,card:setCard,say,fade,show:a=>show(a),found,drawLog,go,quake,ts:()=>ts,setFly,turn:(a,b)=>turn(a,b),floor,got:()=>got,drop(){},jump(){jump=1},
+const G={S,cam,P,me,hemi,sun,LOG,SPOT,WIN,K,st,calm,night:0,dark:0,space:0,busy:0,modes:{},camera:null,ride:0,deep,reef,sub:deep.sub,wx,ice,hur,globe,map,rail,bal,p3,crowd:()=>[P],robot:0,sv:()=>sv,card:setCard,say,fade,show:a=>show(a),found,drawLog,go,quake,ts:()=>ts&&ts.in?ts:null,shares:G0,clock,sync(t){skew=t-Date.now()-warp},get W(){return W},get dw(){return dw},get meltTo(){return meltTo},fl:()=>fl,get train(){return rt},mates:()=>({all:[]}),others:()=>[],setFly,turn:(a,b)=>turn(a,b),floor,got:()=>got,drop(){},jump(){jump=1},
   get mode(){return mode},set mode(v){mode=v},get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get near(){return near},set near(v){near=v},get cardId(){return cardId},set cardId(v){cardId=v},get room(){return room},set room(v){room=v},get melt(){return melt},get T(){return T},get dragged(){return dragged},get shake(){return shake},set shake(v){shake=v},get up(){return up},get dn(){return dn},
   // Hide everything else while you are somewhere the island can't be seen
   alone(o){for(const c of hid)c.visible=true;hid.length=0;if(o)for(const c of S.children)if(c.visible&&c!==o&&c!==sky&&!c.isLight&&c!==me.g&&c!==deep.sub&&c.renderOrder!==2&&c!==sun.target){c.visible=false;hid.push(c)}},
@@ -145,20 +152,22 @@ function walk(dt,ix,iy){
   const f=floor(P.x,P.z);if(P.y-f>2){P.vy=Math.max(-26,Math.min(P.vy||0,2)-26*dt);P.y=Math.max(f,P.y+P.vy*dt)}else P.vy=0,P.y=P.y>f?mix(P.y,f,1-Math.exp(-dt*14)):mix(P.y,f,1-Math.exp(-dt*22));
   P.step+=P.v*dt*1.5;const s=Math.sin(P.step)*.85*Math.min(1,P.v/6);me.ll.rotation.x=s;me.rl.rotation.x=-s;me.la.rotation.x=-s*.9;me.ra.rotation.x=s*.9;me.la.rotation.z=me.ra.rotation.z=0;
   me.g.position.set(P.x,P.y+Math.abs(Math.cos(P.step))*.06*Math.min(1,P.v/5),P.z);me.g.rotation.y=P.h}
-STOPS.forEach((s,i)=>{SPOT['stop'+i]={n:s.n+' station',p:'The monorail loops through every land on the island.',a:()=>[['Ride the monorail',()=>fade(()=>{setCard();mode='rail';ru=s.u+6.9/rail.len;yaw=undefined;say('Drag to look around',4)})]]}});
-let ru=0,railCard=-1,tr=.02,tw=0,tat=null;
-// The train keeps looping while you walk. It waits at each station, and stays if you are on the platform
-function train(dt){const L=rail.len;if(mode==='rail'){tw=0;return tr=ru}if(tw>0){if(tat.lift(P.x,P.z)<P.y-1||mode!=='walk')tw-=dt;if(tw<=0)tr+=.6/L;return tr}const m=9*dt;for(const s of STOPS){const d=(((s.u+6.9/L-tr)%1+1)%1)*L;if(d<=m){tat=s;tw=6;return tr=(tr+d/L)%1}}return tr=(tr+m/L)%1}
-function ride2(dt){ru+=13*dt/rail.len;const u=ru-6.9/rail.len,[x,y,z]=railAt(u),a=railAt(u+.004),h=Math.atan2(a[0]-x,a[2]-z);if(yaw===undefined){yaw=h+Math.PI+.42;pitch=.42;jump=1}if(dragged<=0)yaw+=Math.atan2(Math.sin(h+Math.PI+.42-yaw),Math.cos(h+Math.PI+.42-yaw))*(1-Math.exp(-dt*1.2));me.g.position.set(x,y+2.75,z);me.g.rotation.y=h;P.x=x;P.z=z;P.y=y;P.h=h;
+STOPS.forEach((s,i)=>{SPOT['stop'+i]={n:s.n+' station',p:'The monorail loops through every land on the island.',a:()=>[['Ride the monorail',()=>fade(()=>{setCard();mode='rail';hop(s.u+6.9/rail.len);yaw=undefined;say('Drag to look around',4)})]]}});
+let ru=0,rt=[0,0],railCard=-1;
+// You step onto the train nearest this station, so nobody has to wait for one
+function hop(u){let b=9,n=0;for(let i=0;i<rail.N;i++){const t=rail.train(i,clock()),d=Math.abs((t.u-u+1.5)%1-.5);if(d<b){b=d;n=i}}const full=new Set(G.mates().all.filter(o=>o.train&&o.train[0]===n).map(o=>o.train[1]));let k=0;while(k<8&&full.has(k))k++;rt=[n,k]}
+function ride2(dt){const c=clock(),{x,y:y1,z,h}=rail.seat(rt[0],rt[1],c),y=y1-2.75;ru=rail.train(rt[0],c).u;if(yaw===undefined){yaw=h+Math.PI+.42;pitch=.42;jump=1}if(dragged<=0)yaw+=Math.atan2(Math.sin(h+Math.PI+.42-yaw),Math.cos(h+Math.PI+.42-yaw))*(1-Math.exp(-dt*1.2));me.g.position.set(x,y+2.75,z);me.g.rotation.y=h;P.x=x;P.z=z;P.y=y;P.h=h;
   const k=STOPS.findIndex(s=>{const d=((s.u+6.9/rail.len-ru)%1+1.5)%1-.5;return Math.abs(d)*rail.len<26});if(k!==railCard){railCard=k;if(k<0)setCard();else{const s=STOPS[k];setCard(`<h2>${esc(s.n)}</h2>`,'',[['Get off here',()=>fade(()=>{mode='walk';P.x=s.gx;P.z=s.gz;P.y=s.top;yaw=s.r+Math.PI+.12;P.h=s.r;pitch=.24;jump=1;railCard=-1;near={id:'stop'+k};setCard();cardId='stop'+k})]])}}}
 function stations(){
   if(cardId==='found'&&mode==='walk'&&!room&&!G.busy&&T-cardAt[2]>6&&Math.hypot(P.x-cardAt[0],P.z-cardAt[1])>16)closeCard();// walked away from it
-  if(mode!=='walk'||ts||cardId==='found'||G.busy)return;
+  if(mode!=='walk'||ts&&ts.in||cardId==='found'||G.busy)return;
   const high=P.air||P.y-floor(P.x,P.z)>3,l=room?room.spots():LOG.map(s=>({id:s.id,n:s.n,r:s.r,d:s.wet?Math.hypot(P.x-s.x,P.z-s.z,P.y-s.y):high?999:Math.hypot(P.x-s.x,P.z-s.z)}));if(!room)l.push(...mods.flatMap(m=>m.spots?m.spots():[]).filter(s=>s.air||!high),...high?[]:[{id:'acre',r:7,d:Math.hypot(P.x-41,P.z-147.4)},{id:'spin',r:7,d:Math.hypot(P.x-SPIN.x,P.z-SPIN.z)},{id:'reef',r:9,d:Math.hypot(P.x+141,P.z-114)},...STOPS.map((s,i)=>({id:'stop'+i,r:7,d:P.y>s.top-1?Math.hypot(P.x-s.gx,P.z-s.gz):99}))]);
   const c=l.filter(s=>s.d<s.r).sort((a,b)=>a.d-b.d)[0]||null,id=c?c.id:null;if(id===(near&&near.id)&&(cardId===id||!id))return;
   const keep=folded&&near&&near.id===id;near=c;if(!c)return setCard();
   const s=SPOT[id];setCard(`<h2>${esc(s.n||c.n)}</h2><p>${esc(s.p)}</p>`+(s.melt?`<label for="warm">Warming<input id="warm" type="range" min="0" max="1" step="0.01" value="${meltTo}"></label>`:'')+(s.html?s.html():''),'',s.a());cardId=id;if(s.wire)s.wire();if(keep)fold();
   if(s.melt)$('warm').oninput=e=>{meltTo=+e.target.value}}
+// One climate for everyone
+let warmed=-9e9;G0.melt={near:()=>true,get:()=>[+meltTo.toFixed(2)],key:s=>s[0],set([m],at,who){const d=m-meltTo;meltTo=m;if($('warm'))$('warm').value=m;const n=performance.now();if(!who&&m>.2&&n-at>4000)G.after(16,()=>say('Other visitors have warmed Ice Bay, so the sea is higher',6));else if(who&&d&&n-warmed>12000){warmed=n;say(who+(d>0?' is warming the climate. The ice is melting':' is cooling the climate. The ice is coming back'),5)}}};
 /* Hurricane flight. The numbers follow Helene, September 26 and 27, 2024 (NHC report AL092024): 139 knots (160 mph) at the P-3's height, 120 knots (140 mph) at the sea and 941 mb in the eye. Full warming adds 10 percent to the wind, the top of the range NOAA's GFDL gives for 2 degrees C. The sonde's pressure falls with height as it does in warm air, 8,690 m to each factor of e */
 let fl=null;
 function takeoff(){setCard();mode='fly';fl={x:-14,z:-199,y:0,h:Math.PI/2,v:0,vy:0,bank:0,pit:0,ph:'roll',said:0,idle:9,sy:0,air:{eye:0,wall:0,band:0},w:0};hur.g.visible=true;p3.disc.forEach(d=>d.visible=true);p3.gear.forEach(w=>w.visible=true);yaw=-Math.PI/2;pitch=.14;dragged=0;jump=1;say('Cleared for takeoff',3)}
@@ -213,17 +222,17 @@ let sv0=0,atVent=false,lift=0;const board0=board;SPOT.vent.a=()=>[['Climb aboard
 const WIN0=found;
 let last=performance.now(),t0=0,slow=0,frames=0;
 function frame(now){requestAnimationFrame(frame);let dt=clamp((now-last)/1000,0,.05);last=now;step(dt)}
-function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint').hidden=true;
+function step(dt){T+=dt;U.t.value=T;if(quiet)warp+=dt*1000;{const c=clock();W=c/1000%7200;dw=clamp((c-was)/1000,0,2);was=c}dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint').hidden=true;
   let ix=st.x+(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),iy=st.y+(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);const playing=!$('play').hidden;if(G.tour)ix=iy=0;
   tickWave(dt);melt=mix(melt,meltTo,1-Math.exp(-dt*(meltTo<melt?1.6:1.1)));sea.y=melt*4.4;ice.set(melt,T);if(melt>.93&&near&&near.id==='ice'&&cardId==='ice'&&!iceWin){iceWin=1;const keep=meltTo;found('ice');meltTo=keep;cine=1;jump=1}if(melt<.5)iceWin=0;
   U.sea.value=sea.y;U.ts.value.set(sea.on,sea.recede,sea.amp,sea.wx);
-  globe.turn(dt);ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y+=dt*.5;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);beach.buoy.position.y=waterAt(262,122)+.1*Math.sin(T);beach.buoy.rotation.z=Math.sin(T*.9)*.07;
+  globe.turn(dt);ex.mini.rotation.y+=dt*.3;ex.spin.rotation.y=W*.5%TAU;clouds.position.x=Math.sin(T*.01)*60;map.tick(T);deep.tick(T);beach.buoy.position.y=waterAt(262,122)+.1*Math.sin(T);beach.buoy.rotation.z=Math.sin(T*.9)*.07;
   {const w=mode==='walk'&&!room,a=w&&!!P.air;if(!w)P.fly=P.air=0;document.body.classList.toggle('air',a);$('fly').hidden=!w||!!G.camera||!!cine;$('fly').textContent=P.fly?'Land':'Fly';if(mode!=='sub'){$('lift').hidden=!a;if(!a)up=dn=0}$('up').textContent=mode==='sub'?'Rise':'Up';$('dn').textContent=mode==='sub'?'Dive':'Down'}
   let alt=0,dep=0;me.g.visible=mode!=='sub'&&mode!=='fly';deep.snow.visible=mode==='sub'&&sv.y<-3||uw();
   if(playing&&mode==='walk')walk(dt,ix,iy);else if(mode==='balloon')alt=balloon(dt);else if(mode==='rail')ride2(dt);else if(mode==='fly')fly(dt,ix,iy);else if(mode==='sub')dep=dive(dt,ix,iy);else if(G.modes[mode]){me.g.visible=false;alt=G.modes[mode](dt,ix,iy)||0}
   if(mode!=='sub'&&!room){deep.sub.position.set(-304.5,-.35+sea.y+.1*Math.sin(T),71);deep.sub.rotation.set(0,.22,0);deep.lamp.intensity=0}
   document.body.classList.toggle('ride',mode==='balloon'||mode==='rail'||!!G.ride);if(playing){stations();onMap();for(let i=later.length;i--;)if(T>later[i][0])later.splice(i,1)[0][1]();for(const m of mods)m.tick&&m.tick(dt,T)}
-  {const fw=mode==='fly'?fl.air:null,g=fw?[0,0,.6,0,.4]:playing&&!room&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);clouds.visible=wx.storm.visible=!fw||fw.band+fw.wall+fw.eye<.25;wx.off=G.space||uw()||mode==='sub'&&sv.y<-2;if(room||G.space||G.tour&&G.tour.wide>.4)clouds.visible=wx.storm.visible=false;wx.tick(T,cam,CW[0]*(1-melt*.8),fw?fw.band*.7+fw.wall*1.4:CW[3]*(.8+melt*.6));rail.set(train(dt))}
+  {const fw=mode==='fly'?fl.air:null,g=fw?[0,0,.6,0,.4]:playing&&!room&&mode!=='balloon'&&mode!=='sub'?climate(cine?160:P.x,cine?120:P.z):[0,0,0,0,1],k=1-Math.exp(-dt*(jump?60:1.8));CW=CW.map((v,i)=>v+(g[i]-v)*k);reef.set(melt);wx.cm.color.set('#77858d').lerp(A('#3c474e'),melt);clouds.visible=wx.storm.visible=!fw||fw.band+fw.wall+fw.eye<.25;wx.off=G.space||uw()||mode==='sub'&&sv.y<-2;if(room||G.space||G.tour&&G.tour.wide>.4)clouds.visible=wx.storm.visible=false;wx.tick(T,cam,CW[0]*(1-melt*.8),fw?fw.band*.7+fw.wall*1.4:CW[3]*(.8+melt*.6));rail.set(clock())}
   /* camera */
   if(!playing){const a=T*(calm?0:.04)-.75;cp.set(Math.sin(a)*(innerWidth<innerHeight?400:320),innerWidth<innerHeight?190:135,Math.cos(a)*(innerWidth<innerHeight?400:320));ct.set(0,innerWidth<innerHeight?-60:-14,0);cam.position.copy(cp)}
   else if(cine){cam.position.set(212+Math.sin(T*.2)*4,16,160);ct.set(156,4,122);cp.copy(cam.position);jump=1}
@@ -241,7 +250,7 @@ function step(dt){T+=dt;U.t.value=T;dragged-=dt;if(sayT>0&&(sayT-=dt)<=0)$('hint
     const far=Math.exp(mix(mix(mix(L(3000),L(950),B),L(85),w.wall),L(1900),w.eye));S.fog.near=far*mix(.14,.05,w.wall);S.fog.far=far;const d=Math.max(B*.75,w.wall);hemi.intensity=mix(1.5,.75,d);sun.intensity=mix(2.7,.25,d);SKY.glow.value=1-d;hur.lit.value=mix(.92,.62,d)+w.eye*.08}
   if(G.dark&&mode==='walk'){const n=G.dark;low.lerp(FC.band,n);top2.lerp(FC.bandT,n);SKY.top.value.copy(top2);SKY.low.value.copy(low);SKY.glow.value*=1-n;hemi.intensity*=1-.35*n;sun.intensity*=1-.8*n}
   if(G.space){low.set('#010208');SKY.top.value.set('#010208');SKY.low.value.copy(low);SKY.glow.value=0;SKY.star.value=1;S.fog.near=2600;S.fog.far=4300;hemi.intensity=.9;sun.intensity=2}
-  if(G.night>.001&&!under&&mode!=='fly'){const n=G.night;top2.lerp(NT,n);low.lerp(NL,n);SKY.top.value.copy(top2);SKY.low.value.copy(low);SKY.glow.value*=1-n;SKY.star.value=Math.max(SKY.star.value,n);hemi.intensity*=1-.6*n;sun.intensity*=1-.88*n}
+  if(G.night>.001&&!under&&!G.space&&mode!=='fly'){const n=G.night;top2.lerp(NT,n);low.lerp(NL,n);SKY.top.value.copy(top2);SKY.low.value.copy(low);SKY.glow.value*=1-n;SKY.star.value=Math.max(SKY.star.value,n);hemi.intensity*=1-.6*n;sun.intensity*=1-.88*n}
   S.fog.color.copy(low);U.fogC.value.copy(low);U.fogR.value.set(S.fog.near,S.fog.far);sky.position.copy(cam.position);
   const c=playing?(mode==='sub'?tmp.set(sv.x,sv.y,sv.z):me.g.position):tmp.set(0,7,0);sun.target.position.copy(c);sun.position.copy(c).addScaledVector(U.sun.value,130);const e=playing?60:330;if(sun.shadow.camera.right!==e){Object.assign(sun.shadow.camera,{left:-e,right:e,top:e,bottom:-e});sun.shadow.camera.updateProjectionMatrix()}
   if(room&&playing)room.light();

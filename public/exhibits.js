@@ -148,7 +148,7 @@ function makeWeather(scene){
     if(rain.visible){const a=rg.attributes.position;for(let i=0;i<N;i++){const x=wrap(p[i*3]-t*7,c.x),y=wrap(p[i*3+1]-t*34,c.y),z=wrap(p[i*3+2],c.z);a.setXYZ(i*2,x,y,z);a.setXYZ(i*2+1,x+.28+this.vx*.035,y+1.3,z+this.vz*.035)}a.needsUpdate=true;rain.material.opacity=Math.min(.6,wet*.55)}}};
 }
 function makeRail(scene){
-  const R=new THREE.Group();scene.add(R);scene=R;
+  const root=scene,R=new THREE.Group();scene.add(R);scene=R;
   const n=RAIL.length,pts=RAIL.map(([x,z],i)=>new V(x,RAILY[i],z)),curve=new THREE.CatmullRomCurve3(pts,true);const b=mesh(new THREE.TubeGeometry(curve,520,.42,6,true),'#eef0ea',0,0,0,scene);b.receiveShadow=false;
   // No posts stand on the weather map, where they'd read as weather. The pavilion's hoops carry the track across it instead
   const onMap=i=>{const [x,z]=RAIL[(i+n)%n];return Math.abs(x-MAP.x)<24.6&&Math.abs(z-MAP.z)<16.6},hang=[];
@@ -161,12 +161,18 @@ function makeRail(scene){
     // The stairs down to the ground
     const n=Math.ceil(L/.42);for(let i=0;i<n;i++){const a=(i+.5)*L/n;mesh(box(L/n+.06,.12,2.8),i%2?'#c69a63':'#bb8f59',4.4+a,-.41-a*SLOPE,0,g)}const hy=Math.hypot(L,L*SLOPE),an=-Math.atan(SLOPE);
     for(const q of [-1.45,1.45]){const b=mesh(box(hy,.34,.12),W,4.4+L/2,-.55-L*SLOPE/2,q,g),h=mesh(box(hy,.1,.1),O,4.4+L/2,.62-L*SLOPE/2,q,g);b.rotation.z=h.rotation.z=an;for(let k=0;k<=L;k+=2.2)mesh(box(.08,1,.08),W,4.4+k,.12-k*SLOPE,q,g);for(let k=4;k<L-2;k+=5){const [x,z]=s.at(4.4+k,q),d=s.y-.7-k*SLOPE-height(x,z);if(d>.5)mesh(cyl(.13,.15,d,6),W,4.4+k,-.7-k*SLOPE-d/2,q,g)}}fuse(g)}
-  const cars=[];for(let i=0;i<3;i++){const c=new THREE.Group();scene.add(c);const m=mesh(new THREE.CapsuleGeometry(1.25,4.2,8,16),'#ff6a3d',0,1.35,0,c);m.rotation.x=Math.PI/2;const w=mesh(new THREE.CapsuleGeometry(1.28,3.7,8,16),'#153f4e',0,1.75,0,c);w.rotation.x=Math.PI/2;w.scale.set(1,1,.62);const t=mesh(box(1.7,.3,5),'#ffffff',0,2.62,0,c);cars.push(c)}
-  return{g:R,len:curve.getLength(),set(u){cars.forEach((c,i)=>{const v=u-i*6.9/this.len,[x,y,z]=railAt(v),a=railAt(v+.003);c.position.set(x,y,z);c.lookAt(a[0],a[1],a[2])})}};
+  // Every train runs on one timetable, worked out from the time of day, so all visitors see them in the same places without anything being sent
+  const len=curve.getLength(),N=4,CARS=N*3,WAIT=6,V0=13,EASE=3,one=new THREE.Object3D(),body=[[new THREE.CapsuleGeometry(1.25,4.2,8,16).rotateX(Math.PI/2).translate(0,1.35,0),'#ff6a3d'],[new THREE.CapsuleGeometry(1.28,3.7,8,16).scale(1,1,.62).rotateX(Math.PI/2).translate(0,1.75,0),'#153f4e'],[box(1.7,.3,5).clone().translate(0,2.62,0),'#ffffff']].map(([g,c])=>{const m=new THREE.InstancedMesh(g,lam(c),CARS);m.castShadow=true;m.frustumCulled=false;root.add(m);return m});
+  const legs=STOPS.map((s,i)=>({i,u:s.u+6.9/len})).sort((a,b)=>a.u-b.u);let loop=0;legs.forEach((l,i)=>{l.d=((legs[(i+1)%legs.length].u-l.u+1)%1)*len;l.t=l.d/V0+EASE;l.from=loop;loop+=WAIT+l.t});
+  // Where train n is at a time in milliseconds: how far round the loop, and the station it's waiting at
+  const train=(n,ms)=>{const t=(ms/1000%loop+n*loop/N)%loop,l=legs.reduce((a,b)=>b.from<=t?b:a),q=t-l.from-WAIT;if(q<=0)return{u:l.u%1,at:l.i};const a=EASE,e=l.t-q,s=q<a?V0*q*q/2/a:e<a?l.d-V0*e*e/2/a:V0*(q-a/2);return{u:(l.u+s/len)%1,at:-1}};
+  return{g:R,len,N,train,set(ms){for(let n=0;n<N;n++){const {u}=train(n,ms);for(let i=0;i<3;i++){const v=u-i*6.9/len,p=railAt(v),a=railAt(v+.003);one.position.set(...p);one.lookAt(...a);one.updateMatrix();for(const m of body)m.setMatrixAt(n*3+i,one.matrix)}}for(const m of body)m.instanceMatrix.needsUpdate=true},
+    // Riders stand on the roofs, up to nine to a train
+    seat(n,k,ms){const v=train(n,ms).u-(k%3)*6.9/len,p=railAt(v),a=railAt(v+.004),h=Math.atan2(a[0]-p[0],a[2]-p[2]),o=[0,1.7,-1.7][k/3|0]||0;return{x:p[0]+Math.sin(h)*o,y:p[1]+2.75,z:p[2]+Math.cos(h)*o,h}}};
 }
-function makePerson(scene){
-  const g=new THREE.Group();scene.add(g);const jacket='#ff6a3d',skin='#c98d62',leg='#24505f';
+function makePerson(scene,jacket='#ff6a3d'){
+  const g=new THREE.Group();scene.add(g);const skin='#c98d62',leg='#24505f';
   const b=mesh(new THREE.CapsuleGeometry(.33,.55,6,14),jacket,0,1.22,0,g);b.scale.z=.8;mesh(ball(.27,18),skin,0,1.95,0,g);const hat=mesh(new THREE.SphereGeometry(.3,16,8,0,TAU,0,Math.PI/2),'#0b3a4a',0,1.99,0,g);mesh(cyl(.3,.34,.05,16),'#0b3a4a',0,2,.12,g);mesh(box(.46,.56,.24),'#ffd34d',0,1.32,-.36,g);
   const limb=(x,y,l,r,c)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);mesh(new THREE.CapsuleGeometry(r,l,4,8),c,0,-l/2-r*.6,0,p);return p};
-  return{g,la:limb(-.42,1.55,.5,.1,jacket),ra:limb(.42,1.55,.5,.1,jacket),ll:limb(-.17,.85,.56,.13,leg),rl:limb(.17,.85,.56,.13,leg)};
+  return{g,b,la:limb(-.42,1.55,.5,.1,jacket),ra:limb(.42,1.55,.5,.1,jacket),ll:limb(-.17,.85,.56,.13,leg),rl:limb(.17,.85,.56,.13,leg)};
 }
