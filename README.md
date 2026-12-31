@@ -16,6 +16,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `land.js` | Ground, water, areas and signposts (`POSTS`) |
 | `game.js` | Movement, camera, field log (`LOG`, `SPOT`, `WIN`) and the main loop |
 | `exhibits.js` | The first activities and the monorail |
+| `orion.js` | The hurricane hunter, drawn from NOAA's photos of its two WP-3D Orions |
 | `storm.js`, `skyward.js`, `prairie.js`, `forecast.js` | Hurricane flight, space weather and satellites, tornado, forecasting |
 | `water.js`, `sea.js`, `fauna.js` | Waterfront and deep sea, undersea life, land animals |
 | `ocean.js` | The sea offshore, with waves set by a live buoy reading, and the boat trip out to it |
@@ -144,6 +145,10 @@ Most readings come straight from NOAA and NASA. A few offices don't let other we
 The Today on Meteora board on the plaza checks five live feeds when you're near it, puts the most unusual reading at the top and offers to walk you to that station. `LINES` in `stories.js` sets how unusual each kind of reading is.
 
 Stories stay personal, like the field log. The aurora from the space weather story follows the real forecast for the night, and only the visitor who asked for it sees it.
+
+## The hurricane hunter
+
+`orion.js` draws N42RF, one of NOAA's two WP-3D Orions, at full size. The shape is code and the paint is a canvas, so there's no model file to load and no outside license. It carries the plain name and tail number, but not the NOAA emblem or the seabird on the real tail: NOAA asks for written consent to use its emblem on sites it doesn't sponsor. `orion1` takes its picture from every side and fails if any part is inside out. `orion2` checks the parking spot, takeoff and landing.
 
 ## Running it
 
