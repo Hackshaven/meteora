@@ -3,7 +3,7 @@
 // so there is nothing to moderate. It keeps nothing once a visitor leaves.
 //
 // A visitor sends:  ["p",x,y,z,heading,pose]   where they are: pose 0 on foot, 1 flying, 2 swimming, 3 out of sight,
-//                                              5 on the balloon, 6 in the submersible, 7 in the P-3. Or 4 on the
+//                                              5 on the balloon, 6 in the submersible, 7 in the P-3, 8 in an auditorium seat. Or 4 on the
 //                                              monorail, where x is the train and y the seat, and nothing more is sent until they get off
 //                   ["w"]                      a wave
 //                   ["g",stop,free]            leading a tour at this stop, or stop -1 for no tour. free 1 lets the group explore
@@ -88,7 +88,7 @@ export class Park {
     let m; try { m = typeof text === 'string' && text.length < 120 ? JSON.parse(text) : null; } catch {}
     if (!Array.isArray(m)) return this.bye(ws, 1008, 'Not understood');
     let out;
-    if (m[0] === 'p') { const v = [num(m[1], -900, 900, 10), num(m[2], -80, 600, 10), num(m[3], -900, 900, 10), num(m[4], -7, 7, 100), num(m[5], 0, 7, 1)]; if (v.some(Number.isNaN)) return; a.p = v; out = ['p', a.id, ...v]; }
+    if (m[0] === 'p') { const v = [num(m[1], -900, 900, 10), num(m[2], -80, 600, 10), num(m[3], -900, 900, 10), num(m[4], -7, 7, 100), num(m[5], 0, 8, 1)]; if (v.some(Number.isNaN)) return; a.p = v; out = ['p', a.id, ...v]; }
     else if (m[0] === 'w') { if (now - (a.w || 0) < 1500) return; a.w = now; out = ['w', a.id]; }
     else if (m[0] === 'g') { const g = num(m[1], -1, 99, 1); if (Number.isNaN(g)) return; a.g = g; a.free = m[2] === 1 ? 1 : 0; if (g >= 0) a.f = -1; out = ['g', a.id, a.g, a.free]; }
     else if (m[0] === 'f') { const f = num(m[1], -1, IDS - 1, 1); if (Number.isNaN(f) || f === a.id) return; a.f = f; if (f >= 0) a.g = -1; out = ['f', a.id, f]; }

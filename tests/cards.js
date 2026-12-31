@@ -4,7 +4,7 @@ module.exports=async(p,shot)=>{const {ev,run,at,btn}=await require('./helpers').
   await at(180,117,-1.5);await run(1);const name=await p.textContent('#card h2');await shot('open');await x();await run(1);say(name+' folds',!await card()&&await pill());await shot('folded');
   await ev(()=>{meteora.G.cardId=''});await run(1);say('stays folded when it refreshes',!await card()&&await pill());
   await p.click('#open');say('opens again',await card()&&!await pill());await x();
-  await at(60,60,0);await run(1);say('gone after walking away',!await card()&&!await pill());
+  await at(34,90,0);await run(1);say('gone after walking away',!await card()&&!await pill());
   await at(180,117,-1.5);await run(1);say('back on the next visit',await card());
   await ev(()=>meteora.G.found('wave'));await x();await run(.5);say('closing news leaves the place folded',!await card()&&await pill());
   await ev(()=>meteora.G.found('wave'));await run(7);say('news waits while you stand there',await card());await ev(()=>{meteora.P.x-=60});await run(1);say('news goes when you leave',!/wave|Wave/.test(await card()?await p.textContent('#card'):''));
