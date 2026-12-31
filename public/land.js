@@ -13,6 +13,7 @@ const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a
 const lineD=(x,z,l)=>{let d=1e9;for(let i=1;i<l.length;i++)d=Math.min(d,segD(x,z,l[i-1],l[i]));return d};
 function shoreD(x,z){let d=1e9,c=false;for(let i=0,j=COAST.length-1;i<COAST.length;j=i++){const a=COAST[j],b=COAST[i];d=Math.min(d,segD(x,z,a,b));if((b[1]>z)!==(a[1]>z)&&x<(a[0]-b[0])*(z-b[1])/(a[1]-b[1])+b[0])c=!c}return c?d:-d}
 const ICE_RIDGE=[[-78,-212],[-68,-170],[-72,-122],[-94,-84]], STORM_RIDGE=[[100,62],[135,51],[172,44],[208,30]];
+const BALL={y:46.36,r:20,deck:43.4,w:8};// the big sphere over SOS: its middle, its radius, and the glass platform inside it
 const HUB={x:20,z:8},SOS={x:-42,z:0},MAP={x:150,z:-108,y:7.75},BAL={x:84,z:-148},SPIN={x:176,z:43},HALL={x:70,z:54},ACRE={x:34,z:150},VENT={x:-400,z:64},FIRE={x:-207,z:68};
 // Level ground: x, z, half width, half depth, height, blend
 const PADS=[[12,6,46,40,7,12],[SOS.x,SOS.z,30,30,7,12],[HALL.x,HALL.z,22,21,7,10],[MAP.x,MAP.z,26,18,7,8],[130,-150,74,26,7,12],[130,-198,168,12,7,12],[-160,-68,5,5,5.75,12],[140,52,6,6,17,15],[SPIN.x,SPIN.z,9,9,17,13],[ACRE.x,ACRE.z,24,10,7,12],[148,120,12,40,5.2,14],[-20,-108,15,13,8,11],[330,-172,30,32,6,14],[-30,184,11,11,7,12],[-193,68,4.5,4.5,30,7],[-180,-55,4.6,4.6,6.5,3],[-175,-44,4,4,6.3,3],[-187,-47,3.6,3.6,5.9,3],[-168,-48,3.6,3.6,6.8,3],[-184,-37,3.2,3.2,5.4,3],[-128,-68,7.5,6,4.8,5],[63,-61,6,5,8.9,4]];
@@ -93,7 +94,7 @@ const SLOPE=.72,STOPS=[['Meteora Plaza',-6,50],['Coral Coast',-124,36],['Ice Bay
   s.lift=(x,z)=>{const X=(x-s.x)*C-(z-s.z)*N,Z=(x-s.x)*N+(z-s.z)*C;return X>1.7&&X<=4.4&&Math.abs(Z)<6.4?s.top:X>4.4&&X<4.4+s.len&&Math.abs(Z)<1.35?s.top-(X-4.4)*SLOPE:-99};const [fx,fz]=s.at(5+s.len,2.6);POSTS.push([fx,fz,[n+' station',...s.at(3,2.6),'#b3401d']]);return s});
 // Rooftops you can land on: centre, turn, half width, half depth, height
 const ROOFS=[[ACRE.x,ACRE.z,.35,23,3.7,16.05],[HALL.x+6,HALL.z+3,0,8,11,16.2],[HALL.x+3,HALL.z+3,0,14,13,12.5]];
-const liftAt=(x,z)=>{for(const [a,b,r,w,d,h] of ROOFS){const u=x-a,v=z-b;if(Math.abs(u*Math.cos(r)-v*Math.sin(r))<w&&Math.abs(u*Math.sin(r)+v*Math.cos(r))<d)return h}for(const s of STOPS)if(Math.abs(x-s.x)<36&&Math.abs(z-s.z)<36){const h=s.lift(x,z);if(h>-99)return h}return -99};
+const liftAt=(x,z)=>{for(const [a,b,r,w,d,h] of ROOFS){const u=x-a,v=z-b;if(Math.abs(u*Math.cos(r)-v*Math.sin(r))<w&&Math.abs(u*Math.sin(r)+v*Math.cos(r))<d)return h}for(const s of STOPS)if(Math.abs(x-s.x)<36&&Math.abs(z-s.z)<36){const h=s.lift(x,z);if(h>-99)return h}return Math.hypot(x-SOS.x,z-SOS.z)<BALL.w?BALL.deck:-99};
 // Water height, matched in the shader below
 const sea={y:0,on:0,recede:0,amp:0,wx:300};
 // The water without its waves: sea level and the tsunami. waterAt in ocean.js adds the waves

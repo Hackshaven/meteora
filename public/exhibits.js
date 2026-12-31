@@ -35,7 +35,7 @@ function makeGlobe(scene){
   for(const [r,h,c] of [[14,.3,'#e9e6dc']]){const m=mesh(cyl(r,r,h,48),c,0,h/2,0,g);m.castShadow=false}
   for(let i=0;i<12;i++){const a=(i+.5)/12*TAU;mesh(cyl(.38,.46,9.6,12),'#ffffff',Math.cos(a)*12.6,4.8,Math.sin(a)*12.6,g)}
   const ring=mesh(new THREE.TorusGeometry(12.6,.62,10,64),'#ffffff',0,9.9,0,g);ring.rotation.x=Math.PI/2;
-  const ball2=mesh(ball(4.6,64),'#2f86b8',0,5.12,0,g);ball2.receiveShadow=false;return{ball:ball2};// sphere.js paints it
+  const ball2=mesh(ball(4.6,64),'#2f86b8',0,5.12,0,g);ball2.receiveShadow=false;return{ball:ball2,dome,g};// sphere.js paints it
 }
 const CITY={KFAR:'Fargo',KBIS:'Bismarck',KFSD:'Sioux Falls',KRAP:'Rapid City',KDEN:'Denver',KABQ:'Albuquerque',KDDC:'Dodge City',KOMA:'Omaha',KDTW:'Detroit',KIND:'Indianapolis',KOKC:'Oklahoma City',KDSM:'Des Moines',KMCI:'Kansas City',KMKE:'Milwaukee',KMSP:'Minneapolis',KPIT:'Pittsburgh',KBIL:'Billings',KBOI:'Boise',KBUF:'Buffalo',KATL:'Atlanta',KCLT:'Charlotte',KSTL:'St. Louis',KORD:'Chicago',KLIT:'Little Rock',KJAX:'Jacksonville',KSLC:'Salt Lake City',KBNA:'Nashville',KRNO:'Reno',KJFK:'New York',KDCA:'Washington',KPDX:'Portland, Oregon',KPWM:'Portland, Maine',KRDU:'Raleigh',KDFW:'Dallas',KGTF:'Great Falls',KIAH:'Houston',KELP:'El Paso',KSAT:'San Antonio',KSEA:'Seattle',KLAS:'Las Vegas',KMSY:'New Orleans',KTPA:'Tampa',KBOS:'Boston',KSFO:'San Francisco',KMIA:'Miami',KPHX:'Phoenix',KLAX:'Los Angeles',KSAN:'San Diego'};
 const heat=t=>new C().setHSL(mix(.62,.02,clamp((t-10)/65)),.72,.52);
