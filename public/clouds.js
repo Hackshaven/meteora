@@ -4,12 +4,18 @@
 //   3. The picture is laid over the island, behind whatever is nearer than the clouds
 // The amount and height of the clouds come from the reports in twins.js, which don't say what kind they are. Broken cover is drawn as cumulus, with flat bases where rising air reaches its dew point. A full
 // cover is a gray sheet, thicker when it rains. A thunderstorm is a tower with an anvil, where the air stops rising and spreads out downwind.
-function makeClouds(scene){
+function makeClouds(scene,R){
   // The land and trees were placed with numbers drawn after the old clouds took theirs. Drawing the same amount keeps everything where it was
   for(let i=0;i<34*14;i++)rnd();
   const SPAN=2600,N=384,phone=matchMedia('(pointer:coarse)').matches,TOP=322;
   // Where each land's clouds are centered, in the order of CLIMATES
   const AT=[[-145,-128],[-185,84],[185,-155],[178,98],[12,28]];
+
+  const lands=AT.map(([x,z])=>({x,z,cover:0,wet:0,storm:0,base:112})),cell={x:0,z:0,on:0,wall:0,turn:0},sky={cover:.5,wet:0,base:112,wind:[-6,0],high:0,far:900,flash:0,back:0,part:0};
+  // Where a base this many feet up sits above the island. Heights are squeezed, but a low ceiling still looks lower than a high one
+  const baseOf=ft=>84+58*Math.sqrt(clamp((ft??4500)/12000));
+  // A browser with only the older WebGL can't draw these. The island still works there, with the light and rain of the weather but no clouds
+  if(!R.capabilities.isWebGL2)return{lands,cell,sky,baseOf,draw(){},downwind:new THREE.Vector2(-1,0),level:0,visible:false};
 
   /* A block of billowy noise that repeats: r is large lumps, g is small ones */
   function lumps(n){const a=new Uint8Array(n*n*n*2);let s=4711;const r=()=>(s=s*16807%2147483647)/2147483647;
@@ -97,10 +103,7 @@ function makeClouds(scene){
   lay.frustumCulled=false;lay.renderOrder=2.5;lay.userData.air=1;lay.castShadow=lay.receiveShadow=false;scene.add(lay);
 
   /* Weather in, picture out */
-  const lands=AT.map(([x,z])=>({x,z,cover:0,wet:0,storm:0,base:112})),cell={x:0,z:0,on:0,wall:0,turn:0},sky={cover:.5,wet:0,base:112,wind:[-6,0],high:0,far:900,flash:0,back:0,part:0};
   const buf=new THREE.Vector2(),dir=new V(1,0,0);let level=0,late=0,then=0,bad=0,good=0,rose=0,some=true;let show=true;const SIZE=[1,.6,.3];
-  // Where a base this many feet up sits above the island. Heights are squeezed, but a low ceiling still looks lower than a high one
-  const baseOf=ft=>84+58*Math.sqrt(clamp((ft??4500)/12000));
   // back: 1 keeps clouds away from the camera, so they don't cover the words on the title screen
   // Clouds get blurrier before they make the island stutter. A phone saving power draws 30 times a second, and that isn't stuttering. now: the time in milliseconds
   // One long pause, such as a dataset loading, doesn't count for much. After 20 quick seconds they sharpen again, but only twice, so they don't flicker

@@ -61,7 +61,7 @@ MODS.push(G=>{
   const aim=TWINS.map((t,i)=>{const c=CLIMATES[i],b=t.bright||[c.low,c.top,c.sun,c.far];return{b:[new C(b[0]),new C(b[1]),b[2],b[3]],d:[new C(t.dull[0]),new C(t.dull[1]),t.dull[2],t.dull[3]]}}),lo=new C(),hi=new C();
   function skies(dt,k){TWINS.forEach((t,i)=>{const r=seen(i),c=CLIMATES[i],q=c.now;
       // Where the live weather isn't shown, only the Storm Coast has its bank of clouds
-      G.wx.bank(i,mix(i===3?1:0,q.deck,G.real),mix(i===3?.5:0,Math.max(q.wet,q.snow*.6),G.real),q.bolt*G.real,q.base);if(!r)return;const {b,d}=aim[i],grey=sst(.2,1,r.cover),clear=mix(b[3],d[3],Math.max(grey*.5,r.wet,r.snow)),e=k||1-Math.exp(-dt*(over&&over.i===i?1.2:.7));
+      G.wx.bank(i,mix(i===3?1:0,q.deck,G.real),mix(i===3?.5:0,Math.max(q.wet,q.snow*.6),G.real),q.bolt*G.real,mix(c.was.base,q.base,G.real));if(!r)return;const {b,d}=aim[i],grey=sst(.2,1,r.cover),clear=mix(b[3],d[3],Math.max(grey*.5,r.wet,r.snow)),e=k||1-Math.exp(-dt*(over&&over.i===i?1.2:.7));
       lo.copy(b[0]).lerp(d[0],grey);hi.copy(b[1]).lerp(d[1],grey);q.low.lerp(lo,e);q.top.lerp(hi,e);
       // How far you can see. Ten miles is as far as a station reports, and the island is small, so the distance is squeezed to fit
       const to={sun:mix(b[2],d[2],grey),far:r.vis>=9?clear:Math.min(clear,mix(35,b[3],Math.pow(r.vis/10,.6))),grey,cover:r.cover,wet:r.wet,snow:r.snow,bolt:r.bolt,deck:r.deck,high:r.high,base:r.base};

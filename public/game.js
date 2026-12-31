@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:r
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.localClippingEnabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').append(R.domElement);
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,1.5,7000);S.fog=new THREE.Fog('#bfe0e2',140,900);
 const hemi=new THREE.HemisphereLight('#dff1f6','#b59a6a',1.5),sun=new THREE.DirectionalLight('#ffe2b4',2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:260});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;S.add(hemi,sun,sun.target);
-makeLand(S);makeWater(S);const sky=makeSky(S);makePlants(S);const clouds=makeClouds(S);makePlaza(S);const p3=makeAirfield(S),hur=makeHurricane(S);
+makeLand(S);makeWater(S);const sky=makeSky(S);makePlants(S);const clouds=makeClouds(S,R);makePlaza(S);const p3=makeAirfield(S),hur=makeHurricane(S);
 const globe=makeGlobe(S),map=makeMap(S),bal=makeBalloon(S),beach=makeBeach(S),ice=makeGlacier(S),deep=makeDeep(S),ex=makeExtras(S),reef=makeReef(S),wx=makeWeather(S,clouds),rail=makeRail(S),me=makePerson(S);
 
 const P={x:46,z:12,y:7,h:-1.6,v:0,step:0};let yaw=0,pitch=.24,mode='walk',T=0,ride=0,near=null,melt=0,meltTo=0,shake=0,dragged=0,ts=null,sv={v:0,vy:0,h:-Math.PI/2};
