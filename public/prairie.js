@@ -10,10 +10,8 @@ MODS.push(G=>{
   // The radar truck
   const T={x:301,z:-150},tr=new THREE.Group();tr.position.set(T.x,height(T.x,T.z),T.z);tr.rotation.y=.5;S.add(tr);mesh(box(2.4,1.8,2.2),'#1d5fa8',0,1.6,3.4,tr);mesh(box(2,.7,.1),'#bfe4ee',0,2,4.52,tr);mesh(box(2.4,.6,7),'#24404a',0,.9,-.6,tr);for(const x of [-1.2,1.2])for(const z of [-3,-1,3.2])mesh(cyl(.55,.55,.4,12),'#2b2f31',x,.55,z,tr).rotation.z=Math.PI/2;const dish=new THREE.Group();dish.position.set(0,2.8,-1.6);tr.add(dish);mesh(cyl(.3,.5,1.8,10),'#c9ced0',0,-.8,0,dish);const dp=mesh(new THREE.SphereGeometry(1.9,20,8,0,TAU,0,.9),lam('#f6f3ea',{side:THREE.DoubleSide}),0,.4,-1.2,dish);dp.rotation.x=Math.PI/2;
   fuse(g,[...win,horn]);fuse(tr,[dish]);fuse(dish);
-  // The storm: a turning slab of cloud, and the funnel under it
-  const st=new THREE.Group();st.visible=false;S.add(st);const l=[];for(let i=0;i<74;i++){const a=i*2.4,r=4+Math.sqrt(i/74)*46,s=8+(i*7%9);l.push({x:Math.cos(a)*r,y:46+(i%5)*2-r*.05,z:Math.sin(a)*r,s,sy:s*.42,r:i})}
-  const cm=new THREE.MeshLambertMaterial({color:'#48545d',emissive:'#1d262d',emissiveIntensity:.7,transparent:true,fog:false}),slab=scatter(st,new THREE.IcosahedronGeometry(1,2),cm,l,false);slab.receiveShadow=false;
-  const wall=mesh(cyl(11,6,8,20),cm,0,39,0,st);wall.castShadow=false;
+  // The storm itself is drawn by clouds.js. This is the funnel under it
+  const st=new THREE.Group();st.visible=false;S.add(st);const cell=G.clouds.cell;
   const fu={t:U.t,d:{value:0},a:{value:1}},pf=[];for(let i=0;i<=30;i++){const k=i/30;pf.push(new THREE.Vector2(1.1+8*Math.pow(k,2.4)+.5*k,k*38))}
   const fun=mesh(new THREE.LatheGeometry(pf,40),new THREE.ShaderMaterial({uniforms:fu,transparent:true,side:THREE.DoubleSide,depthWrite:false,vertexShader:`uniform float t,d;varying vec3 p;varying vec3 n;void main(){p=position;vec3 q=position;float k=q.y/38.;q.y=mix(38.,q.y,d);q.x+=2.6*sin(k*3.+t*.9)*(1.-k);q.z+=2.2*cos(k*2.6+t*.7)*(1.-k);n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,fragmentShader:`uniform float t,a;varying vec3 p,n;${NOISE}
     void main(){float th=atan(p.z,p.x)+t*3.4+p.y*.13;float k=n3(vec3(cos(th)*2.4,p.y*.25-t*.5,sin(th)*2.4));gl_FragColor=vec4(mix(vec3(.25,.27,.29),vec3(.58,.6,.6),k),a*(.62+.38*k));
@@ -44,8 +42,8 @@ MODS.push(G=>{
   // What sound.js needs: where the funnel is, how far down it has come, and how long the siren has been on
   G.twister=()=>q?{x:st.position.x,z:st.position.z,down:fu.d.value,siren:q.warn===null?0:Math.max(.01,q.t-q.warn)}:null;
   let last=0;return{solid:[[T.x,T.z,2.4,3.6],[356,-176,5,4],[342,-159,3,2.6],[350,-163,3,2.6],[336,-152,3,2.6],[348,-152,3,2.6]],stop(){if(w){w=null;on=0;shows++;G.camera=null;G.busy=0;st.visible=false;G.card()}},
-    tick(dt,t){const near=Math.hypot(G.P.x-F.x,G.P.z-F.z)<420;g.visible=tr.visible=near;if(near)dish.rotation.y+=dt*(w?2.4:.6);
-      q=w||o;if(q){const w=q,own=q!==o,near=own?1:1-sst(180,320,Math.hypot(G.P.x-F.x,G.P.z-F.z));w.t+=(own?dt:G.dw)*pace(w);const k=w.t/END;st.visible=true;st.position.set(mix(276,392,k),0,mix(-262,-128,k));slab.rotation.y+=dt*(.1+rot()*.5);cm.opacity=sst(0,4,w.t)*(1-sst(END-4,END,w.t));wall.position.y=mix(46,38,hook());wall.rotation.y+=dt*.8;
+    tick(dt,t){cell.on=0;const near=Math.hypot(G.P.x-F.x,G.P.z-F.z)<420;g.visible=tr.visible=near;if(near)dish.rotation.y+=dt*(w?2.4:.6);
+      q=w||o;if(q){const w=q,own=q!==o,near=own?1:1-sst(180,320,Math.hypot(G.P.x-F.x,G.P.z-F.z));w.t+=(own?dt:G.dw)*pace(w);const k=w.t/END;st.visible=true;st.position.set(mix(276,392,k),0,mix(-262,-128,k));cell.x=st.position.x;cell.z=st.position.z;cell.turn+=dt*(.03+rot()*.16);cell.on=sst(0,4,w.t)*(1-sst(END-4,END,w.t));cell.wall=hook();
         const d=w.tor?sst(21,DOWN,w.t)*(1-sst(END-4,END-1,w.t)):0;fu.d.value=d;fu.a.value=.9*sst(.02,.3,d);fun.visible=d>.01;const gy=Math.max(0,height(st.position.x,st.position.z));fun.position.y=gy;dm.visible=d>.92&&gy>1;
         if(dm.visible){for(let i=0;i<46;i++){const a=t*(2.6+i%3*.5)+i*2.1,r=2.5+(i*1.7%7);dv.position.set(Math.cos(a)*r,gy+.4+((i*3.1+t*3)%9),Math.sin(a)*r);dv.rotation.set(a,i,a*2);dv.scale.setScalar(deb[i].s);dv.updateMatrix();dm.setMatrixAt(i,dv.matrix)}dm.instanceMatrix.needsUpdate=true;if(!G.calm&&(own||hear(150)))G.shake=.12}else if(own||!G.ts())G.shake=0;
         const on=w.warn!==null;horn.rotation.y+=on?dt*5:0;win.forEach(q=>q.visible=!on);if(!own&&!hear(170)){if(w.t>DOWN)w.s=1}else if(on&&!w.s&&w.warn<DOWN&&w.t>DOWN&&w.tor){w.s=1;G.say('It is down. The town is already under cover',4)}else if(!w.s&&w.t>DOWN&&w.tor){w.s=1;G.say('Tornado on the ground!',4)}

@@ -199,7 +199,3 @@ function makePlants(scene){
   leaves.forEach(l=>{l.rx=0});scatter(scene,leaf,bendy(5.85,7,{side:THREE.DoubleSide}),leaves);
   scatter(scene,new THREE.ConeGeometry(.2,.4,5),bendy(.18,1.8),flower,false);
 }
-function makeClouds(scene){
-  const l=[];for(let i=0;i<34;i++){const a=rnd()*TAU,r=150+rnd()*800,x=Math.cos(a)*r,z=Math.sin(a)*r,y=95+rnd()*40,s=9+rnd()*13;for(let k=0;k<5;k++)l.push({x:x+(k-2)*s*.8,y:y+rnd()*s*.25,z:z+(rnd()-.5)*s,s:s*(1-.16*Math.abs(k-2)),sy:s*.42})}
-  const m=scatter(scene,new THREE.IcosahedronGeometry(1,2),new THREE.MeshLambertMaterial({color:'#ffffff',emissive:'#8fa9b5',emissiveIntensity:.55,fog:false,transparent:true,opacity:.93}),l,false);m.receiveShadow=false;return m;
-}
