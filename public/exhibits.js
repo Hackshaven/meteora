@@ -125,7 +125,7 @@ function makeExtras(scene){
   const m=new THREE.Group();m.position.set(SPIN.x,17,SPIN.z);scene.add(m);mesh(cyl(6.4,6.4,.4,40),'#f6f3ea',0,.2,0,m);const s=new THREE.Group();m.add(s);
   const puff=lam('#ffffff'),arm=[];for(let a=0;a<3;a++)for(let k=0;k<13;k++){const r=1.5+k*.36,t=a*TAU/3+k*.33,p=mesh(new THREE.IcosahedronGeometry(.85-k*.035,1),puff,Math.cos(t)*r,6.4+.25*Math.sin(k),Math.sin(t)*r,s);p.scale.y=.55}
   mesh(cyl(.35,.35,6.2,12),'#ff6a3d',0,3.3,0,m);
-  for(let i=0;i<4;i++){const a=i*TAU/4,p=new THREE.Group();p.position.set(Math.cos(a)*4.7,2.3,Math.sin(a)*4.7);p.rotation.y=-a;s.add(p);const f=mesh(new THREE.CapsuleGeometry(.36,1.9,5,10),'#ffffff',0,0,0,p);f.rotation.x=Math.PI/2;mesh(box(3.2,.1,.6),'#dfe5e6',0,0,.1,p);mesh(box(.1,.8,.5),'#0b7fb0',0,.55,-1.1,p);mesh(cyl(.04,.04,4,5),'#c9ced0',0,2,0,p)}
+  for(let i=0;i<4;i++){const a=i*TAU/4,p=new THREE.Group();p.position.set(Math.cos(a)*4.7,2.3,Math.sin(a)*4.7);p.rotation.y=Math.PI-a;s.add(p);const f=mesh(new THREE.CapsuleGeometry(.36,1.9,5,10),'#ffffff',0,0,0,p);f.rotation.x=Math.PI/2;mesh(box(3.2,.1,.6),'#dfe5e6',0,0,.1,p);mesh(box(.1,.8,.5),'#0b7fb0',0,.55,-1.1,p);mesh(cyl(.04,.04,4,5),'#c9ced0',0,2,0,p)}
   const lh=new THREE.Group();lh.position.set(218,height(218,20),20);lh.scale.setScalar(1.5);scene.add(lh);for(let i=0;i<5;i++)mesh(cyl(2-i*.2,2.2-i*.2,3.4,18),i%2?'#d9532c':'#ffffff',0,1.4+i*3.4,0,lh);mesh(cyl(1.5,1.5,1.8,12),new THREE.MeshBasicMaterial({color:'#fff3c4'}),0,17.7,0,lh);mesh(new THREE.ConeGeometry(1.9,1.5,14),'#d9532c',0,19.3,0,lh);SOLID.push([218,20,3.3,3.3,31]);
   return{mini,spin:s};
 }
