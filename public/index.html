@@ -47,6 +47,7 @@ body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#lo
 .ttop{display:flex;align-items:center;gap:12px;font-size:14px}.ttop .tland{flex:1;font-weight:600}.ttop #tsnd{width:46px;text-decoration:none;font-size:18px}.ttop button{background:none;padding:10px 0;text-decoration:underline;font-size:15px}.tbar{height:4px;border-radius:2px;background:#10303b22}.tbar i{display:block;height:100%;border-radius:2px;background:var(--coral)}
 #tour h2:focus{outline:none}#tour h2 small{font-size:13px;font-weight:600;background:var(--deep);color:#fff;border-radius:6px;padding:4px 7px 2px;vertical-align:middle}.twhy{font-size:15px;color:#2b4b56}
 .tfoot{display:flex;gap:8px;margin-top:4px}.tfoot button{background:#e9d9b4}.tfoot button:disabled{opacity:.5;cursor:default}.tfoot .go{background:var(--coral);color:#210b02;flex:1}
+#big{position:fixed;inset:0;z-index:9;background:#061a21;display:grid;place-items:center}#big[hidden]{display:none}#big canvas{display:block}#big .x{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:48px;height:48px;padding:0;font-size:30px;line-height:1;font-weight:400;background:var(--sand);color:var(--ink)}
 #tback{position:fixed;left:12px;top:72px;box-shadow:0 2px 8px #0004}body.tpause #hint{top:128px!important}
 #fade{position:fixed;inset:0;background:#fff4dc;opacity:0;pointer-events:none;transition:opacity .25s}
 #hint{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:9px 16px 7px;font-weight:600;max-width:calc(100% - 24px);text-align:center}
@@ -125,6 +126,7 @@ body.over :is(#stick,#fly,#mapbar,#lift,#mini,#dest,#signs){display:none!importa
 <script src="sea.js"></script>
 <script src="ocean.js"></script>
 <script src="fauna.js"></script>
+<script src="hall.js"></script>
 <script src="forecast.js"></script>
 <script src="past.js"></script>
 <script src="sphere.js"></script>

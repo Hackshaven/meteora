@@ -3,7 +3,7 @@
 MODS.push(G=>{
   const {S,P,me,$}=G,KEY='meteora-alone',TINT=[['Coral','#ff6a3d'],['Teal','#12a594'],['Violet','#8257d8'],['Green','#4d9b2f'],['Blue','#2b7de0'],['Rose','#e0457b']],KIND=['Otter','Heron','Turtle','Seal','Puffin','Orca','Beaver','Caribou','Pelican','Dolphin','Crab','Osprey'];
   const nameOf=i=>TINT[i%6][0]+' '+KIND[i/6|0],tint=i=>TINT[i%6][1],now=()=>performance.now();
-  const crowd=new THREE.Group();S.add(crowd);const all=new Map(),bodies=[];// bodies wait here to be used again
+  const crowd=new THREE.Group();crowd.userData.stay=1;S.add(crowd);const all=new Map(),bodies=[];// bodies wait here to be used again
   let id=-1,ws=null,off=false,tries=0,again=0,seen=0,sent=[],sentAt=0,force=1,waved=-9,joined=0,skip=new Set(),met=0;try{off=!!localStorage.getItem(KEY)}catch{}
   // Exhibits everyone sees alike. Each one says what it shows (get), and shows what others chose (set).
   // One marked event happens once, like a tsunami, so it's sent the moment it starts
@@ -55,13 +55,14 @@ MODS.push(G=>{
   const LAG=320;
   function move(o,[x,y,z,h,pose]){const t=now(),l=o.q[o.q.length-1];o.train=pose===4?[Math.min(G.rail.N-1,Math.max(0,x|0)),Math.max(0,y|0)%9]:null;if(o.train){o.q=[];o.pose=4;return}if(!l||pose===3||o.pose!==pose&&(pose>3||o.pose>3)||Math.hypot(x-l.x,y-l.y,z-l.z)>(pose>4?60:14))o.q=[{t:t-LAG,x,y,z,h}];else{if(t-l.t>600)o.q.push({...l,t:t-250});o.q.push({t,x,y,z,h});if(o.q.length>12)o.q.shift()}o.pose=pose}
   // Other people's rides are copies of yours
-  const RIDE={5:()=>G.bal.g,6:()=>G.sub,7:()=>G.p3.p};function ride(o,dt,py){const k=o.pose>4?o.pose:0;if(o.ck!==k){if(o.car)crowd.remove(o.car);o.car=null;o.ck=k;if(k){const c=RIDE[k]().clone(true),cut=[];c.visible=true;c.traverse(m=>{if(m.isLight||m.type==='Object3D'&&m!==c)cut.push(m)});cut.forEach(m=>m.removeFromParent());if(k===7)c.traverse(m=>m.visible=true);if(k===6)c.children.forEach(m=>m.visible=!!m.isMesh);crowd.add(c);o.car=c}}
+  const RIDE={5:()=>G.bal.g,6:()=>G.sub,7:()=>G.p3.p};function ride(o,dt,py){const k=o.pose>4&&o.pose<8?o.pose:0;if(o.ck!==k){if(o.car)crowd.remove(o.car);o.car=null;o.ck=k;if(k){const c=RIDE[k]().clone(true),cut=[];c.visible=true;c.traverse(m=>{if(m.isLight||m.type==='Object3D'&&m!==c)cut.push(m)});cut.forEach(m=>m.removeFromParent());if(k===7)c.traverse(m=>m.visible=true);if(k===6)c.children.forEach(m=>m.visible=!!m.isMesh);crowd.add(c);o.car=c}}
     const c=o.car;if(!c)return;c.visible=Math.hypot(o.x-G.cam.position.x,o.z-G.cam.position.z)<(k===6?160:1100);const up=dt>0?(o.y-py)/dt:0;o.up=mix(o.up||0,up,1-Math.exp(-dt*3));
     if(k===5){const f=clamp((o.y-8)/480),s=1+3.6*Math.pow(f,.9),[env,line,chute]=c.kids??=[G.bal.env,G.bal.line,G.bal.chute].map(m=>c.children[G.bal.g.children.indexOf(m)]),down=o.up<-2;c.position.set(o.x,o.y-.35,o.z);c.rotation.set(0,0,Math.sin(now()/770)*.05);env.visible=line.visible=!down;chute.visible=down;env.scale.setScalar(s);env.position.y=5.1+6*f+1.5*s;line.scale.y=(5+6*f)/5;line.position.y=.1+(5+6*f)/2}
     else{c.position.set(o.x,o.y,o.z);c.rotation.set(-clamp(o.up/(k===7?78:14),-.4,.4),o.h,0,'YXZ')}}
   function draw(o,dt){const g=o.b.g,t=now()-LAG,q=o.q,py=o.y;if(o.train){ride(o,dt,py);const s=G.rail.seat(...o.train,G.clock());Object.assign(o,s);g.visible=Math.hypot(o.x-G.cam.position.x,o.z-G.cam.position.z)<330;const {la,ra,ll,rl}=o.b;for(const l of [la,ra,ll,rl])l.rotation.set(0,0,0);arm(ra,o.wave);g.rotation.set(0,o.h,0);return g.position.set(o.x,o.y,o.z)}while(q.length>1&&q[1].t<=t)q.shift();const a=q[0],b=q[1];if(!a)return g.visible=false;let k=b?clamp((t-a.t)/Math.max(1,b.t-a.t)):0;const px=o.x,pz=o.z;
     if(b){o.x=mix(a.x,b.x,k);o.y=mix(a.y,b.y,k);o.z=mix(a.z,b.z,k);o.h=a.h+G.turn(a.h,b.h)*k}else{o.x=a.x;o.y=a.y;o.z=a.z;o.h=a.h}
-    ride(o,dt,py);const far=Math.hypot(o.x-G.cam.position.x,o.z-G.cam.position.z);g.visible=(o.pose<3||o.pose===5)&&far<330;if(!g.visible)return;
+    ride(o,dt,py);const far=Math.hypot(o.x-G.cam.position.x,o.z-G.cam.position.z);g.visible=(o.pose<3||o.pose===5||o.pose===8)&&far<330;if(!g.visible)return;
+    if(o.pose===8){const {la,ra,ll,rl}=o.b;ll.rotation.x=rl.rotation.x=-1.45;la.rotation.x=ra.rotation.x=-.5;la.rotation.z=ra.rotation.z=0;arm(ra,o.wave);o.v=0;g.rotation.set(0,o.h,0);return g.position.set(o.x-.1,o.y-.27,o.z)}
     if(o.pose===5){const {la,ra,ll,rl}=o.b;la.rotation.set(Math.PI,0,0);ra.rotation.set(Math.PI,0,0);ll.rotation.x=Math.sin(now()/500)*.25;rl.rotation.x=-ll.rotation.x;g.rotation.set(0,o.h,0);return g.position.set(o.x,o.y,o.z)}
     const sp=dt>0?Math.min(24,Math.hypot(o.x-px,o.z-pz)/dt):0;o.v=mix(o.v,sp,1-Math.exp(-dt*8));let y=o.y;
     // The weather map's mountains depend on how each visitor has zoomed it, so stand on yours
@@ -95,7 +96,7 @@ MODS.push(G=>{
     leave(){if(!group)return;if(group.lead)send('g',-1,0);else{skip.add(group.id);send('f',-1)}group=null;crew()},wave};
 
   /* Where it lives in the field log */
-  const RIDES={4:'On the monorail',5:'On the balloon',6:'In the submarine',7:'In the P-3'},dist=o=>o.pose>2?RIDES[o.pose]||'On a ride':Math.round(Math.hypot(o.x-P.x,o.z-P.z))+' m';
+  const RIDES={4:'On the monorail',5:'On the balloon',6:'In the submarine',7:'In the P-3',8:'In the auditorium'},dist=o=>o.pose>2?RIDES[o.pose]||'On a ride':Math.round(Math.hypot(o.x-P.x,o.z-P.z))+' m';
   function html(){if(off)return'<h3>Visiting together</h3><p>You are exploring on your own. Nobody can see you.</p><button data-c="on">Explore with others</button>';if(id<0)return`<h3>Visiting together</h3><p>${joined?'Looking for other visitors…':'You will see other visitors once you are on the island.'}</p><button data-c="off">Explore on my own</button>`;
     const l=[...all.values()],g=group?[]:guides();return`<h3>Visiting together</h3><p>You are <b>${nameOf(id)}</b>. ${l.length?l.length===1?'One other person is here.':l.length+' other people are here.':'Nobody else is here right now.'}</p>`
       +g.map(o=>`<button class="go" data-c="join" data-o="${o.i}">Join ${nameOf(o.i)}'s tour</button>`).join('')+(group?`<button data-c="end">${group.lead?'End the group tour':'Leave the group tour'}</button>`:l.length?'<button data-c="lead">Lead a group tour</button>':'')
@@ -109,16 +110,16 @@ MODS.push(G=>{
     // Inside the big sphere, you arrive on its platform, a few steps from them and clear of the kiosk
     if(o.pose<3&&G.globe.holds(o)){const x=o.x-SOS.x,z=o.z-SOS.z,k=Math.min(1,(BALL.w-1)/Math.max(.01,Math.hypot(x,z)));let at=[2.5,0];for(let i=0;i<8;i++){const a=i*Math.PI/4,q=[x*k+Math.cos(a)*3,z*k+Math.sin(a)*3];if(q[0]>-1&&Math.hypot(...q)<BALL.w-1){at=q;break}}
       return G.go({x:SOS.x+at[0],z:SOS.z+at[1],y:BALL.deck,look:Math.atan2(at[0]-x,at[1]-z)})}
-    if(o.pose>2)return G.say(o.train?nameOf(o.i)+' is on the monorail. Hop on at any station':nameOf(o.i)+' is on a ride. Try again in a moment',4);let at=[o.x,o.z];for(let k=0;k<8;k++){const a=o.h+k*Math.PI/4,x=o.x+Math.sin(a)*3.5,z=o.z+Math.cos(a)*3.5;if((o.pose||Math.abs(G.floor(x,z,o.y+1)-o.y)<1)&&!SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])){at=[x,z];break}}
+    if(o.pose>2&&o.pose!==8)return G.say(o.train?nameOf(o.i)+' is on the monorail. Hop on at any station':nameOf(o.i)+' is on a ride. Try again in a moment',4);let at=[o.x,o.z];for(let k=0;k<8;k++){const a=o.h+k*Math.PI/4,x=o.x+Math.sin(a)*3.5,z=o.z+Math.cos(a)*3.5;if((o.pose||Math.abs(G.floor(x,z,o.y+1)-o.y)<1)&&!SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])&&!HOUSE.hit(x,z,o.y)){at=[x,z];break}}
     G.go({x:at[0],z:at[1],y:o.pose?undefined:G.floor(at[0],at[1],o.y+1),look:Math.atan2(at[0]-o.x,at[1]-o.z)})}
   // For the maps
   G.others=()=>[...all.values()].filter(o=>o.pose!==3).map(o=>({x:o.x,z:o.z,c:tint(o.i)}));
   // Everyone on foot, in the air or in the water, you included. Animals keep an eye on all of them
-  G.crowd=()=>[P,...[...all.values()].filter(o=>o.pose<3)];
+  G.crowd=()=>[P,...[...all.values()].filter(o=>o.pose<3||o.pose===8)];
   G.where=where;G.mates=()=>({id,name:id<0?'':nameOf(id),group,all:[...all.values()].map(o=>({i:o.i,x:o.x,y:o.y,z:o.z,pose:o.pose,train:o.train,car:!!o.car&&o.car.visible,v:o.v,g:o.g,free:o.free,f:o.f,waving:now()-o.wave<2400,seen:o.b.g.visible}))});
   let clock=0;
   // A swimmer's height goes out as it would be in still water, and is put back on the waves when it's drawn. Otherwise just floating would mean telling everyone, all the time
-  const OUT=[0,0,0,0,3];function where(){const m=G.mode;if(G.room)return OUT;if(m==='rail')return[...G.train,0,0,4];const swim=m==='walk'&&P.air===2,[p,h,k]=m==='walk'?[P,P.h,P.air||0]:m==='balloon'?[me.g.position,me.g.rotation.y,5]:m==='sub'&&!G.robot?[G.sub.position,G.sub.rotation.y,6]:m==='fly'&&G.fl()?[G.p3.p.getWorldPosition(vq),G.p3.p.rotation.y,7]:[OUT];
+  const OUT=[0,0,0,0,3];function where(){const m=G.mode;if(G.room)return OUT;if(m==='rail')return[...G.train,0,0,4];const swim=m==='walk'&&P.air===2,[p,h,k]=m==='walk'?[P,P.h,P.sit?8:P.air||0]:m==='balloon'?[me.g.position,me.g.rotation.y,5]:m==='sub'&&!G.robot?[G.sub.position,G.sub.rotation.y,6]:m==='fly'&&G.fl()?[G.p3.p.getWorldPosition(vq),G.p3.p.rotation.y,7]:[OUT];
     return!k&&k!==0||Math.abs(p.x)>880||Math.abs(p.z)>880?OUT:[+p.x.toFixed(1),+(swim?P.y-lift(P.x,P.z,P.y-waterAt(P.x,P.z)+stillAt(P.x,P.z)):p.y).toFixed(1),+p.z.toFixed(1),+G.turn(0,h).toFixed(2),k]}
   return{LOGHTML:()=>`<div id="crew">${html()}</div>`,tick(dt){
     if(!joined){joined=1;if(!off){P.x+=Math.random()*7-3.5;P.z+=Math.random()*7-3.5;open()}}

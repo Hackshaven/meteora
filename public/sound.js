@@ -124,6 +124,8 @@ MODS.push(G=>{
       if((L.orca-=dt)<0){L.orca=4+Math.random()*7;const l=(G.orcas||[]).filter(g=>g.visible&&g.position.distanceTo(c)<ORCA);if(l.length){const q=l[Math.random()*l.length|0].position;hits.push(['orca',Math.min(.5,from(q.x,q.y,q.z,28)),side(q.x,q.z)])}}}
     // Being moved into or out of the water, by the map or the tour, isn't a splash
     if(L.first||G.tour||mode!=='walk'||room||Math.hypot(P.x-L.x,P.z-L.z)>8)L.hold=.35;else L.hold-=dt;if(in2!==L.sub&&L.hold<=0)hits.push(['splash',in2?.45:.2]);L.sub=in2;L.x=P.x;L.z=P.z;L.first=0;
+    // Walls keep most of the weather out, and the auditorium nearly all of it
+    const q=mode==='walk'&&!room&&!G.tour?[1,.4,.08][HOUSE.part(P.x,P.z,P.y)]:1;if(q<1){for(const k in level)level[k].v*=q;for(const h of hits)h[1]*=q}
     return{on:level,hit:hits,under,thin}}
 
   /* The switch. A phone only lets a page make sound from inside a tap, so the first tap builds everything */
