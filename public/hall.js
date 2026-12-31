@@ -32,7 +32,7 @@ const HOUSE=(()=>{
   // 0 outside, 1 in the building, 2 in the auditorium
   const part=(x,z,y)=>!over(x,z)||y>Y+TOP?0:x>X+16.2&&z<Z+24?2:1;
   // From the second floor, the way back down to the ground
-  const down=(x,z,y)=>over(x,z)&&y>Y+DECK-1&&y<Y+TOP?[[x,z],...(x>X+16?[[X+18,Z+30],[X+14,Z+30]]:[]),...(z>Z+8?[[X+13.7,Z+Math.min(z-Z,27)],[X+13.7,Z+2.5]]:[]),[X+.8,Z+2.5],[X+.8,Z+6.5],[X+13,Z+6.5],[X+13.8,Z+10]]:null;
+  const down=(x,z,y)=>{if(!over(x,z)||y<Y+DECK-1||y>Y+TOP)return null;const booth=x>X+16,v=booth?Z+30:z;return[[x,z],...(booth?[[X+18,v],[X+14,v]]:[]),...(v>Z+8?[[X+13.7,v],[X+13.7,Z+2.5]]:[]),[X+.8,Z+2.5],[X+.8,Z+6.5],[X+13,Z+6.5],[X+13.8,Z+10]]};
   return{X,Z,Y,W,GROUND,DECK,ROOF,TOP,STAIR,RAILS,ROWS,COLS,DESK,PILLARS,CHEST,PODIUM,step,seats,over,floor,ceil,hit,cut,door,cam,part,down,slabs,walls};
 })();
 
@@ -125,8 +125,9 @@ MODS.push(G=>{
 
   /* A slide that fills your own screen */
   const over=document.createElement('div');over.id='big';over.hidden=true;over.setAttribute('role','dialog');over.setAttribute('aria-label','The auditorium screen');over.innerHTML='<canvas role="img"></canvas><button class="x" aria-label="Close">×</button>';$('play').append(over);const bc=over.firstChild;let bigs='';
-  function big(on=1){over.hidden=!on;bigs='';if(on)over.lastChild.focus({preventScroll:true});else $('view').focus({preventScroll:true})}
-  over.lastChild.onclick=()=>big(0);addEventListener('keydown',e=>{if(e.key==='Escape'&&!over.hidden){e.stopImmediatePropagation();big(0)}},true);
+  function big(on=1){over.hidden=!on;for(const c of $('play').children)if(c!==over)c.inert=!!on;bigs='';if(on)over.lastChild.focus({preventScroll:true});else $('view').focus({preventScroll:true})}
+  over.lastChild.onclick=()=>big(0);// While it's up, no key reaches the island behind it
+  addEventListener('keydown',e=>{if(over.hidden)return;e.stopImmediatePropagation();if(e.key==='Escape')big(0)},true);
   function fill(){const r=Math.min(devicePixelRatio,2),w=innerWidth*r|0,h=innerHeight*r|0,i=now(),key=[w,h,i].join();if(key===bigs)return;bigs=key;const land=w>h,cw=land?Math.min(w,h*16/9)|0:w,ch=land?cw*9/16|0:h;bc.width=cw;bc.height=ch;bc.style.width=cw/r+'px';bc.style.height=ch/r+'px';slide(bc.getContext('2d'),i,cw,ch);const p=PAST[i-1];bc.setAttribute('aria-label',p?`${p.y}. ${p.n}. ${p.t}`:'A short history of NOAA')}
 
   /* Cards */
@@ -143,6 +144,8 @@ MODS.push(G=>{
     stop(){if(P.sit)P.sit=null;if(!over.hidden)big(0)},
     tick(dt,T){const near=H.over(P.x,P.z,90);
       if(P.sit&&(G.mode!=='walk'||Math.hypot(P.x-P.sit.x,P.z-P.sit.z)>.2)){P.sit=null;if(!over.hidden)big(0)}
+      // Two people can pick a seat in the same moment. The lower number keeps it, so both devices agree
+      if(P.sit){const m=G.mates();if(m.all.some(o=>o.pose===8&&o.i<m.id&&Math.hypot(o.x-P.sit.x,o.z-P.sit.z)<.3)){const s=yours();if(s){sit(s);G.say('Someone else has that seat, so here is the next one',4)}else stand()}}
       const there=G.mode==='walk'&&!G.room&&!G.tour&&!G.camera,by=G.crowd().some(o=>o.y<H.Y+3&&Math.hypot(o.x-H.X-16,o.z-H.Z-12)<4.2)||!there&&near;H.door.open=open=clamp(open+(by?1:-1)*dt*2.2);const e=open*open*(3-2*open);leaf.forEach((d,i)=>{const s=i*2-1;d.position.z=12+s*(1+e*1.9);d.visible=e<.99});
       seal(there&&H.part(P.x,P.z,P.y)===2&&open===0?1:0);
       if(near&&(shown!==now())){shown=now();slide(sk,shown,1280,720);st.needsUpdate=true}if(!over.hidden)fill();

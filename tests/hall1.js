@@ -10,8 +10,9 @@ module.exports=async(p,pic)=>{const {run}=await require('./helpers').setup(p),sh
   await put(12,12,.15,-Math.PI/2);await run(0.9);await shot('doors');console.log('auditorium',await go([[17.5,12],[21,12]]),await see());await run(1.2);
   console.log('sealed',await p.evaluate(()=>[meteora.G.hall.inside,meteora.R?.info.render.calls]));await shot('auditorium');
   await p.evaluate(()=>meteora.G.hall.sit());await run(1.2);console.log('seated',await see(),await p.evaluate(()=>!!meteora.P.sit));await shot('seated');
-  await p.evaluate(()=>meteora.G.hall.big());await run(0.4);await shot('big');await p.evaluate(()=>meteora.G.hall.big(0));
+  await p.evaluate(()=>meteora.G.hall.big());await run(0.4);await shot('big');console.log('keys stay with the slide',await p.evaluate(()=>{for(const key of ['w','f'])document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));meteora.run(.5);return !!meteora.P.sit&&!meteora.P.fly&&document.getElementById('fly').inert}));await p.evaluate(()=>meteora.G.hall.big(0));
   console.log('stood up and left',await go([[18,12],[13,12],[13,28],[18,30],[25,29.6]]),await see());await run(0.5);await shot('forecast');
   console.log('directions into the hall',await p.evaluate(()=>{const {P,G}=meteora;P.x=20;P.z=8;P.y=G.floor(20,8,20);const l=G.LOG.find(l=>l.id==='fcst');G.guide(l);return[l.x,l.z]}),await w(p,await p.evaluate(()=>[null,...meteora.G.route()])));
-  for(const [u,v,y,id] of [[2.2,2.2,5.2,'globe'],[25,28,5.2,'fcst'],[13.5,15,5.2,'map']]){await put(u,v,y,0);console.log('from upstairs to',id,await p.evaluate(id=>{const {G}=meteora;G.guide(G.LOG.find(l=>l.id===id))},id)||'',await w(p,await p.evaluate(()=>[null,...meteora.G.route()])))}
+  // Follow the yellow arrows, one point after another, from each part of the second floor
+  for(const [u,v,id] of [[2.2,2.2,'globe'],[25,28,'fcst'],[13.5,15,'map'],[6.5,31.3,'globe']]){await put(u,v,5.2,0);console.log('arrows from upstairs to',id,await p.evaluate(id=>{const {G,P}=meteora;let t=0;G.guide(G.LOG.find(l=>l.id===id));meteora.key('w',1);meteora.run(50,()=>{const n=G.dest()&&G.next();if(!n){meteora.key('w',0);return}t+=.05;meteora.set({yaw:Math.atan2(P.x-n[0],P.z-n[1])})});meteora.key('w',0);return G.dest()?'STUCK near '+[P.x-56|0,P.z-40|0,P.y-7|0]:'arrived in '+t.toFixed(0)+' s'},id))}
 };
