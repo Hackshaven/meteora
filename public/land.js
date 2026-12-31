@@ -93,7 +93,7 @@ function railAt(u){const n=RAIL.length,f=((u%1+1)%1)*n,i=Math.floor(f)%n,j=(i+1)
 const SLOPE=.72,STOPS=[['Meteora Plaza',-6,50],['Coral Coast',-124,36],['Ice Bay',-134,-42],['Prairie Airfield',98,-114],['Storm Coast',108,94]].map(([n,px,pz])=>{const s={n};let d=1e9;RAIL.forEach((p,i)=>{const e=Math.hypot(p[0]-px,p[1]-pz);if(e<d){d=e;s.u=i/RAIL.length}});[s.x,s.y,s.z]=railAt(s.u);const a=railAt(s.u+.004),r=s.r=Math.atan2(a[0]-s.x,a[2]-s.z),C=Math.cos(r),N=Math.sin(r);s.at=(a,b)=>[s.x+C*a+N*b,s.z-N*a+C*b];s.top=s.y-.35;s.len=1;while(s.len<30&&s.top-s.len*SLOPE>height(...s.at(4.4+s.len,0)))s.len+=.1;[s.gx,s.gz]=s.at(3,0);s.foot=s.at(5.6+s.len,0);
   s.lift=(x,z)=>{const X=(x-s.x)*C-(z-s.z)*N,Z=(x-s.x)*N+(z-s.z)*C;return X>1.7&&X<=4.4&&Math.abs(Z)<6.4?s.top:X>4.4&&X<4.4+s.len&&Math.abs(Z)<1.35?s.top-(X-4.4)*SLOPE:-99};const [fx,fz]=s.at(5+s.len,2.6);POSTS.push([fx,fz,[n+' station',...s.at(3,2.6),'#b3401d']]);return s});
 // Rooftops you can land on: centre, turn, half width, half depth, height
-const ROOFS=[[ACRE.x,ACRE.z,.35,23,3.7,16.05],[HALL.x+6,HALL.z+3,0,8,11,16.2],[HALL.x+3,HALL.z+3,0,14,13,12.5]];
+const ROOFS=[[ACRE.x,ACRE.z,.35,23,3.7,16.05]];
 const liftAt=(x,z)=>{for(const [a,b,r,w,d,h] of ROOFS){const u=x-a,v=z-b;if(Math.abs(u*Math.cos(r)-v*Math.sin(r))<w&&Math.abs(u*Math.sin(r)+v*Math.cos(r))<d)return h}for(const s of STOPS)if(Math.abs(x-s.x)<36&&Math.abs(z-s.z)<36){const h=s.lift(x,z);if(h>-99)return h}return Math.hypot(x-SOS.x,z-SOS.z)<BALL.w?BALL.deck:-99};
 // Water height, matched in the shader below
 const sea={y:0,on:0,recede:0,amp:0,wx:300};

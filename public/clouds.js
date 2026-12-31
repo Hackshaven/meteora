@@ -94,7 +94,7 @@ function makeClouds(scene){
     fragmentShader:`precision highp float;in vec2 v;out vec4 o;uniform sampler2D pic,dep;uniform vec2 px;uniform vec4 pj;uniform mat4 inv;uniform vec3 eye,fwd;
     void main(){vec2 u=v*.5+.5;vec4 c=(texture(pic,u+px*vec2(.5,.5))+texture(pic,u+px*vec2(-.5,.5))+texture(pic,u+px*vec2(.5,-.5))+texture(pic,u-px*.5))*.25;if(c.a<.004)discard;vec4 a=inv*vec4(v,1.,1.);vec2 d=texture(dep,u).rg;
     float z=max(pj.z*1.02,(d.r+d.g/255.)*3000.*dot(normalize(a.xyz/a.w-eye),fwd));gl_FragDepth=clamp(.5*(pj.x*-z+pj.y)/z+.5,0.,.999999);o=c;}`}));
-  lay.frustumCulled=false;lay.renderOrder=2.5;lay.castShadow=lay.receiveShadow=false;scene.add(lay);
+  lay.frustumCulled=false;lay.renderOrder=2.5;lay.userData.air=1;lay.castShadow=lay.receiveShadow=false;scene.add(lay);
 
   /* Weather in, picture out */
   const lands=AT.map(([x,z])=>({x,z,cover:0,wet:0,storm:0,base:112})),cell={x:0,z:0,on:0,wall:0,turn:0},sky={cover:.5,wet:0,base:112,wind:[-6,0],high:0,far:900,flash:0,back:0,part:0};

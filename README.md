@@ -24,6 +24,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `twins.js` | Live weather in each land, its signs, and the size of the island's waves |
 | `replay.js` | Five famous storms to replay, one from each land's real place |
 | `past.js` | Ice cores and tree rings |
+| `hall.js` | Crawford Hall: its floors and walls (`HOUSE`), the history of NOAA (`PAST`), the auditorium and its seats |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
 | `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
@@ -49,6 +50,7 @@ The rest of the island is shared too:
 - **Tsunami:** anyone can start one, at most once a minute. People at the Storm Coast have to run. Everyone else is told and carries on.
 - **Monorail:** four trains follow a timetable worked out from the time of day (`makeRail` in `exhibits.js`), so they're in the same place for everyone and nothing is sent. The server's clock is used, in case a visitor's is wrong. You step onto the train nearest the station.
 - **Rides:** others see you on the monorail, the balloon, in the submersible and in the P-3 while it's near the island. The robot dive, the view from orbit, the trip out to the buoy and the secret cave are out of sight.
+- **Auditorium:** others see who is sitting where, and the screen shows everyone the same slide.
 - **Launch, storm and aurora:** people nearby see the rocket go up and the storm cross the prairie, and hear when the warning goes out. The aurora after a space weather shift is out for everyone until it passes or someone brings back the day.
 - **Storm replays:** one at a time for the whole island, and everyone sees the same step. Whoever started it can stop it.
 - **Kelp forest:** one forest. Each device works out the years for itself from the last change anyone made.
@@ -59,6 +61,16 @@ The field log, the treasure hunt, the waterfront jobs, the forecast, the calls i
 To share something new, add an entry to `G.shares`, its name to `SH` in `company.js`, and what's allowed to `SHOW` and `TURN` in `park.mjs`. Keep the three in the same order.
 
 Each copy of the island is one Durable Object, a `Park`, with up to 30 people. When it's full, the next visitor goes to another copy, up to 4. An island sends its visitor's position about 4 times a second, and only while someone else is there and they're moving. On Cloudflare's free plan that's roughly 130 hours of steady movement a day, all visitors added together. Past that, people simply explore alone until midnight UTC.
+
+## Crawford Hall
+
+A building you can walk into: a two-story lobby, the history of NOAA around the balcony, a 50-seat auditorium, the forecast center and a broadcast booth. It's inspired by the hall on the 2006 island, not a copy of it.
+
+`HOUSE` in `hall.js` lists the floors and walls as plain boxes. The same lists draw the building, stop people and the camera at its walls, let you stand on either floor, and tell the walking directions where the doors are. To change a room, change the lists.
+
+`PAST` holds NOAA's history as 13 dates, checked against the pages in `src` and `also` (the 2006 page doesn't give the year). The balcony panels and the auditorium's screen both draw from it. The screen follows the island's clock, so everyone sees the same slide, and "Fill my screen" shows it full size, which helps on a phone.
+
+Seats are shared: others see you sitting (pose 8), and a taken seat is skipped. A copy of the island holds 30 people, so the hall can't fill all 50 seats yet. While you're in the auditorium with its doors shut, the rest of the island isn't drawn.
 
 ## The weather map
 
