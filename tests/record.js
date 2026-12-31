@@ -30,4 +30,4 @@ module.exports=Object.assign(async p=>{const {ev,run}=await require('./helpers')
   await S('rocket',22,async()=>{await at(-30,164);await ev(()=>meteora.G.SPOT.sat.a()[0][1]())});await p.waitForTimeout(700);await ev(()=>meteora.G.stop());await run(1);
   await S('offshore',16,async()=>{await at(172,147);await ev(()=>meteora.G.offshore.go());await p.waitForFunction(()=>meteora.G.mode==='offshore',null,{timeout:60000});await run(1)});await ev(()=>meteora.G.offshore.home());
   await S('balloon',52,async()=>{await at(84,-136);await ev(()=>meteora.G.SPOT.balloon.a()[0][1]())});await ev(()=>{meteora.G.mode='walk'});
-  await S('p3',75,async()=>{await at(141,-138);await ev(()=>meteora.G.SPOT.flight.a()[0][1]());await p.waitForTimeout(800);await run(1)})},exports);
+  await S('p3',40,async()=>{await at(141,-138);await ev(()=>meteora.G.SPOT.flight.a()[0][1]());await p.waitForTimeout(800);await run(1)})},exports);
