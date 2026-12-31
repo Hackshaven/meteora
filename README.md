@@ -67,7 +67,7 @@ A building you can walk into: a two-story lobby, the history of NOAA around the 
 
 `HOUSE` in `hall.js` lists the floors and walls as plain boxes. The same lists draw the building, stop people and the camera at its walls, let you stand on either floor, and tell the walking directions where the doors are. To change a room, change the lists.
 
-`PAST` holds NOAA's history as 13 dates, each checked against the page in its `src`. The balcony panels and the auditorium's screen both draw from it. The screen follows the island's clock, so everyone sees the same slide, and "Fill my screen" shows it full size, which helps on a phone.
+`PAST` holds NOAA's history as 13 dates, checked against the pages in `src` and `also` (the 2006 page doesn't give the year). The balcony panels and the auditorium's screen both draw from it. The screen follows the island's clock, so everyone sees the same slide, and "Fill my screen" shows it full size, which helps on a phone.
 
 Seats are shared: others see you sitting (pose 8), and a taken seat is skipped. A copy of the island holds 30 people, so the hall can't fill all 50 seats yet. While you're in the auditorium with its doors shut, the rest of the island isn't drawn.
 
@@ -116,6 +116,14 @@ A replay must never pass for live weather. Its sign turns orange and says "REPLA
 The globe starts as the live Earth: the real day and night line, city lights, and a cloud picture that's replaced about every ten minutes. The kiosk beside it loads any dataset from [TerraViz](https://terraviz.zyra-project.org), including its videos, dates, color scales and descriptions.
 
 TerraViz doesn't let other websites read its catalog directly, so `src/worker.mjs` passes it along under `/tv/`. The Worker only answers this site, only fetches from the hosts it lists, and stores nothing. If TerraViz is down, the globe stays on the live Earth.
+
+### Inside the big sphere
+
+The white sphere above the globe shows the same picture on the inside. Fly in through its wall, or choose "Go inside the globe" on the kiosk's card. There's a glass platform in the middle with its own kiosk and screen, and either kiosk changes both spheres.
+
+Both spheres use the same textures, so a video is loaded and decoded once. Seen from within, a globe's map runs backward, so the inner shell is mirrored (`shell` in `sphere.js`) and copies the small globe's rotation. East stays on the right, and whatever faces the kiosk outside is straight ahead of you inside. `BALL` in `land.js` holds the sizes.
+
+While the camera is in there, it only draws what's on layer 1 (the shell, the platform and people), so nothing outside costs anything. Anything new inside has to be put on that layer too. `globe3` in `tests/` goes in and out, checks which way round the map is, and takes pictures. `visit10` checks two visitors in there together.
 
 ## Waves offshore
 

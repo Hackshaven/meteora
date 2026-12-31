@@ -18,12 +18,15 @@ const HOUSE=(()=>{
   for(const u of ROWS)for(const [a,b] of [[2.5,9.7],[14.3,21.5]])wall(u-.35,u+.35,a,b,0,1.1,3);
   const DESK=[8.5,21],PILLARS=[[11.5,8.6],[11.5,16],[11.5,23.5],[11.5,29],[4,29]],CHEST=[3,31.5],PODIUM=[30.6,5];
   wall(DESK[0]-1,DESK[0]+1,DESK[1]-1.6,DESK[1]+1.6,0,1.3,2);for(const [u,v] of PILLARS)wall(u-.2,u+.2,v-.2,v+.2,0,DECK,2);wall(CHEST[0]-.9,CHEST[0]+.9,CHEST[1]-.7,CHEST[1]+.7,0,1.2,2);wall(PODIUM[0]-.4,PODIUM[0]+.4,PODIUM[1]-.5,PODIUM[1]+.5,.7,2,2);
+  wall(28.8,30.1,25.9,32.1,0,1.13,2);wall(20,31,24.7,25.7,DECK,DECK+1.1,2);
   const over=(x,z,m=0)=>x>X-m&&x<X+W+m&&z>Z-m&&z<Z+W+m,on=(s,u,v)=>u>=s[0]&&u<=s[1]&&v>=s[2]&&v<=s[3];
   // The floor you'd stand on at height y, or null where the building has none
   function floor(x,z,y){if(!over(x,z,.6))return null;const u=x-X,v=z-Z,h=y-Y+1.1;let b=null;for(const s of slabs)if(on(s,u,v)&&s[4]<=h&&(b===null||s[4]>b))b=s[4];if(on(STAIR,u,v)){const s=step(u);if(s<=h&&(b===null||s>b))b=s}return b===null?over(x,z)?Y+GROUND:null:Y+b}
   // The lowest thing overhead
   function ceil(x,z,y){let b=1e9;if(over(x,z,.6)){const u=x-X,v=z-Z,h=y-Y+1.1;for(const s of slabs)if(on(s,u,v)&&s[4]>h)b=Math.min(b,s[4]-s[5])}return Y+b}
   function hit(x,z,y,pad=.4){if(!over(x,z,.6))return false;const u=x-X,v=z-Z,h=y-Y;return walls.some(w=>{const m=w[6]===3?.1:pad;return u>w[0]-m&&u<w[1]+m&&v>w[2]-m&&v<w[3]+m&&h+.35<w[5]&&h+1.9>w[4]})}
+  // Going up or down can end inside a wall or on the furniture. This steps you to the nearest clear spot
+  function free(p){if(!hit(p.x,p.z,p.y))return;for(let r=.1;r<3;r+=.1)for(let i=0;i<16;i++){const a=i*TAU/16,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(!hit(x,z,p.y)&&floor(x,z,p.y)!==null){p.x=x;p.z=z;return}}}
   // Whether a straight line on the ground floor runs into a wall. The walking directions ask
   function cut(ax,az,bx,bz){if(!over(ax,az,4)&&!over(bx,bz,4))return false;for(let i=0;i<=8;i++)if(hit(mix(ax,bx,i/8),mix(az,bz,i/8),Y+GROUND,.8))return true;return false}
   const door={open:0},shut=(x,y,z,k)=>{const u=x-X,v=z-Z,h=y-Y,m=.3;return door.open<.6&&Math.abs(u-16)<m&&v>10&&v<14&&h<3.8||walls.some(w=>w[6]<k&&u>w[0]-m&&u<w[1]+m&&v>w[2]-m&&v<w[3]+m&&h>w[4]-m&&h<w[5]+m)||slabs.some(s=>u>s[0]-m&&u<s[1]+m&&v>s[2]-m&&v<s[3]+m&&h>s[4]-s[5]-m&&h<s[4]+m)};
@@ -33,17 +36,18 @@ const HOUSE=(()=>{
   const part=(x,z,y)=>!over(x,z)||y>Y+TOP?0:x>X+16.2&&z<Z+24?2:1;
   // From the second floor, the way back down to the ground
   const down=(x,z,y)=>{if(!over(x,z)||y<Y+DECK-1||y>Y+TOP)return null;const booth=x>X+16,v=booth?Z+30:z;return[[x,z],...(booth?[[X+18,v],[X+14,v]]:[]),...(v>Z+8?[[X+13.7,v],[X+13.7,Z+2.5]]:[]),[X+.8,Z+2.5],[X+.8,Z+6.5],[X+13,Z+6.5],[X+13.8,Z+10]]};
-  return{X,Z,Y,W,GROUND,DECK,ROOF,TOP,STAIR,RAILS,ROWS,COLS,DESK,PILLARS,CHEST,PODIUM,step,seats,over,floor,ceil,hit,cut,door,cam,part,down,slabs,walls};
+  return{X,Z,Y,W,GROUND,DECK,ROOF,TOP,STAIR,RAILS,ROWS,COLS,DESK,PILLARS,CHEST,PODIUM,step,seats,over,floor,ceil,hit,free,cut,door,cam,part,down,slabs,walls};
 })();
 
-// NOAA's history in 13 dates. The gallery and the auditorium's screen both draw these. Each was checked against the page in src.
+// NOAA's history in 13 dates. The gallery and the auditorium's screen both draw these. Each was checked against the page in src, and also where there's a second.
+// The last page backs up its numbers but doesn't give the year.
 // to: the activity on the island where that work goes on, or tale: a data story
 const PAST=[
- {y:1807,n:'A survey of the coast',t:'President Jefferson signs an act to survey the coasts of the United States. The office it creates is the oldest part of NOAA.',src:['https://nauticalcharts.noaa.gov/about/history-of-coast-survey.html','NOAA Office of Coast Survey'],to:'harbor'},
+ {y:1807,n:'A survey of the coast',t:'President Jefferson signs an act to survey the coasts of the United States. The office it creates is now part of NOAA.',src:['https://nauticalcharts.noaa.gov/about/history-of-coast-survey.html','NOAA Office of Coast Survey'],to:'harbor'},
  {y:1835,n:'The first chart',t:'Bridgeport Harbor, Connecticut, is the earliest chart by the Survey that anyone has a record of. Sounding had begun only the year before.',src:['https://nauticalcharts.noaa.gov/about/history-of-coast-survey.html','NOAA Office of Coast Survey'],to:'rov'},
  {y:1854,n:'A gauge that never stopped',t:'A tide gauge starts recording at San Francisco. It begins the longest continuous tide record in the Western Hemisphere.',src:['https://www.history.noaa.gov/legacy/time1800.html','NOAA History'],tale:'battery'},
  {y:1870,n:'Weather by telegraph',t:'President Grant signs the resolution that creates a national weather service, inside the Army Signal Service.',src:['https://www.weather.gov/timeline','National Weather Service'],to:'map'},
- {y:1871,n:'Looking after the fish',t:'The U.S. Commission of Fish and Fisheries is the first federal agency for conserving a natural resource. In 1882 it launches the research ship Albatross.',src:['https://www.fisheries.noaa.gov/about-us/our-history','NOAA Fisheries'],to:'harbor'},
+ {y:1871,n:'Looking after the fish',t:'The U.S. Commission of Fish and Fisheries is the first federal agency for conserving a natural resource. In 1882 it launches the research ship Albatross.',src:['https://www.fisheries.noaa.gov/about-us/our-history','NOAA Fisheries'],also:['https://www.history.noaa.gov/legacy/time1800.html','NOAA History, for the Albatross'],to:'harbor'},
  {y:1894,n:'Five kites and a thermometer',t:'William Eddy sends a recording thermometer up on five kites, and takes the first temperature readings aloft.',src:['https://www.weather.gov/timeline','National Weather Service'],to:'balloon'},
  {y:1900,n:'Galveston',t:'A hurricane kills more than 6,000 people in Galveston, Texas. The Weather Bureau saw the storm coming four days ahead, but not the high water.',src:['https://www.weather.gov/timeline','National Weather Service'],to:'fcst'},
  {y:1948,n:'Watching for tsunamis',t:'The Coast and Geodetic Survey sets up the Pacific Tsunami Warning System in Honolulu.',src:['https://www.history.noaa.gov/legacy/time1900_1.html','NOAA History'],to:'wave'},
@@ -88,16 +92,16 @@ function makeHall(scene){
 }
 
 MODS.push(G=>{
-  const {S,P,$}=G,H=HOUSE,g=makeHall(S),at=(u,v)=>Math.hypot(P.x-H.X-u,P.z-H.Z-v),FONT='Overpass,system-ui,sans-serif';
+  const {S,P,$}=G,H=HOUSE,g=makeHall(S);g.userData.stay=1;const at=(u,v)=>Math.hypot(P.x-H.X-u,P.z-H.Z-v),FONT='Overpass,system-ui,sans-serif';
   const low=()=>P.y<H.Y+3,tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t},flat=(w,h,m,u,y,v,r)=>{const o=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:m}),u,y,v,g);o.rotation.y=r;o.castShadow=o.receiveShadow=false;return o},canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
   const lines=(k,t,w)=>{const o=[];let l='';for(const q of t.split(' ')){if(l&&k.measureText(l+' '+q).width>w){o.push(l);l=q}else l=l?l+' '+q:q}return[...o,l]};
 
   /* Slides. One is drawn to fit any box, so the same one works on the big screen, the gallery wall and a phone */
   const N=PAST.length+2,EACH=12,now=()=>Math.floor(G.W/EACH)%N;
-  function slide(k,i,w,h){const tall=h>w,s=tall?w/620:h/720,m=54*s,p=PAST[i-1];k.fillStyle=i%2?'#0b3a4a':'#10485a';k.fillRect(0,0,w,h);k.fillStyle='#ffd34d';k.fillRect(0,0,w,12*s);k.textBaseline='alphabetic';k.textAlign='left';
+  function slide(k,i,w,h){const tall=h>w,s=tall?Math.min(w/620,h/1150):h/720,m=54*s,p=PAST[i-1];k.fillStyle=i%2?'#0b3a4a':'#10485a';k.fillRect(0,0,w,h);k.fillStyle='#ffd34d';k.fillRect(0,0,w,12*s);k.textBaseline='alphabetic';k.textAlign='left';
     const [a,b,c,d]=p?[p.y,p.n,p.t,p.src[1]]:i?['Come and look','The gallery is upstairs','Every one of these dates has a panel on the second floor, and most of them point to a place on the island where that work goes on today.','']:['1807 to 2006','A short history of NOAA','Three old agencies, one for the coast, one for the weather and one for the fish, became one in 1970.',''];
     let y=(tall?h*.16:0)+150*s;const put=(t,size,weight,color,gap)=>{k.font=`${weight} ${size*s}px ${FONT}`;k.fillStyle=color;for(const l of lines(k,String(t),w-2*m)){k.fillText(l,m,y);y+=size*s*1.18}y+=gap*s};put(a,p?128:84,800,'#ffd34d',-34);y+=20*s;put(b,64,800,'#fff',14);put(c,44,600,'#d7e8ec',0);
-    if(d){k.font=`600 ${26*s}px ${FONT}`;k.fillStyle='#8fb6c1';k.fillText('Source: '+d,m,h-34*s)}}
+    if(d){k.font=`600 ${26*s}px ${FONT}`;k.fillStyle='#8fb6c1';k.fillText('Source: '+d,m,h-34*s)}return h-y-(d?20*s:-30*s)}
   const sc=canvas(1280,720),sk=sc.getContext('2d'),st=tex(sc);let shown=-1;flat(14,7.875,st,33.46,5.95,12,-Math.PI/2);
 
   /* The gallery: every panel is a piece of one picture, drawn in one go */
@@ -109,7 +113,7 @@ MODS.push(G=>{
   /* Signs: the name out front, the plaque, and what's on */
   const sign=(w,h,draw)=>{const c=canvas(w,h),k=c.getContext('2d'),t=tex(c);const go=()=>{k.clearRect(0,0,w,h);k.textAlign='center';k.textBaseline='middle';draw(k);t.needsUpdate=true};go();return{t,go}};
   const name=sign(1024,112,k=>{k.fillStyle='#0b3a4a';k.fillRect(0,0,1024,112);k.fillStyle='#fff';k.font='800 74px '+FONT;k.fillText('CRAWFORD HALL',512,60)});mesh(box(.15,1.25,10.2),'#0b3a4a',-.4,H.ROOF+.62,17,g);flat(10,1.1,name.t,-.49,H.ROOF+.62,17,-Math.PI/2);
-  const plaque=sign(768,480,k=>{k.fillStyle='#7a5a2c';k.fillRect(0,0,768,480);k.strokeStyle='#e8c986';k.lineWidth=8;k.strokeRect(18,18,732,444);k.fillStyle='#ffe9b8';k.font='800 58px '+FONT;k.fillText('William H. Crawford',384,120);k.font='600 38px '+FONT;['Secretary of the Treasury','1816 to 1825,','when the Treasury ran','the Survey of the Coast'].forEach((l,i)=>k.fillText(l,384,210+i*56))});flat(3.2,2,plaque.t,15.82,2.5,20,-Math.PI/2);
+  const plaque=sign(768,480,k=>{k.fillStyle='#7a5a2c';k.fillRect(0,0,768,480);k.strokeStyle='#e8c986';k.lineWidth=8;k.strokeRect(18,18,732,444);k.fillStyle='#ffe9b8';k.font='800 58px '+FONT;k.fillText('William H. Crawford',384,120);k.font='600 38px '+FONT;['Secretary of the Treasury, 1816 to 1825','The Treasury ran the Survey','of the Coast until 1818'].forEach((l,i)=>k.fillText(l,384,220+i*64))});flat(3.2,2,plaque.t,15.82,2.5,20,-Math.PI/2);
   const desk=sign(768,300,k=>{k.fillStyle='#fff4dc';k.fillRect(0,0,768,300);k.fillStyle='#0b3a4a';k.font='800 62px '+FONT;k.fillText("What's on",384,64);k.font='600 40px '+FONT;k.fillText('Auditorium: straight ahead',384,144);k.fillText('NOAA history: up the stairs',384,198);k.fillText('Forecast center: to the right',384,252)});{const m=flat(2.8,1.1,desk.t,H.DESK[0]-1.02,1.95,H.DESK[1],-Math.PI/2);mesh(box(.06,1.2,2.9),'#9a6b43',H.DESK[0]-.97,1.95,H.DESK[1],g)}
   const paint=()=>{panels();name.go();plaque.go();desk.go();shown=-1};paint();document.fonts&&document.fonts.load('800 40px Overpass').then(paint).catch(()=>{});
 
@@ -128,15 +132,15 @@ MODS.push(G=>{
   function big(on=1){over.hidden=!on;for(const c of $('play').children)if(c!==over)c.inert=!!on;bigs='';if(on)over.lastChild.focus({preventScroll:true});else $('view').focus({preventScroll:true})}
   over.lastChild.onclick=()=>big(0);// While it's up, no key reaches the island behind it
   addEventListener('keydown',e=>{if(over.hidden)return;e.stopImmediatePropagation();if(e.key==='Escape')big(0)},true);
-  function fill(){const r=Math.min(devicePixelRatio,2),w=innerWidth*r|0,h=innerHeight*r|0,i=now(),key=[w,h,i].join();if(key===bigs)return;bigs=key;const land=w>h,cw=land?Math.min(w,h*16/9)|0:w,ch=land?cw*9/16|0:h;bc.width=cw;bc.height=ch;bc.style.width=cw/r+'px';bc.style.height=ch/r+'px';slide(bc.getContext('2d'),i,cw,ch);const p=PAST[i-1];bc.setAttribute('aria-label',p?`${p.y}. ${p.n}. ${p.t}`:'A short history of NOAA')}
+  function fill(){const r=Math.min(devicePixelRatio,2),w=innerWidth*r|0,h=innerHeight*r|0,i=now(),key=[w,h,i].join();if(key===bigs)return;bigs=key;const land=w>h,cw=land?Math.min(w,h*16/9)|0:w,ch=land?cw*9/16|0:h;bc.width=cw;bc.height=ch;bc.style.width=cw/r+'px';bc.style.height=ch/r+'px';slide(bc.getContext('2d'),i,cw,ch);const p=PAST[i-1];bc.setAttribute('aria-label',p?`${p.y}. ${p.n}. ${p.t}`:i?'The gallery is upstairs. Every one of these dates has a panel on the second floor.':'A short history of NOAA, 1807 to 2006')}
 
   /* Cards */
   Object.assign(G.SPOT,{
     hall:{n:'Crawford Hall',p:'Welcome in. The auditorium is through the doors ahead, the forecast center is to the right, and the stairs on the left go up to the history of NOAA. The hall on the 2006 island had talks streaming in and out.',a:()=>[['Take a seat',()=>G.fade(()=>{stand();sit(best())})]]},
-    plaque:{n:'William H. Crawford',p:'He was Secretary of the Treasury from 1816 to 1825, while the Treasury ran the Survey of the Coast, the oldest part of NOAA. Its first superintendent, Ferdinand Hassler, wrote that Crawford "immediately began by refusing any funds," so Hassler started the work with his own money.',html:()=>'<p><a href="https://www.usni.org/magazines/proceedings/1935/may/beginning-coast-survey" target="_blank" rel="noopener">The beginning of the Coast Survey</a></p>',a:()=>[]},
+    plaque:{n:'William H. Crawford',p:'He was Secretary of the Treasury from 1816 to 1825. The Treasury ran the Survey of the Coast until 1818, when a new law stopped the work. That survey is now part of NOAA. Its first superintendent, Ferdinand Hassler, wrote that Crawford "immediately began by refusing any funds," so Hassler started the work with his own money.',html:()=>'<p><a href="https://www.usni.org/magazines/proceedings/1935/may/beginning-coast-survey" target="_blank" rel="noopener">The beginning of the Coast Survey</a></p>',a:()=>[]},
     seat:{n:'Auditorium',get p(){return P.sit?'No talk is on right now, so the screen is showing NOAA\'s history in 13 dates. Walk to stand up.':'There are 50 seats. No talk is on right now, so the screen is showing NOAA\'s history in 13 dates.'},a:()=>P.sit?[['Fill my screen',()=>big(),1],['Stand up',stand]]:[['Take a seat',()=>sit()],['Fill my screen',()=>big(),1]]},
     booth:{n:'Broadcast booth',p:'You can see the whole stage from up here. It is where talks would be sent out to people who aren\'t on the island.',a:()=>[]}});
-  PAST.forEach((p,i)=>G.SPOT['past'+i]={n:p.y+': '+p.n,p:p.t,html:()=>`<p><a href="${p.src[0]}" target="_blank" rel="noopener">${G.esc(p.src[1])}</a></p>`,a:()=>{const l=G.LOG.find(l=>l.id===p.to);return l?[['See it today: '+l.n,()=>G.guide(l)]]:p.tale?[['See its data story',()=>G.tales.story(p.tale),1]]:[]}});
+  PAST.forEach((p,i)=>G.SPOT['past'+i]={n:p.y+': '+p.n,p:p.t,html:()=>[p.src,p.also].filter(Boolean).map(([u,n])=>`<p><a href="${u}" target="_blank" rel="noopener">${G.esc(n)}</a></p>`).join(''),a:()=>{const l=G.LOG.find(l=>l.id===p.to);return l?[['See it today: '+l.n,()=>G.guide(l)]]:p.tale?[['See its data story',()=>G.tales.story(p.tale),1]]:[]}});
   const chest=makeChest(g,H.CHEST[0],H.GROUND,H.CHEST[1],1.2);
   return{big:over,wipe(){},spots(){if(!H.over(P.x,P.z)||P.y>H.Y+H.TOP)return[];
       if(low())return H.part(P.x,P.z,P.y)===2?[{id:'seat',r:9,d:P.sit?0:at(24,12)}]:[{id:'hall',r:3.6,d:at(H.DESK[0]-1.8,H.DESK[1]-1)},{id:'plaque',r:2.6,d:at(14.2,20)},{id:'hunt',r:3,d:at(...H.CHEST)}];

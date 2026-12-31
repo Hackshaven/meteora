@@ -74,7 +74,7 @@ MODS.push(G=>{
   const arm=(a,t)=>{const s=(now()-t)/1000;if(s<2.4){a.rotation.x=Math.PI;a.rotation.z=.25+Math.sin(s*(G.calm?4:11))*.4}};
   function paint(){for(const m of mine)m.color.set(tint(id))}
   const vq=new V();function tags(){const on=(G.mode==='walk'||G.mode==='rail')&&!G.room&&!G.camera,w=innerWidth,h=innerHeight,used=[],l=[...all.values()].map(o=>({o,m:o.b.g.visible?Math.hypot(o.x-P.x,o.z-P.z):1e9})).sort((a,b)=>a.m-b.m);
-    l.forEach(({o,m},n)=>{let ok=on&&m<60&&n<8;if(ok){vq.set(o.x,o.b.g.position.y+2.7,o.z).project(G.cam);const x=(vq.x+1)/2*w,y=(1-vq.y)/2*h;ok=vq.z<1&&x>60&&x<w-60&&y>90&&y<h*.8&&!(x>w-(w>600?210:190)&&y<(w>600?230:210))&&!used.some(u=>Math.abs(u[0]-x)<104&&Math.abs(u[1]-y)<24);if(ok)used.push([x,y]);if(ok)o.d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}o.d.style.visibility=ok?'visible':'hidden'})}
+    l.forEach(({o,m},n)=>{let ok=on&&m<60&&n<8&&(!G.globe.in||G.globe.holds(o));if(ok){vq.set(o.x,o.b.g.position.y+2.7,o.z).project(G.cam);const x=(vq.x+1)/2*w,y=(1-vq.y)/2*h;ok=vq.z<1&&x>60&&x<w-60&&y>90&&y<h*.8&&!(x>w-(w>600?210:190)&&y<(w>600?230:210))&&!used.some(u=>Math.abs(u[0]-x)<104&&Math.abs(u[1]-y)<24);if(ok)used.push([x,y]);if(ok)o.d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}o.d.style.visibility=ok?'visible':'hidden'})}
 
   /* Waving */
   const wb=document.createElement('button');wb.id='wave';wb.hidden=true;wb.textContent='👋';wb.setAttribute('aria-label','Wave');wb.title='Wave (H)';$('play').append(wb);
@@ -105,7 +105,12 @@ MODS.push(G=>{
   $('log').addEventListener('click',e=>{const b=e.target.closest('#crew button');if(!b)return;e.stopPropagation();const c=b.dataset.c,o=all.get(+b.dataset.o),shutLog=()=>$('log').hidden||$('logb').click();
     if(c==='on'||c==='off'){off=c==='off';try{off?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch{}if(off){if(group){const t=group;G.company.leave();G.tourCtl.over(t)}shut()}else{tries=0;open()}crew()}
     else if(c==='lead'){shutLog();lead()}else if(c==='join'&&o){shutLog();join(o)}else if(c==='end'){G.company.leave();G.tourCtl.over();shutLog()}else if(c==='find'&&o){shutLog();find(o)}},true);
-  function find(o){if(o.pose>2&&o.pose!==8)return G.say(o.train?nameOf(o.i)+' is on the monorail. Hop on at any station':nameOf(o.i)+' is on a ride. Try again in a moment',4);let at=[o.x,o.z];for(let k=0;k<8;k++){const a=o.h+k*Math.PI/4,x=o.x+Math.sin(a)*3.5,z=o.z+Math.cos(a)*3.5;if((o.pose||Math.abs(G.floor(x,z,o.y+1)-o.y)<1)&&!SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])&&!HOUSE.hit(x,z,o.y)){at=[x,z];break}}
+  G.people=crowd;
+  function find(o){
+    // Inside the big sphere, you arrive on its platform, a few steps from them and clear of the kiosk
+    if(o.pose<3&&G.globe.holds(o)){const x=o.x-SOS.x,z=o.z-SOS.z,k=Math.min(1,(BALL.w-1)/Math.max(.01,Math.hypot(x,z)));let at=[2.5,0];for(let i=0;i<8;i++){const a=i*Math.PI/4,q=[x*k+Math.cos(a)*3,z*k+Math.sin(a)*3];if(q[0]>-1&&Math.hypot(...q)<BALL.w-1){at=q;break}}
+      return G.go({x:SOS.x+at[0],z:SOS.z+at[1],y:BALL.deck,look:Math.atan2(at[0]-x,at[1]-z)})}
+    if(o.pose>2&&o.pose!==8)return G.say(o.train?nameOf(o.i)+' is on the monorail. Hop on at any station':nameOf(o.i)+' is on a ride. Try again in a moment',4);let at=[o.x,o.z];for(let k=0;k<8;k++){const a=o.h+k*Math.PI/4,x=o.x+Math.sin(a)*3.5,z=o.z+Math.cos(a)*3.5;if((o.pose||Math.abs(G.floor(x,z,o.y+1)-o.y)<1)&&!SOLID.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])&&!HOUSE.hit(x,z,o.y)){at=[x,z];break}}
     G.go({x:at[0],z:at[1],y:o.pose?undefined:G.floor(at[0],at[1],o.y+1),look:Math.atan2(at[0]-o.x,at[1]-o.z)})}
   // For the maps
   G.others=()=>[...all.values()].filter(o=>o.pose!==3).map(o=>({x:o.x,z:o.z,c:tint(o.i)}));
