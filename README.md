@@ -120,7 +120,7 @@ The shader moves the surface, and `SWELL.at` does the same sums for the buoy, th
 
 The island is silent until a visitor taps the speaker button, at the top of the screen or on a tour's card. Every visit starts silent. There are no recordings to download: `sound.js` makes each noise from filtered noise and a few tones, on the browser's audio thread.
 
-- **Weather:** wind follows the live wind and gusts in the land you're in, and rain follows its report. Thunder comes a few seconds after a flash you can see, only when the report has a thunderstorm in it. Of the five storm replays, only Norman's does. Snow makes no sound.
+- **Weather:** wind follows the live wind and gusts in the land you're in, and rain follows its report. Thunder comes a few seconds after each flash (visitors who ask for less motion hear it without the flash), only when the report has a thunderstorm in it. Of the five storm replays, only Norman's does. Snow makes no sound.
 - **Sea:** surf is as loud as buoy 46050's waves are high, and each crash is timed to the line of surf at the nearest shore. The west side stays gentle. Offshore, the sea follows that buoy instead.
 - **Under water:** sound from above goes dull and quiet. The reef crackles with snapping shrimp and goes quieter when it has bleached, and the orcas in the kelp forest call while there are any.
 - **Rides, exhibits and wildlife:** the P-3's engines, the monorail, the submersible, the workboat, the rocket, the tornado and the town's siren, the tsunami and the beach's siren, the balloon's pop, splitting ice and gulls. On the balloon, the world fades out as the air thins.

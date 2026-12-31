@@ -113,7 +113,8 @@ MODS.push(G=>{
     lines(i){const q=STORMS[i].rows[Math.max(0,step)];return{n:STORMS[i].s,place:STORMS[i].place||TW.TWINS[i].n,gone:q.gone,when:STORMS[i].clock.format(q.at),wind:windOf(q),sky:skyOf(q),sea:i===3?seaOf(q):'',temp:q.gone||q.r.cold?'':q.r.t+'°F'}}};
   // On a tour the panel is hidden, so a line at the top says a replay is on. Elsewhere hints move down to make room for the panel's extra line
   const note=document.createElement('div');note.id='renote';note.setAttribute('role','status');note.hidden=true;document.body.append(note);let tagged=0,high=0,said='';
-  return{always(){const tag=here(on)||G.mode==='rail'&&G.land===on?1:0;if(tag!==tagged)document.body.classList.toggle('replay',!!(tagged=tag));
-    if(tag){const h=G.$('read').offsetHeight;if(h!==high)document.body.style.setProperty('--hud',(high=h)+'px')}
+  // The panel can also need more than one line on a phone, and then they move down the same way
+  const panel=G.$('read');new ResizeObserver(()=>{const h=panel.offsetHeight;if(h!==high)document.body.style.setProperty('--hud',(high=h)+'px')}).observe(panel);
+  return{always(){const tag=here(on)||G.mode==='rail'&&G.land===on||high>62?1:0;if(tag!==tagged)document.body.classList.toggle('replay',!!(tagged=tag));
     const w=on>=0&&G.tour?`Replay, not live, in ${CLIMATES[on].n}: ${STORMS[on].s}`:'';if(w!==said){note.textContent=said=w;note.hidden=!w}if(on>=0)el+=G.dw;tick();if(shut&&G.near&&G.near.id==='twin'+on&&G.cardId===G.near.id){shut=0;G.fold(1)}else if(shut&&on<0)shut=0}}
 });
