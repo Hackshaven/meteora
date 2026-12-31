@@ -25,7 +25,8 @@ MODS.push(G=>{
     const glide=(p,v,s)=>{if(p.goal!==undefined&&Math.abs(p.goal-v)<=Math.abs(p.goal)*.01)return;p.goal=v;p.setTargetAtTime(v,now(),s)};
 
     // Each part returns what to start and what tone moves
-    const hiss=(b,type,f,q)=>o=>{const s=ctx.createBufferSource(),k=filt(type,f,q);s.buffer=buf(b);s.loop=true;s.loopStart=b==='snaps'?0:.25;s.connect(k);k.connect(o);s.at=.25+Math.random()*3;return{on:[s],f:[[k.frequency,1]]}};
+    const hiss=(b,type,f,q)=>o=>{const s=ctx.createBufferSource(),k=filt(type,f,q);s.buffer=buf(b);s.loop=true;s.loopStart=b==='snaps'?0:.25;s.loopEnd=s.buffer.duration;// Safari ignores loopStart unless loopEnd is set too
+      s.connect(k);k.connect(o);s.at=.25+Math.random()*3;return{on:[s],f:[[k.frequency,1]]}};
     const tone=(type,l,cut)=>o=>{const k=filt('lowpass',cut,.5);k.connect(o);const on=[],f=[];for(const [m,a] of l){const s=ctx.createOscillator(),g=vol(a);s.type=type;s.frequency.value=100*m;s.connect(g);g.connect(k);on.push(s);f.push([s.frequency,m])}return{on,f}};
     const both=(a,b)=>o=>{const p=a(o),q=b(o);return{on:[...p.on,...q.on],f:p.f}};
     const PART={
@@ -51,7 +52,7 @@ MODS.push(G=>{
     // Things that happen once: v is how loud, p is left or right
     const out=(p,sea)=>{const a=ctx.createStereoPanner?ctx.createStereoPanner():vol(1);if(a.pan)a.pan.value=clamp(p,-.8,.8);a.connect(sea?wet:dry);return a};
     // l: [seconds from now, loudness] in order. It starts from silence and ends there
-    function puff(b,type,f0,f1,l,o,q=.7){const s=ctx.createBufferSource(),k=filt(type,f0,q),g=vol(0),t=now()+.01,e=l[l.length-1][0];s.buffer=buf(b);s.loop=true;s.loopStart=.25;s.connect(k);k.connect(g);g.connect(o);g.gain.setValueAtTime(0,t);for(const [a,v] of l)g.gain.linearRampToValueAtTime(v,t+a);k.frequency.setValueAtTime(f0,t);k.frequency.exponentialRampToValueAtTime(f1,t+e);s.start(t,.25+Math.random()*3);s.stop(t+e+.05);return s}
+    function puff(b,type,f0,f1,l,o,q=.7){const s=ctx.createBufferSource(),k=filt(type,f0,q),g=vol(0),t=now()+.01,e=l[l.length-1][0];s.buffer=buf(b);s.loop=true;s.loopStart=.25;s.loopEnd=s.buffer.duration;s.connect(k);k.connect(g);g.connect(o);g.gain.setValueAtTime(0,t);for(const [a,v] of l)g.gain.linearRampToValueAtTime(v,t+a);k.frequency.setValueAtTime(f0,t);k.frequency.exponentialRampToValueAtTime(f1,t+e);s.start(t,.25+Math.random()*3);s.stop(t+e+.05);return s}
     function call(type,at,l,v,o){const s=ctx.createOscillator(),g=vol(0),t=now()+.01+at,e=l[l.length-1][0];s.type=type;s.connect(g);g.connect(o);s.frequency.setValueAtTime(l[0][1],t);for(const [a,f] of l.slice(1))s.frequency.exponentialRampToValueAtTime(f,t+a);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+e*.2);g.gain.linearRampToValueAtTime(v*.7,t+e*.7);g.gain.linearRampToValueAtTime(0,t+e);s.start(t);s.stop(t+e+.05);return s}
     const rnd=(a,b)=>a+Math.random()*(b-a),tidy=(s,o)=>{s.onended=()=>o.disconnect()};
     const HIT={
@@ -69,12 +70,12 @@ MODS.push(G=>{
     return{set,live,on(v,s=.4){glide(master.gain,v,s/3)}}}
 
   /* What can be heard from where the camera is */
-  const right=new V(),b={},b2={};let level={},hits=[],last={k:-1,sub:0,x:0,z:0,melt:0,pop:0,y:0,gull:3,orca:2,ice:0,bub:0,first:1};
+  const right=new V(),b={},b2={};let level={},hits=[],last={k:-1,sub:0,hold:0,x:0,z:0,melt:0,pop:0,y:0,gull:3,orca:2,ice:0,bub:0,first:1};
   const put=(n,v,f,p,o)=>{if(v>.002)level[n]={v,f,p,...o}};
   // How loud something at a spot is: 1 when you're beside it and half that at r meters. side: how far left or right it is
   const from=(x,y,z,r)=>1/(1+(Math.hypot(x-cam.position.x,y-cam.position.y,z-cam.position.z)/r)**2),side=(x,z)=>{const dx=x-cam.position.x,dz=z-cam.position.z;return(dx*right.x+dz*right.z)/(Math.hypot(dx,dz)+12)*.8},faded=v=>Math.max(0,v-.015);
   function listen(dt){
-    level={};hits=[];const c=cam.position,mode=G.mode,space=G.space,room=G.room,under=G.below&&!space&&!room?1:0,W=G.W,L=last;let thin=1;right.setFromMatrixColumn(cam.matrixWorld,0);
+    level={};hits=[];const c=cam.position,mode=G.mode,space=G.space,room=G.room,under=G.below&&!space&&!room?1:0,W=G.W,L=last;let thin=1;if(L.first)L.melt=G.melt;right.setFromMatrixColumn(cam.matrixWorld,0);
     if(space){Object.assign(L,{sub:0,melt:G.melt});return{on:level,hit:hits,under:0,thin:0}}
     if(mode==='balloon')thin=Math.exp(-5*Math.pow(clamp((c.y-8)/480),1.61));// there's less and less air to carry a sound
     const in2=mode==='walk'&&!room&&P.air===2?1:0,fl=mode==='fly'?G.fl():null,off=mode==='offshore'&&G.offshore.now;
@@ -95,7 +96,7 @@ MODS.push(G=>{
       bedAt(c.x,c.z,b);const e=5,dx=bedAt(c.x+e,c.z,b2).d-bedAt(c.x-e,c.z,b2).d,dz=bedAt(c.x,c.z+e,b2).d-bedAt(c.x,c.z-e,b2).d,n=Math.hypot(dx,dz)||1,D=b.d+sea.y*3.2-4,x=c.x-dx/n*D,z=c.z-dz/n*D,E=east(x,z),h=mix(.45,ISLE.hs,E),way=Math.hypot(D,Math.max(0,c.y-6)),open=sst(35,58,b.d);// the table of distances stops at 60 meters out, so surf is gone by then and the open sea takes over
       const ph=4*.34+ISLE.t*SURF+1.1*Math.sin(x*.045+z*.028)+.9*Math.sin(z*.06-x*.021),r=((ph/TAU)%1+1)%1,crash=Math.exp(-r*4.5)+sst(.8,1,r),near=(1-open)/(1+Math.pow(way/(13+7*h),1.7)),big=Math.pow(clamp(h/10),.65),steady=mix(.2,.5,clamp(h/8)),pan=clamp(way/25)*side(x,z);
       put('surf',faded(big*near*(steady+(1-steady)*crash)),mix(420,190,clamp(way/90))+h*18,pan);put('wash',faded(big*near*(1-clamp(way/110))*(.12+.88*crash))*.85,1300-h*45,pan,{s:.09});
-      if(open&&!under){const H=mix(.45,ISLE.hs,east(c.x,c.z)),k=open*.35*Math.pow(clamp(H/10),.65)/(1+Math.pow(Math.max(0,c.y-4)/(8+4*H),1.7)),o=level.surf;put('surf',(o?o.v:0)+k,o?o.f:200+H*15,o?o.p:0)}}
+      if(b.d>8&&!under){const H=mix(.45,ISLE.hs,east(c.x,c.z)),k=sst(8,50,b.d)*.35*mix(.35,1,clamp(H/3))*Math.pow(clamp(H/10),.65)/(1+Math.pow(Math.max(0,c.y-4)/(8+4*H),1.7)),o=level.surf;put('surf',(o?o.v:0)+k,o?o.f:200+H*15,o?o.p:0)}}
 
     /* A tsunami: the ground, then the siren, then the water */
     const t=G.tsunami;if(t>=0&&!room&&!fl&&!off){if(t<4.5)put('quake',(1-t/5)*(G.ts()?1.2:.3));
@@ -121,7 +122,8 @@ MODS.push(G=>{
     if(under){const d=clamp((sea.y-c.y)/45);put('deep',.3+.35*d,150-50*d);put('vent',from(VENT.x,height(VENT.x,VENT.z)+6,VENT.z,16)*.55,240);
       const w=mode==='walk'?.25+clamp(P.v/8):0;if(w&&(L.bub-=dt*w)<0){L.bub=.7+Math.random()*1.6;hits.push(['bubbles',.12])}
       if((L.orca-=dt)<0){L.orca=4+Math.random()*7;const l=(G.orcas||[]).filter(g=>g.visible&&g.position.distanceTo(c)<ORCA);if(l.length){const q=l[Math.random()*l.length|0].position;hits.push(['orca',Math.min(.5,from(q.x,q.y,q.z,28)),side(q.x,q.z)])}}}
-    if(in2!==L.sub&&!L.first&&!G.tour&&mode==='walk'&&!room&&Math.hypot(P.x-L.x,P.z-L.z)<8)hits.push(['splash',in2?.45:.2]);L.sub=in2;L.x=P.x;L.z=P.z;L.first=0;
+    // Being moved into or out of the water, by the map or the tour, isn't a splash
+    if(L.first||G.tour||mode!=='walk'||room||Math.hypot(P.x-L.x,P.z-L.z)>8)L.hold=.35;else L.hold-=dt;if(in2!==L.sub&&L.hold<=0)hits.push(['splash',in2?.45:.2]);L.sub=in2;L.x=P.x;L.z=P.z;L.first=0;
     return{on:level,hit:hits,under,thin}}
 
   /* The switch. A phone only lets a page make sound from inside a tap, so the first tap builds everything */
@@ -137,5 +139,5 @@ MODS.push(G=>{
   document.addEventListener('visibilitychange',()=>{if(ctx&&document.hidden)ctx.suspend().catch(()=>{});else wake()});addEventListener('pointerup',wake);addEventListener('keydown',wake);
   G.sound={flip,label,set,voice,listen,get on(){return on},get ctx(){return ctx},get live(){return V1?Object.keys(V1.live):[]}};
   // While the audio is stopped nothing is added, or it would all play at once when it comes back
-  return{always(dt){if(!on||ctx.state!=='running'||(wait+=dt)<.09)return;const d=wait;wait=0;V1.set(listen(d))}}
+  return{always(dt){if(!on)return;if(ctx.state!=='running'){last.first=1;return}if((wait+=dt)<.09)return;const d=wait;wait=0;V1.set(listen(d))}}
 });
