@@ -65,7 +65,7 @@ function makeHall(scene){
   b(-.6,W+.6,-3,.02,-.6,W+.6,gray);b(0,16,.02,GROUND,0,W,'#d8cdb8');b(16,W,.02,GROUND,0,24,'#31505c');b(16,W,.02,GROUND,24,W,'#b9a98c');
   for(const s of H.slabs.slice(1))b(s[0],s[1],s[4]-s[5],s[4],s[2],s[3],s[4]===.75?wood:s[4]===ROOF?gray:'#cbbd9f');
   for(const w of H.walls)if(!w[6])b(w[0],w[1],w[4],w[5],w[2],w[3],w[0]>15&&w[0]<17&&w[1]<17||w[2]>23&&w[2]<25?cream:tan);
-  const glass=new THREE.MeshLambertMaterial({color:'#a9d6e0',transparent:true,opacity:.2,depthWrite:false});for(const w of H.walls)if(w[6]===1){const m=b(w[0]+.1,w[1]-.1,w[4],w[5],w[2]+.1,w[3]-.1,glass);m.castShadow=false}
+  const glass=new THREE.MeshLambertMaterial({color:'#a9d6e0',transparent:true,opacity:.2,depthWrite:false});for(const w of H.walls)if(w[6]===1){const m=b(w[0]+.1,w[1]-.1,w[4],w[5],w[2]+.1,w[3]-.1,glass);m.castShadow=false;m.renderOrder=2.6}// after the clouds (2.5), so the ones outside show its tint
   for(const v of [.2,3.5,7,10.5,13.8,20.2,23.5,27,30.5,33.8])b(-.22,.22,0,TOP,v-.13,v+.13,white);for(const y of [3.5,7])for(const [v0,v1] of [[0,12],[22,W]])b(-.12,.12,y-.08,y+.08,v0,v1,white);b(-1.8,.2,4.05,4.25,13,21,gray);
   // Stairs, rails and pillars
   for(let i=0;i<20;i++){const u=11.5-i*.5,y=H.step(u-.5);b(u-.5,u,0,y,5.08,7.92,i%2?'#c9bb9d':'#d5c8ab')}

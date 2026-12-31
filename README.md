@@ -14,6 +14,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `data.js`, `art.js` | Data snapshots and pictures |
 | `co2.js` | NOAA's monthly and annual carbon dioxide readings from Mauna Loa, and how to update them |
 | `land.js` | Ground, water, areas and signposts (`POSTS`) |
+| `clouds.js` | Every cloud but the hurricane's, from a few cumulus to a thunderstorm and the storm over Tornado Alley |
 | `game.js` | Movement, camera, field log (`LOG`, `SPOT`, `WIN`) and the main loop |
 | `exhibits.js` | The first activities and the monorail |
 | `orion.js` | The hurricane hunter, drawn from NOAA's photos of its two WP-3D Orions |
@@ -94,6 +95,21 @@ Each land has a twin, a real place whose latest weather report sets its sky, win
 The lands share one clock, so it's day in all of them, even when it's night at the twin. Everyone sees the same weather because everyone reads the same reports, so nothing is sent between visitors.
 
 `twin1` in `tests/` shows today's weather. `twin2` puts in weather of its own, from a gale to a flat calm, and checks how odd reports are handled. `twin3` checks the waves in small and very big seas, `twin4` checks what happens when the reports don't load, and `twin5` checks that the title screen keeps its look.
+
+### Clouds
+
+`clouds.js` draws the clouds as volumes, by following rays through them on the graphics card. They come from the same reports as the rest of the weather:
+
+| Report | Clouds |
+| --- | --- |
+| Few, scattered, broken | Cumulus with flat bases, filling about that share of the sky |
+| Overcast | One gray sheet, thicker and darker when it rains |
+| Thunderstorm | A tower with an anvil, rain under it and lightning inside |
+| Based at 20,000 feet or higher | Thin streaks of ice cloud |
+
+A lower reported base is lower here too, though heights are squeezed to fit the island. The cloud shapes are made up. The amount, the height, the rain and the thunderstorms come from the reports. Airports don't report what kind of cloud it is, so drawing partly cloudy skies as cumulus is a choice, and one height is used for all of a land's low clouds: that of the layer covering the most. Anvils really spread with the wind up at the storm's top. Here they follow the wind at the ground, which is the only one reported. When the aurora is out, the clouds thin so you can see it.
+
+They're drawn at half the screen's detail or less, and get blurrier if frames come slowly. `sky1` in `tests/` takes pictures of each kind of sky. `sky3` checks odd reports, the aurora and stutters. `sky2` measures how much of the sky the clouds fill, and prints new `LEVELS` for `clouds.js` if you change their shapes.
 
 ### Storm replays
 
@@ -178,7 +194,7 @@ Stories stay personal, like the field log. The aurora from the space weather sto
 
 To check it, run `npx playwright install chromium` once, then `node tests/run.js d:n7 m:q2`. Each file in `tests/` apart from `run.js`, `helpers.js` and `walk.js` is a scene. `d:` plays it in a desktop window and `m:` in a phone-sized one. The `visit` scenes need the real server, so start `npm run dev` and add `BASE_URL=http://localhost:8787/`. Run them one or two at a time. Every other scene explores alone.
 
-Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card.
+Some scenes print what they saw for you to read rather than deciding pass or fail. Three or four at a time is plenty, since they draw 3D without a graphics card. With `GPU=d3d11` on Windows, `metal` on a Mac or `gl` on Linux they use the one in your computer, which is much faster.
 
 ## Putting it online
 

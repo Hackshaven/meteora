@@ -26,12 +26,13 @@ MODS.push(G=>{
   // Turns an airport's report into what the land needs. Weather "in the vicinity" (VC) isn't at the airport, so it doesn't count.
   // near: other recent reports. They fill in how a missing wind or sky looks, but the sign still says it wasn't reported
   function read(m,at,where,near=[]){const wx=String(m.wxString||'').split(/\s+/).filter(w=>w&&!/^[-+]?VC/.test(w)).join(' '),cold=m.temp<=1,air=windy(m)?m:near.find(windy)||{wspd:6},up=skied(m)?m:near.find(skied)||{cover:'SCT'},wind=(+air.wspd||0)*.5144,gust=Math.max(wind,Math.min(60,(+air.wgst||0)*.5144)),vis=m.visib==null||m.visib===''?10:Math.min(10,parseFloat(m.visib)||0);
-    let cover=0,top='';for(const c of up.clouds&&up.clouds.length?up.clouds:[up]){const v=(COVER[c.cover]||0)*(c.base>=15000?.5:1);if(v>cover){cover=v;top=c.cover}}
+    // deck: clouds near enough to draw as clouds. high: thin ones of ice, far overhead. base: how high the layer that covers the most starts, in feet
+    let cover=0,top='',deck=0,high=0,base=null;for(const c of up.clouds&&up.clouds.length?up.clouds:[up]){const n=COVER[c.cover]||0,ice=c.base>=20000,v=n*(ice?.5:1);if(v>cover){cover=v;top=c.cover}if(ice)high=Math.max(high,n);else if(n>deck){deck=n;base=c.base??null}}
     const falling=wx.replace(/DRSN/g,''),some=(r,l)=>{const w=falling.match(new RegExp(`(\\+|-)?[A-Z]*(?:${r})`));return w?w[1]==='+'?1:w[1]==='-'?.35:l:0};
     const wet=Math.max(some('RA|PL|GR|GS',.65),some('DZ',.3),cold?0:some('UP',.35)),fell=some('SN|SG',.7),thick=fell&&vis<=.25&&!/FG/.test(wx),snow=Math.max(thick?1:fell,some('IC',.15),cold?some('UP',.35):0);// snow that hides everything past a quarter mile is heavy, whatever the code says
-    if(wet>.3||snow>.3)cover=Math.max(cover,.8);if(/FG/.test(wx))cover=Math.max(cover,.7);
+    const least=wet>.3||snow>.3?.8:/FG/.test(wx)?.7:0;cover=Math.max(cover,least);deck=Math.max(deck,least);base??=/FG/.test(wx)||/OVX|VV/.test(top)?300:4500;// when fog or snow hides the sky, the cloud is all but on the ground
     const dir=typeof air.wdir==='number'&&wind?air.wdir:null,sky=(FALL.find(([r])=>r.test(wx))||[])[1]||(!skied(m)?'Sky not reported':!top?/SKC|CAVOK/.test(m.cover)?'Clear sky':'No low clouds':top==='FEW'?'A few clouds':top==='SCT'?'Scattered clouds':top==='BKN'?'Mostly cloudy':'Overcast');
-    return{at,where,t:F(m.temp),wind,gust,dir,vis,cover,wet,snow,bolt:/TS/.test(wx)?1:0,sky,mute:!windy(m),saved:!at}}
+    return{at,where,t:F(m.temp),wind,gust,dir,vis,cover,deck,high,base,wet,snow,bolt:/TS/.test(wx)?1:0,sky,mute:!windy(m),saved:!at}}
   const windOf=r=>r.mute?'Wind not reported':!r.wind?'No wind':`Wind ${r.dir==null?'from all directions':'from the '+DIR[Math.round(r.dir/45)%8]}, ${mph(r.wind)} mph${r.gust>r.wind+1?', gusts to '+mph(r.gust):''}`;
   const time=(t,tz)=>new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:tz,timeZoneName:'short'}).format(t),ago=t=>{const m=Math.max(0,Math.round((NOW()-t)/6e4));return m<1?'just now':m<90?m+(m===1?' minute ago':' minutes ago'):Math.round(m/60)+' hours ago'};
   const middle=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
@@ -60,10 +61,10 @@ MODS.push(G=>{
   const aim=TWINS.map((t,i)=>{const c=CLIMATES[i],b=t.bright||[c.low,c.top,c.sun,c.far];return{b:[new C(b[0]),new C(b[1]),b[2],b[3]],d:[new C(t.dull[0]),new C(t.dull[1]),t.dull[2],t.dull[3]]}}),lo=new C(),hi=new C();
   function skies(dt,k){TWINS.forEach((t,i)=>{const r=seen(i),c=CLIMATES[i],q=c.now;
       // Where the live weather isn't shown, only the Storm Coast has its bank of clouds
-      G.wx.bank(i,mix(i===3?1:0,q.cover,G.real),mix(i===3?.5:0,Math.max(q.wet,q.snow*.4),G.real));if(!r)return;const {b,d}=aim[i],grey=sst(.2,1,r.cover),clear=mix(b[3],d[3],Math.max(grey*.5,r.wet,r.snow)),e=k||1-Math.exp(-dt*(over&&over.i===i?1.2:.7));
+      G.wx.bank(i,mix(i===3?1:0,q.deck,G.real),mix(i===3?.5:0,Math.max(q.wet,q.snow*.6),G.real),q.bolt*G.real,mix(c.was.base,q.base,G.real));if(!r)return;const {b,d}=aim[i],grey=sst(.2,1,r.cover),clear=mix(b[3],d[3],Math.max(grey*.5,r.wet,r.snow)),e=k||1-Math.exp(-dt*(over&&over.i===i?1.2:.7));
       lo.copy(b[0]).lerp(d[0],grey);hi.copy(b[1]).lerp(d[1],grey);q.low.lerp(lo,e);q.top.lerp(hi,e);
       // How far you can see. Ten miles is as far as a station reports, and the island is small, so the distance is squeezed to fit
-      const to={sun:mix(b[2],d[2],grey),far:r.vis>=9?clear:Math.min(clear,mix(35,b[3],Math.pow(r.vis/10,.6))),grey,cover:r.cover,wet:r.wet,snow:r.snow,bolt:r.bolt};
+      const to={sun:mix(b[2],d[2],grey),far:r.vis>=9?clear:Math.min(clear,mix(35,b[3],Math.pow(r.vis/10,.6))),grey,cover:r.cover,wet:r.wet,snow:r.snow,bolt:r.bolt,deck:r.deck,high:r.high,base:r.base};
       // Gusts come and go. The clock is shared, so everyone feels the same one
       const g=mix(r.wind,r.gust,Math.pow(.5+.5*Math.sin(G.W*.37+i*2)*Math.sin(G.W*.17+i),2)),a=(r.dir??270)*Math.PI/180;to.wx=-Math.sin(a)*g;to.wz=Math.cos(a)*g;
       for(const n in to)q[n]+=(to[n]-q[n])*e;c.t=r.t;})}

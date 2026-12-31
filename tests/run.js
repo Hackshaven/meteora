@@ -1,6 +1,7 @@
 // Plays scenes from this folder in a simulated browser and prints anything unexpected.
 //   node tests/run.js d:n7 m:q2        d is a desktop window, m is a phone-sized one
 // Set BASE_URL to test a running site; otherwise it serves public/ itself.
+// GPU=d3d11 (Windows), metal (Mac) or gl (Linux) draws with this computer's graphics card, which is much faster than drawing without one.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const out = path.join(__dirname, 'out');
 const three = path.join(__dirname, '../node_modules/three/build/three.min.js');
@@ -59,7 +60,7 @@ async function play(browser, base, spec) {
     server = await (await import('./serve.mjs')).serve(0); // answers /tv/ from TerraViz, so the globe scenes need the internet
     feeds = `http://127.0.0.1:${server.address().port}/`; base ||= feeds;
   }
-  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.GPU ? ['--use-angle=' + process.env.GPU, '--ignore-gpu-blocklist', '--no-sandbox'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const done = await Promise.allSettled(process.argv.slice(2).map(s => play(browser, base, s)));
   await browser.close(); server?.close();
   done.forEach((r, i) => { if (r.status === 'rejected') { console.log(`[${process.argv[i + 2]}] FAILED`, r.reason.message); process.exitCode = 1; } });
