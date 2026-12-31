@@ -81,9 +81,9 @@ MODS.push(G=>{
     const in2=mode==='walk'&&!room&&P.air===2?1:0,fl=mode==='fly'?G.fl():null,off=mode==='offshore'&&G.offshore.now;
 
     /* Wind and rain */
-    let v=fl?4+fl.w*.27:off?off.wind:room?0:Math.hypot(...G.wx.wind)+G.dark*22;v*=.9+.1*Math.sin(W*1.9)*Math.sin(W*1.13+2);
+    let v=fl?4+fl.w*.27:off?off.wind:room||G.globe.eye?0:Math.hypot(...G.wx.wind)+G.dark*22;v*=.9+.1*Math.sin(W*1.9)*Math.sin(W*1.13+2);
     put('wind',Math.pow(clamp((v-1.5)/30),1.25)*1.3,140+Math.min(v,40)*13);put('howl',sst(11,34,v)*.55,330+Math.min(v,40)*13+40*Math.sin(W*.8));
-    const wet=room?0:fl?fl.air.band*.7+fl.air.wall*1.4:off?0:G.air('wet')*(1+G.melt*.7),rain=sst(.02,.12,wet)*(.25+.75*clamp(wet));if(wet>.03){put('rain',rain*.3);put('pour',rain*sst(.3,1,wet)*.7)}
+    const wet=room||G.globe.eye?0:fl?fl.air.band*.7+fl.air.wall*1.4:off?0:G.air('wet')*(1+G.melt*.7),rain=sst(.02,.12,wet)*(.25+.75*clamp(wet));if(wet>.03){put('rain',rain*.3);put('pour',rain*sst(.3,1,wet)*.7)}
     // Lightning a visitor sees as a flash is heard a few seconds later. It's the same flash for everyone
     if(!room&&!fl&&!off&&G.air('bolt')>.1)for(let k=Math.floor(W/7)-1;k<=W/7;k++){const s=G.twins.strike(k);if(s&&k>L.k&&W>s.at+s.wait){L.k=k;if(W<s.at+s.wait+1)hits.push(['thunder',(1.3-.7*s.far)*sst(.1,.6,G.air('bolt')),s.far])}}if(L.k>W/7+1)L.k=-1;
 

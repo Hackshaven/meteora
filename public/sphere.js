@@ -6,7 +6,7 @@ MODS.push(G=>{
   const raw=t=>{t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;return t},pic=(s,f)=>raw(new THREE.TextureLoader().load(s,f)),blank=raw(new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1));blank.needsUpdate=true;
   const u={...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),day:{value:pic(DAY)},night:{value:pic(NIGHT)},cloud:{value:blank},hasCloud:{value:0},glow:{value:1.25},sun:{value:new V(1,0,0)},live:{value:1},data:{value:blank},has:{value:0},lut:{value:blank},code:{value:0},box:{value:new THREE.Vector4(-180,-90,180,90)},flip:{value:0}};
   // Day, night, city lights and clouds are mixed the way TerraViz mixes them
-  ball0.material=new THREE.ShaderMaterial({uniforms:u,fog:true,vertexShader:`varying vec2 vU;varying vec3 vO,vN,vE;
+  const paint={uniforms:u,fog:true,vertexShader:`varying vec2 vU;varying vec3 vO,vN,vE;
 #include <fog_pars_vertex>
 void main(){vU=uv;vO=normalize(position);vN=normalMatrix*normal;vec4 mvPosition=modelViewMatrix*vec4(position,1.);vE=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
@@ -16,10 +16,45 @@ void main(){vec3 c=texture2D(day,vU).rgb;float n=live*(1.-smoothstep(-.2,.05,dot
 c=c*mix(1.12,.07,n)+texture2D(night,vU).rgb*n*glow;
 float k=dot(texture2D(cloud,vU).rgb,vec3(.2126,.7152,.0722)),a=pow(k,1.8)*.72*hasCloud*live;c=mix(c,vec3(1.-n*.93),mix(a,min(a*1.3,1.),n));
 if(has>.5){vec2 ll=vec2(vU.x*360.-180.,vU.y*180.-90.),q=vec2(mod(ll.x-box.x,360.)/(box.z-box.x),(ll.y-box.y)/(box.w-box.y));if(flip>.5)q.y=1.-q.y;
-if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.){vec4 d=texture2D(data,q);if(code>.5)d=texture2D(lut,vec2(d.r*255./256.+.5/256.,.5));c=mix(c,d.rgb,d.a);}}
-c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1.);
+if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.){vec2 e=vec2(360./(box.z-box.x),180./(box.w-box.y));vec4 d=textureGrad(data,q,dFdx(vU)*e,dFdy(vU)*e);if(code>.5)d=texture2D(lut,vec2(d.r*255./256.+.5/256.,.5));c=mix(c,d.rgb,d.a);}}
+
+#ifndef INSIDE
+c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);
+#endif
+gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
-}`});ball0.castShadow=false;
+}`};ball0.material=new THREE.ShaderMaterial(paint);ball0.castShadow=false;
+
+  /* Inside the big sphere: the same picture, from the same textures, so a video is only loaded and decoded once.
+     Seen from within, a globe's map runs backward. Turning the shell inside out front to back (scale z by -1) puts east back on the right,
+     and puts whatever faces the kiosk outside straight ahead of you here. Copying the small globe's rotation then keeps the two together */
+  const dome=globe.dome,shell=new THREE.Group();shell.position.copy(dome.position);shell.scale.z=-1;globe.g.add(shell);
+  const inner=mesh(ball(12.4,96),new THREE.ShaderMaterial({...paint,fog:false,side:THREE.BackSide,defines:{INSIDE:1}}),0,0,0,shell);inner.castShadow=inner.receiveShadow=false;shell.visible=false;
+  const deck=new THREE.Group();deck.position.set(SOS.x,BALL.deck,SOS.z);deck.visible=false;S.add(deck);
+  {const glass=(o,c)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,fog:false}),flat=(g,m,y)=>{const e=mesh(g,m,0,y,0,deck);e.rotation.x=-Math.PI/2;e.castShadow=e.receiveShadow=false;return e};
+    const f=flat(new THREE.CircleGeometry(BALL.w,64),glass(.2,'#bfe9f5'),0);f.material.side=THREE.DoubleSide;
+    for(const q of [2.6,5.2])flat(new THREE.RingGeometry(q-.03,q+.03,64),glass(.45,'#ffffff'),.01).material.side=THREE.DoubleSide;
+    const rim=flat(new THREE.TorusGeometry(BALL.w,.09,8,96),new THREE.MeshBasicMaterial({color:'#dff6ff',fog:false}),0);rim.renderOrder=1}
+  globe.in=globe.eye=0;globe.shell=shell;
+  const mid=new V(SOS.x,BALL.y,SOS.z),off=new V(),within=(v,r)=>{off.copy(v).sub(mid);if(off.length()>r)v.copy(mid).add(off.setLength(r))};
+  // The camera stays inside with you. Looking up tips the view instead of sinking the camera through the platform
+  globe.view=(f,want,yaw,pitch)=>{const p=Math.max(pitch,.14),D=want.distanceTo(f),x=Math.sin(yaw),z=Math.cos(yaw);want.set(f.x+x*Math.cos(p)*D,f.y+Math.sin(p)*D,f.z+z*Math.cos(p)*D);
+    if(pitch<p)f.set(want.x-x*Math.cos(pitch)*D,want.y-Math.sin(pitch)*D,want.z-z*Math.cos(pitch)*D);within(want,18.4)};
+  const rise=()=>G.fade(()=>{if(G.mode!=='walk'||G.tour||G.room)return;G.drop();P.x=SOS.x+3.4;P.z=SOS.z;P.y=BALL.deck;P.fly=P.air=P.v=P.vy=0;P.h=-Math.PI/2;G.yaw=Math.PI/2;G.pitch=.1;G.jump();G.say(phone?'Drag to look all around you':'Drag to look all around you. Press F to fly',5)}),fall=()=>G.go(G.LOG.find(l=>l.id==='globe'));
+  const way=()=>globe.in?['Back to the ground',fall]:['Go inside the globe',rise];
+  let crisp=0,tuck=0,atUp=0;
+  function inside(){
+    const r=G.mode==='walk'&&!G.room&&!G.tour&&!G.camera?Math.hypot(P.x-SOS.x,P.y+1-BALL.y,P.z-SOS.z):99,now=r<(globe.in?20.2:19.8)?1:0;
+    if(now!==globe.in){globe.in=now;shell.visible=deck.visible=!!now;dome.material.colorWrite=dome.material.depthWrite=!now;document.body.classList.toggle('inball',!!now);tuck=1;refresh();if(!now)G.pitch=Math.max(G.pitch,-.35);
+      if(now&&!phone&&!crisp){crisp=1;sharp(4096)}}
+    if(now){shell.children[0].rotation.copy(ball0.rotation);
+      if(!P.fly&&P.y<BALL.deck-.6||!P.fly&&Math.hypot(P.x-SOS.x,P.z-SOS.z)>=BALL.w){P.fly=1;G.say('Land on the glass platform, or fly out through the wall',4)}
+      const a=P.x-UP.x,b=P.z-UP.z,q=Math.hypot(a,b);if(q<1.1&&q>.01&&P.y>BALL.deck-2&&P.y<BALL.deck+2){P.x=UP.x+a/q*1.1;P.z=UP.z+b/q*1.1}}
+    // With the camera in here nothing outside can be seen, so it isn't drawn, and the shadows wait
+    const eye=now&&G.cam.position.distanceTo(mid)<19.6?1:0;if(eye!==globe.eye){globe.eye=eye;G.cam.far=eye?60:7000;G.cam.updateProjectionMatrix();G.R.shadowMap.autoUpdate=!eye;for(const c of globe.g.children)if(c!==shell)c.visible=!eye}
+    // The picture is the point in here, so the card stays folded until you step up to the kiosk
+    const by=now&&!P.fly&&Math.hypot(P.x-UP.x,P.z-UP.z)<2.4?1:0;if(by!==atUp){atUp=by;tuck=by?2:1}
+    if(tuck&&G.cardId==='globe'){G.fold(tuck===2||!now?0:1);tuck=0}}
 
   /* Which way the globe faces. It stands north up, still, with the Americas toward the kiosk, until somebody turns it */
   const HOME=-95;let spin=0,lonTo=HOME,tilt=0;const face=lon=>{lonTo=lon;tilt=0;spin=0},pole=lat=>{lonTo=-90;tilt=lat*DEG+.32;spin=0},free=()=>{spin=1;lonTo=null;tilt=0},hold=()=>{spin=0;lonTo=null},moved=()=>spin||lonTo!==HOME||tilt!==0;ball0.rotation.set(0,-Math.PI/2-HOME*DEG,0);
@@ -27,7 +62,7 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
   const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   globe.turn=dt=>{const e=1-Math.exp(-dt*2.2);ball0.rotation.x+=(tilt-ball0.rotation.x)*e;if(spin)ball0.rotation.y+=dt*.12;else if(lonTo!==null)ball0.rotation.y+=angle(ball0.rotation.y,-Math.PI/2-lonTo*DEG)*e};
   // Sharper maps than the ones in art.js, once somebody is close enough to see them
-  const sharp=()=>{const B='https://terraviz.zyra-project.org/assets/basemaps/earth_';pic(B+'diffuse_2048.jpg',t=>{u.day.value.dispose();u.day.value=t});pic(B+'lights_2048.jpg',t=>{u.night.value.dispose();u.night.value=t;u.glow.value=1.5})};let sharpened=0;
+  const sharp=(w=2048)=>{const B='https://terraviz.zyra-project.org/assets/basemaps/earth_';pic(B+'diffuse_'+w+'.jpg',t=>{if(w<crisp*4096)return t.dispose();u.day.value.dispose();u.day.value=t});pic(B+'lights_'+w+'.jpg',t=>{if(w<crisp*4096)return t.dispose();u.night.value.dispose();u.night.value=t;u.glow.value=1.5})};let sharpened=0;
   // A new cloud picture comes out every ten minutes
   let cloudAt=null,cloudNext=3;async function clouds(){cloudNext=G.T+600;try{const r=await fetch(CLOUDS,{cache:'no-cache'});if(!r.ok)return;const m=Date.parse(r.headers.get('Last-Modified'));if(cloudAt&&m===+cloudAt)return;const w=phone?2048:4096,b=await createImageBitmap(await r.blob(),{resizeWidth:w,resizeHeight:w/2,imageOrientation:'flipY'}),t=raw(new THREE.Texture(b));t.flipY=false;t.needsUpdate=true;if(u.cloud.value!==blank)u.cloud.value.dispose();u.cloud.value=t;u.hasCloud.value=1;cloudAt=m?new Date(m):null;refresh()}catch{}}
 
@@ -42,13 +77,13 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
   async function load(id,title){
     clear();if(!spin)face(HOME);err='';const me=turn;busy=title;busyId=id;if(far&&far.id!==id)far=null;want=1;refresh();const mine=()=>me===turn;
     const fail=m=>{if(!mine())return;G.adopt(share);earth();err=m;G.say(m,6);refresh()};
-    const ready=(tex,d)=>{if(!mine())return;busy=busyId='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
+    const ready=(tex,d)=>{if(!mine())return;busy=busyId='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;if(globe.in)tuck=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
       if(far&&far.id===id){far.turn();keep();if(far.who)G.say(far.who+' loaded '+(d.title.length>60?d.title.slice(0,57)+'…':d.title),6)}else rev++;
       if(d.legend){const i=new Image;i.onload=()=>{if(mine()){legend=i;dirty=1}};i.src='/tv/legend/'+d.id}refresh();
       if(!G.got().has('globe'))G.after(9,()=>{if(cur===d&&G.cardId==='globe'&&!G.got().has('globe')){G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')}})};
     try{
       const r=await fetch('/tv/d/'+id),d=await r.json();if(!mine())return;if(!r.ok)return fail(d.error||'That dataset did not load');d.para=plain(d.text);
-      if(d.kind==='image'){const t=await new Promise((ok,no)=>new THREE.TextureLoader().load(`/tv/img/${id}?w=2048`,ok,0,no));return mine()?ready(raw(t),d):t.dispose()}
+      if(d.kind==='image'){const t=await new Promise((ok,no)=>new THREE.TextureLoader().load(`/tv/img/${id}?w=${phone?2048:4096}`,ok,0,no));return mine()?ready(raw(t),d):t.dispose()}
       const v=vid=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';let on=0;
       v.addEventListener('loadeddata',()=>{if(on++||!mine())return;const t=raw(new THREE.VideoTexture(v));t.generateMipmaps=false;ready(t,d)});for(const e of ['play','pause'])v.addEventListener(e,()=>mine()&&cur&&refresh());v.addEventListener('error',()=>mine()&&fail('That video did not load. The live Earth is back'));
       const cap=phone?1440:2160;
@@ -79,12 +114,14 @@ c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);gl_FragColor=vec4(c,1
 
   /* The kiosk and the screen */
   const g=new THREE.Group();S.add(g);const fix=new THREE.Group();g.add(fix);
-  const KI={x:-19.3,z:7.2},SC={x:-20.2,z:-6.6},ky=height(KI.x,KI.z),desk=new THREE.Group();desk.position.set(KI.x,Math.max(ky,G.floor(KI.x,KI.z)),KI.z);desk.rotation.y=1.95;fix.add(desk);
+  const UP={x:SOS.x-4.4,z:SOS.z+3.2},KI={x:-19.3,z:7.2},SC={x:-20.2,z:-6.6},ky=height(KI.x,KI.z),desk=new THREE.Group();desk.position.set(KI.x,Math.max(ky,G.floor(KI.x,KI.z)),KI.z);desk.rotation.y=1.95;fix.add(desk);
   mesh(cyl(.55,.7,.18,24),'#0b3a4a',0,.09,0,desk);mesh(cyl(.2,.28,1.1,14),'#f4f6f5',0,.65,0,desk);const top=new THREE.Group();top.position.set(0,1.32,0);top.rotation.x=.75;desk.add(top);mesh(box(1.7,1.12,.14),'#0b3a4a',0,0,0,top);
   const cv=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;const t=new THREE.CanvasTexture(e);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return[e.getContext('2d'),t]};
   const [kk,kt]=cv(512,320),[k,st]=cv(1024,1024);const kp=mesh(new THREE.PlaneGeometry(1.5,.94),'#fff',0,0,.08,top);kp.material=new THREE.MeshBasicMaterial({map:kt});kp.castShadow=false;
   const sg=new THREE.Group();sg.position.set(SC.x,G.floor(SC.x,SC.z),SC.z);sg.rotation.y=.75;sg.scale.setScalar(.64);fix.add(sg);for(const x of [-2.6,2.6])mesh(cyl(.16,.2,1.6,12),'#f4f6f5',x,.8,0,sg);mesh(box(7,.22,1.3),'#0b3a4a',0,.11,0,sg);mesh(box(6.9,6.9,.3),'#0b3a4a',0,4.9,0,sg);
-  const sp=mesh(new THREE.PlaneGeometry(6.5,6.5),'#fff',0,4.9,.16,sg);sp.material=new THREE.MeshBasicMaterial({map:st});sp.castShadow=false;fuse(fix,[kp,sp]);
+  const sp=mesh(new THREE.PlaneGeometry(6.5,6.5),'#fff',0,4.9,.16,sg);sp.material=new THREE.MeshBasicMaterial({map:st});sp.castShadow=false;// The platform inside the big sphere has its own kiosk and screen, showing the same thing
+  {const a=desk.clone(),b=sg.clone();a.position.set(UP.x-SOS.x,0,UP.z-SOS.z);b.position.set(-3.6,0,-4.4);b.rotation.y=.95;b.scale.setScalar(.34);deck.add(a,b);deck.traverse(o=>o.castShadow=false)}
+  fuse(fix,[kp,sp]);
   const F=(k,s,w=600)=>k.font=`${w} ${s}px Overpass,system-ui,sans-serif`;
   function lines(k,t,x,y,w,lh,max){const o=[];let l='';for(const q of t.split(' ')){const n=l?l+' '+q:q;if(k.measureText(n).width>w&&l){o.push(l);l=q}else l=n}o.push(l);if(o.length>max){o.length=max;o[max-1]=o[max-1].replace(/[\s,.;:]*\S*$/,'')+'…'}o.forEach((s,i)=>k.fillText(s,x,y+i*lh));return y+o.length*lh}
   function draw(){
@@ -120,13 +157,13 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
   G.LOG.find(l=>l.id==='globe').t='See the Earth right now, then load a dataset';
   G.SPOT.globe={get n(){return cur?cur.title:'Science sphere'},get p(){return cur?cur.notice||(vid?'':'A still picture of the whole planet.'):busy?`Loading ${busy}…`:err||'This is the Earth right now. It is night where the globe is dark'+(u.hasCloud.value?', and the clouds are from a recent satellite picture.':'.')},
     html:()=>cur?`<p id="tvd">${esc(when())}</p>`:'',wire(){const p=$('card').querySelectorAll('p');p.forEach(e=>{if(!e.textContent&&e.id!=='tvd')e.remove()});const d=$('tvd');if(d)d.hidden=!d.textContent},
-    a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',mine.earth]]
-      :busy?[['Stop loading',mine.earth]]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}]]};
+    a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',mine.earth],way()]
+      :busy?[['Stop loading',mine.earth],way()]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}],way()]};
   G.WIN.globe[1]='The night side is a map of people: coasts, rivers and highways drawn in light. This is where it is night on Earth at this moment.';
   G.globe.tv={...mine,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
 
-  let tick2=0;return{solid:[[SOS.x,SOS.z,4.4,4.4,15.6],[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.7,1.7,5.5]],stop:shut,
-    tick(dt,T){const d=Math.hypot(P.x-SOS.x,P.z-SOS.z),near=d<130&&!G.room;g.visible=d<260;if(T>cloudNext&&d<200)clouds();if(!sharpened&&T>2&&d<200){sharpened=1;sharp()}
+  let tick2=0;return{solid:[[SOS.x,SOS.z,4.4,4.4,15.6],[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.7,1.7,5.5]],stop:shut,spots:()=>globe.in?[{id:'globe',r:1,d:0,air:1}]:[],
+    tick(dt,T){inside();const d=Math.hypot(P.x-SOS.x,P.z-SOS.z),near=d<130&&!G.room;g.visible=d<260;if(T>cloudNext&&d<200)clouds();if(!sharpened&&T>2&&d<200){sharpened=1;sharp()}
       if(vid&&cur){if(near&&want&&vid.paused&&!document.hidden&&vid.readyState>1&&!vid.busy){vid.busy=1;const v=vid;v.play().catch(()=>{want=0;G.adopt(share)}).finally(()=>v.busy=0)}else if(!near&&!vid.paused)vid.pause();if(cur.movie)vid.volume=clamp(1.15-d/90)}
       if((tick2-=dt)>0)return;tick2=.4;const [a,b]=sunAt(new Date());u.sun.value.set(Math.cos(a*DEG)*Math.cos(b*DEG),Math.sin(a*DEG),-Math.cos(a*DEG)*Math.sin(b*DEG));
       if(el.hidden===false&&(G.mode!=='walk'||G.tour))shut();const w=when(),e=$('tvd');if(e&&e.textContent!==w){e.textContent=w;e.hidden=!w}
