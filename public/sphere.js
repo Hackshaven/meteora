@@ -126,7 +126,8 @@ gl_FragColor=vec4(c,1.);
   /* The kiosk and the screen */
   const g=new THREE.Group();S.add(g);const fix=new THREE.Group();g.add(fix);
   const UP={x:SOS.x-4.4,z:SOS.z+3.2},KI={x:-19.3,z:7.2},SC={x:-20.2,z:-6.6},ky=height(KI.x,KI.z),desk=new THREE.Group();desk.position.set(KI.x,Math.max(ky,G.floor(KI.x,KI.z)),KI.z);desk.rotation.y=1.95;fix.add(desk);
-  mesh(cyl(.55,.7,.18,24),'#0b3a4a',0,.09,0,desk);mesh(cyl(.2,.28,1.1,14),'#f4f6f5',0,.65,0,desk);const top=new THREE.Group();top.position.set(0,1.32,0);top.rotation.x=.75;desk.add(top);mesh(box(1.7,1.12,.14),'#0b3a4a',0,0,0,top);
+  mesh(cyl(.55,.7,.18,24),'#0b3a4a',0,.09,0,desk);mesh(cyl(.2,.28,1.03,14),'#f4f6f5',0,.615,-.12,desk);const top=new THREE.Group();top.position.set(0,1.32,0);top.rotation.x=-.75;desk.add(top);mesh(box(.5,.5,.3),'#0b3a4a',0,0,-.16,top);// it leans back, on top of its post, so it faces whoever walks up
+  mesh(box(1.7,1.12,.14),'#0b3a4a',0,0,0,top);
   const cv=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;const t=new THREE.CanvasTexture(e);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return[e.getContext('2d'),t]};
   const [kk,kt]=cv(512,320),[k,st]=cv(1024,1024);const kp=mesh(new THREE.PlaneGeometry(1.5,.94),'#fff',0,0,.08,top);kp.material=new THREE.MeshBasicMaterial({map:kt});kp.castShadow=false;
   const sg=new THREE.Group();sg.position.set(SC.x,G.floor(SC.x,SC.z),SC.z);sg.rotation.y=.75;sg.scale.setScalar(.64);fix.add(sg);for(const x of [-2.6,2.6])mesh(cyl(.16,.2,1.6,12),'#f4f6f5',x,.8,0,sg);mesh(box(7,.22,1.3),'#0b3a4a',0,.11,0,sg);mesh(box(6.9,6.9,.3),'#0b3a4a',0,4.9,0,sg);
