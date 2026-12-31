@@ -41,6 +41,8 @@ MODS.push(G=>{
   G.LOG.push({id:'tor',n:'Tornado Alley',t:'Read the radar and choose when to warn',x:297,z:-154,r:8,look:-.75,sx:330,sz:-172,sy:22});
   G.SPOT.tor={p:'This truck carries a radar. A storm is coming over the prairie, and the town is counting on you. Warn too late and people have no time. Warn for nothing and they may not listen again.',a:()=>[['Watch the storm',start]]};
   G.WIN.tor=['They made it to the basement','','https://www.weather.gov/bmx/radar_aboutnwsradar_keyindicators','What forecasters look for'];
+  // What sound.js needs: where the funnel is, how far down it has come, and how long the siren has been on
+  G.twister=()=>q?{x:st.position.x,z:st.position.z,down:fu.d.value,siren:q.warn===null?0:Math.max(.01,q.t-q.warn)}:null;
   let last=0;return{solid:[[T.x,T.z,2.4,3.6],[356,-176,5,4],[342,-159,3,2.6],[350,-163,3,2.6],[336,-152,3,2.6],[348,-152,3,2.6]],stop(){if(w){w=null;on=0;shows++;G.camera=null;G.busy=0;st.visible=false;G.card()}},
     tick(dt,t){const near=Math.hypot(G.P.x-F.x,G.P.z-F.z)<420;g.visible=tr.visible=near;if(near)dish.rotation.y+=dt*(w?2.4:.6);
       q=w||o;if(q){const w=q,own=q!==o,near=own?1:1-sst(180,320,Math.hypot(G.P.x-F.x,G.P.z-F.z));w.t+=(own?dt:G.dw)*pace(w);const k=w.t/END;st.visible=true;st.position.set(mix(276,392,k),0,mix(-262,-128,k));slab.rotation.y+=dt*(.1+rot()*.5);cm.opacity=sst(0,4,w.t)*(1-sst(END-4,END,w.t));wall.position.y=mix(46,38,hook());wall.rotation.y+=dt*.8;

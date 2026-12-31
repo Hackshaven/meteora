@@ -68,7 +68,9 @@ MODS.push(G=>{
       const g=mix(r.wind,r.gust,Math.pow(.5+.5*Math.sin(G.W*.37+i*2)*Math.sin(G.W*.17+i),2)),a=(r.dir??270)*Math.PI/180;to.wx=-Math.sin(a)*g;to.wz=Math.cos(a)*g;
       for(const n in to)q[n]+=(to[n]-q[n])*e;c.t=r.t;})}
   // Lightning lights up the sky softly, at most once in seven seconds, and never for visitors who ask for less motion
-  const flash=()=>{if(G.calm)return 0;const k=Math.floor(G.W/7),r=Math.abs(Math.sin(k*91.7)*4375.5)%1,t=G.W-k*7-r*4;return r<.5&&t>0&&t<1?Math.exp(-t*5)*Math.min(1,t*20)*1.4:0};
+  // strike says when, on the island's clock, and how far off it is, for the thunder in sound.js. During a storm replay there's one every time
+  const strike=k=>{let r=Math.abs(Math.sin(k*91.7)*4375.5)%1;const far=r*37%1;if(over&&over.r.bolt)r/=2;return r<.5?{at:k*7+r*4,far,wait:.6+far*4}:null};
+  const flash=()=>{if(G.calm)return 0;const s=strike(Math.floor(G.W/7)),t=s?G.W-s.at:-1;return t>0&&t<1?Math.exp(-t*5)*Math.min(1,t*20)*1.4:0};
   // The sea grows or settles slowly, so it never jumps
   const size={h:1.5,p:7,w:8};function seas(dt,k){const sea=seaNow();if(!sea)return;const p=sea.p>=3?sea.p:5*Math.sqrt(sea.h),w=sea.w>=0?sea.w:6*Math.sqrt(sea.h),to={h:clamp(sea.h,.3,12),p:clamp(p,3,13),w:clamp(w,0,25)};let off=0;for(const n in to)off=Math.max(off,Math.abs(to[n]-size[n]));if(off<.001)return;const e=k||1-Math.exp(-dt*(over&&over.sea?.5:.15));for(const n in to)size[n]=off<.02?to[n]:size[n]+(to[n]-size[n])*e;ISLE.size(size.h,size.p,size.w)}
 
@@ -98,7 +100,7 @@ MODS.push(G=>{
     const u=sun(t),day=G.night>.3?'':' The lands share one clock, so it is still day here.';if(u.best<-.8)o.push('The sun does not rise there at this time of year.'+day);else if(u.up<-.8)o.push('The sun is down there now.'+day);return o.join(' ')}
   TWINS.forEach((t,i)=>{G.SPOT['twin'+i]={get n(){return G.replay.title(i)?G.replay.title(i):now[i]&&now[i].saved?'Saved weather from '+t.n:'Live from '+t.n},get p(){return over&&over.i===i?G.replay.text(i):text(i)},html:()=>over&&over.i===i?G.replay.html(i):`<p><a href="https://forecast.weather.gov/MapClick.php?lat=${t.la}&lon=${t.lo}" target="_blank" rel="noopener">See the forecast for ${esc(t.n)}</a></p>`,a:()=>G.replay.acts(i)}});
 
-  G.twins={TWINS,now,signs,read,choose,flash,get sea(){return sea},size,get over(){return over},set over(o){over=o},redraw(){drawn=-1e9},warm,
+  G.twins={TWINS,now,signs,read,choose,flash,strike,get sea(){return sea},size,get over(){return over},set over(o){over=o},redraw(){drawn=-1e9},warm,
     // For tests: put any weather in a land, or any sea, and stop asking for the real ones
     hold(){live=0},set(i,m){live=0;now[i]=read(m,NOW(),'');changed()},seas(h,p,w){live=0;sea={h,p,w,at:NOW(),id:'46050',where:'20 nautical miles offshore'};changed()},settle(){skies(0,1);skies(0,1);seas(0,1)}};
   return{solid:TWINS.map(({sign:[x,z,r]})=>[x,z,.3+2*Math.abs(Math.cos(r)),.3+2*Math.abs(Math.sin(r)),7]),
