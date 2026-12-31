@@ -16,7 +16,13 @@ void main(){vec3 c=texture2D(day,vU).rgb;float n=live*(1.-smoothstep(-.2,.05,dot
 c=c*mix(1.12,.07,n)+texture2D(night,vU).rgb*n*glow;
 float k=dot(texture2D(cloud,vU).rgb,vec3(.2126,.7152,.0722)),a=pow(k,1.8)*.72*hasCloud*live;c=mix(c,vec3(1.-n*.93),mix(a,min(a*1.3,1.),n));
 if(has>.5){vec2 ll=vec2(vU.x*360.-180.,vU.y*180.-90.),q=vec2(mod(ll.x-box.x,360.)/(box.z-box.x),(ll.y-box.y)/(box.w-box.y));if(flip>.5)q.y=1.-q.y;
-if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.){vec2 e=vec2(360./(box.z-box.x),180./(box.w-box.y));vec4 d=textureGrad(data,q,dFdx(vU)*e,dFdy(vU)*e);if(code>.5)d=texture2D(lut,vec2(d.r*255./256.+.5/256.,.5));c=mix(c,d.rgb,d.a);}}
+if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.){vec2 e=vec2(360./(box.z-box.x),180./(box.w-box.y));
+#if __VERSION__ >= 300
+vec4 d=textureGrad(data,q,dFdx(vU)*e,dFdy(vU)*e);
+#else
+vec4 d=texture2D(data,q);
+#endif
+if(code>.5)d=texture2D(lut,vec2(d.r*255./256.+.5/256.,.5));c=mix(c,d.rgb,d.a);}}
 
 #ifndef INSIDE
 c*=.8+.2*clamp(dot(normalize(vN),normalize(vE))*1.6,0.,1.);
@@ -36,13 +42,16 @@ gl_FragColor=vec4(c,1.);
     for(const q of [2.6,5.2])flat(new THREE.RingGeometry(q-.03,q+.03,64),glass(.45,'#ffffff'),.01).material.side=THREE.DoubleSide;
     const rim=flat(new THREE.TorusGeometry(BALL.w,.09,8,96),new THREE.MeshBasicMaterial({color:'#dff6ff',fog:false}),0);rim.renderOrder=1}
   globe.in=globe.eye=0;globe.shell=shell;
-  const mid=new V(SOS.x,BALL.y,SOS.z),off=new V(),within=(v,r)=>{off.copy(v).sub(mid);if(off.length()>r)v.copy(mid).add(off.setLength(r))};
-  // The camera stays inside with you. Looking up tips the view instead of sinking the camera through the platform
-  globe.view=(f,want,yaw,pitch)=>{const p=Math.max(pitch,.14),D=want.distanceTo(f),x=Math.sin(yaw),z=Math.cos(yaw);want.set(f.x+x*Math.cos(p)*D,f.y+Math.sin(p)*D,f.z+z*Math.cos(p)*D);
-    if(pitch<p)f.set(want.x-x*Math.cos(pitch)*D,want.y-Math.sin(pitch)*D,want.z-z*Math.cos(pitch)*D);within(want,18.4)};
+  const mid=new V(SOS.x,BALL.y,SOS.z),off=new V(),back=new V();
+  globe.holds=p=>Math.hypot(p.x-SOS.x,p.y+1-BALL.y,p.z-SOS.z)<20;// whether somebody is in here
+  // The camera stays inside with you: near the wall it comes closer instead of going through, and you're not drawn if it gets too close.
+  // Looking up tips the view instead of sinking the camera through the platform
+  globe.view=(f,want,yaw,pitch)=>{const p=Math.max(pitch,.14),D=want.distanceTo(f),x=Math.sin(yaw),z=Math.cos(yaw),R=18.9;back.set(x*Math.cos(p),Math.sin(p),z*Math.cos(p));off.copy(f).sub(mid);if(off.length()>R)off.setLength(R);
+    const b=off.dot(back),t=Math.min(D,Math.sqrt(Math.max(0,b*b+R*R-off.lengthSq()))-b);want.copy(mid).add(off).addScaledVector(back,t);G.me.g.visible=G.cam.position.distanceTo(f)>2.4;
+    f.set(want.x-x*Math.cos(pitch)*D,want.y-Math.sin(pitch)*D,want.z-z*Math.cos(pitch)*D)};
   const rise=()=>G.fade(()=>{if(G.mode!=='walk'||G.tour||G.room)return;G.drop();P.x=SOS.x+3.4;P.z=SOS.z;P.y=BALL.deck;P.fly=P.air=P.v=P.vy=0;P.h=-Math.PI/2;G.yaw=Math.PI/2;G.pitch=.1;G.jump();G.say(phone?'Drag to look all around you':'Drag to look all around you. Press F to fly',5)}),fall=()=>G.go(G.LOG.find(l=>l.id==='globe'));
   const way=()=>globe.in?['Back to the ground',fall]:['Go inside the globe',rise];
-  let crisp=0,tuck=0,atUp=0;
+  const lit=o=>o.layers.enable(1);let crisp=0,tuck=0,atUp=0;
   function inside(){
     const r=G.mode==='walk'&&!G.room&&!G.tour&&!G.camera?Math.hypot(P.x-SOS.x,P.y+1-BALL.y,P.z-SOS.z):99,now=r<(globe.in?20.2:19.8)?1:0;
     if(now!==globe.in){globe.in=now;shell.visible=deck.visible=!!now;dome.material.colorWrite=dome.material.depthWrite=!now;document.body.classList.toggle('inball',!!now);tuck=1;refresh();if(!now)G.pitch=Math.max(G.pitch,-.35);
@@ -50,8 +59,10 @@ gl_FragColor=vec4(c,1.);
     if(now){shell.children[0].rotation.copy(ball0.rotation);
       if(!P.fly&&P.y<BALL.deck-.6||!P.fly&&Math.hypot(P.x-SOS.x,P.z-SOS.z)>=BALL.w){P.fly=1;G.say('Land on the glass platform, or fly out through the wall',4)}
       const a=P.x-UP.x,b=P.z-UP.z,q=Math.hypot(a,b);if(q<1.1&&q>.01&&P.y>BALL.deck-2&&P.y<BALL.deck+2){P.x=UP.x+a/q*1.1;P.z=UP.z+b/q*1.1}}
-    // With the camera in here nothing outside can be seen, so it isn't drawn, and the shadows wait
-    const eye=now&&G.cam.position.distanceTo(mid)<19.6?1:0;if(eye!==globe.eye){globe.eye=eye;G.cam.far=eye?60:7000;G.cam.updateProjectionMatrix();G.R.shadowMap.autoUpdate=!eye;for(const c of globe.g.children)if(c!==shell)c.visible=!eye}
+    // With the camera in here nothing outside can be seen, so the camera only draws what's on layer 1, and the shadows wait.
+    // The lights are on it too, because a different number of lights would rebuild every material
+    const eye=now&&G.cam.position.distanceTo(mid)<19.6?1:0;if(eye!==globe.eye){globe.eye=eye;G.cam.far=eye?60:7000;G.cam.updateProjectionMatrix();G.R.shadowMap.autoUpdate=!eye;G.cam.layers.set(eye);if(eye){S.traverse(o=>o.isLight&&o.layers.enable(1));for(const o of [shell,deck,G.me.g])o.traverse(lit)}}
+    if(eye&&G.people)G.people.traverse(lit);
     // The picture is the point in here, so the card stays folded until you step up to the kiosk
     const by=now&&!P.fly&&Math.hypot(P.x-UP.x,P.z-UP.z)<2.4?1:0;if(by!==atUp){atUp=by;tuck=by?2:1}
     if(tuck&&G.cardId==='globe'){G.fold(tuck===2||!now?0:1);tuck=0}}
@@ -62,7 +73,7 @@ gl_FragColor=vec4(c,1.);
   const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   globe.turn=dt=>{const e=1-Math.exp(-dt*2.2);ball0.rotation.x+=(tilt-ball0.rotation.x)*e;if(spin)ball0.rotation.y+=dt*.12;else if(lonTo!==null)ball0.rotation.y+=angle(ball0.rotation.y,-Math.PI/2-lonTo*DEG)*e};
   // Sharper maps than the ones in art.js, once somebody is close enough to see them
-  const sharp=(w=2048)=>{const B='https://terraviz.zyra-project.org/assets/basemaps/earth_';pic(B+'diffuse_'+w+'.jpg',t=>{if(w<crisp*4096)return t.dispose();u.day.value.dispose();u.day.value=t});pic(B+'lights_'+w+'.jpg',t=>{if(w<crisp*4096)return t.dispose();u.night.value.dispose();u.night.value=t;u.glow.value=1.5})};let sharpened=0;
+  const sized=[0,0],sharp=(w=2048)=>{const B='https://terraviz.zyra-project.org/assets/basemaps/earth_';pic(B+'diffuse_'+w+'.jpg',t=>{if(w<sized[0])return t.dispose();sized[0]=w;u.day.value.dispose();u.day.value=t});pic(B+'lights_'+w+'.jpg',t=>{if(w<sized[1])return t.dispose();sized[1]=w;u.night.value.dispose();u.night.value=t;u.glow.value=1.5})};let sharpened=0;
   // A new cloud picture comes out every ten minutes
   let cloudAt=null,cloudNext=3;async function clouds(){cloudNext=G.T+600;try{const r=await fetch(CLOUDS,{cache:'no-cache'});if(!r.ok)return;const m=Date.parse(r.headers.get('Last-Modified'));if(cloudAt&&m===+cloudAt)return;const w=phone?2048:4096,b=await createImageBitmap(await r.blob(),{resizeWidth:w,resizeHeight:w/2,imageOrientation:'flipY'}),t=raw(new THREE.Texture(b));t.flipY=false;t.needsUpdate=true;if(u.cloud.value!==blank)u.cloud.value.dispose();u.cloud.value=t;u.hasCloud.value=1;cloudAt=m?new Date(m):null;refresh()}catch{}}
 

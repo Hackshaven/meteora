@@ -111,7 +111,7 @@ The white sphere above the globe shows the same picture on the inside. Fly in th
 
 Both spheres use the same textures, so a video is loaded and decoded once. Seen from within, a globe's map runs backward, so the inner shell is mirrored (`shell` in `sphere.js`) and copies the small globe's rotation. East stays on the right, and whatever faces the kiosk outside is straight ahead of you inside. `BALL` in `land.js` holds the sizes.
 
-While the camera is in there, nothing outside is drawn. `globe3` in `tests/` goes in and out, checks which way round the map is, and takes pictures.
+While the camera is in there, it only draws what's on layer 1 (the shell, the platform and people), so nothing outside costs anything. Anything new inside has to be put on that layer too. `globe3` in `tests/` goes in and out, checks which way round the map is, and takes pictures. `visit10` checks two visitors in there together.
 
 ## Waves offshore
 
