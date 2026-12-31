@@ -26,6 +26,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
 | `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
 | `hunt.js` | Treasure hunt and cave |
+| `sound.js` | Everything you can hear, and the speaker button |
 | `stories.js`, `stories-data.js` | Data stories, the Today on Meteora board and the Battery tide gauge, and the saved records they use |
 | `nav.js`, `tour.js` | Map and compass, guided tour (`STOPS`) |
 | `company.js` | Visiting together: other people, waving, group tours, and keeping the exhibits the same for everyone |
@@ -114,6 +115,19 @@ The shader moves the surface, and `SWELL.at` does the same sums for the buoy, th
 `makeWater` in `ocean.js` draws the island's own sea, `ISLE`, from 16 waves. The open east side, where the Storm Coast is, gets the seas that buoy 46050 off Newport, Oregon is measuring. If that buoy is quiet, the next ones along the coast stand in. The west side lies in the island's shelter and stays at about a foot and a half. `ISLE.size` sets all of this. Waves shrink where the water gets shallow, then rise again as surf that follows the shoreline. The sea floor's height and the distance from shore come from a table that `makeLand` fills in.
 
 `waterAt(x, z)` gives the height of the water with its waves. Use it to place anything that rides on them, such as a boat (`afloat` does that) or a swimmer. `stillAt` leaves the waves out. Use it for yes or no questions, such as whether someone is deep enough to swim or was caught by the tsunami, so a passing wave doesn't flip the answer. `makeWater` and `waterAt` do the same sums, so change both together. If frames come slowly while you walk, swim or fly, the sea switches to a simpler version. `isle2` in `tests/` checks the wave heights and that the drawn sea matches `waterAt`, and `isle1` and `isle3` take pictures.
+
+## Sound
+
+The island is silent until a visitor taps the speaker button, at the top of the screen or on a tour's card. Every visit starts silent. There are no recordings to download: `sound.js` makes each noise from filtered noise and a few tones, on the browser's audio thread.
+
+- **Weather:** wind follows the live wind and gusts in the land you're in, and rain follows its report. Thunder comes a few seconds after a flash you can see, only when the report has a thunderstorm in it. Of the five storm replays, only Norman's does. Snow makes no sound.
+- **Sea:** surf is as loud as buoy 46050's waves are high, and each crash is timed to the line of surf at the nearest shore. The west side stays gentle. Offshore, the sea follows that buoy instead.
+- **Under water:** sound from above goes dull and quiet. The reef crackles with snapping shrimp and goes quieter when it has bleached, and the orcas in the kelp forest call while there are any.
+- **Rides, exhibits and wildlife:** the P-3's engines, the monorail, the submersible, the workboat, the rocket, the tornado and the town's siren, the tsunami and the beach's siren, the balloon's pop, splitting ice and gulls. On the balloon, the world fades out as the air thins.
+
+`listen()` looks at the island about ten times a second and says how loud each part should be. `voice()` turns that into sound. To add a noise that lasts, add it to `PART` and call `put` in `listen`. For one that happens once, add it to `HIT` and push it onto `hits`. A part is only built while it can be heard.
+
+`sound1` in `tests/` checks what's heard where. `record` saves each place to a sound file in `tests/out`, so you can listen without the island, and prints how loud it is. `ONLY=gale,reef node tests/run.js d:record` picks some of them. Phone speakers play very little below 400 Hz, so give every sound something above that.
 
 ## Data stories
 

@@ -126,6 +126,7 @@ MODS.push(G=>{
   const chase=(cam,ct)=>{const up=clamp((r.position.y-20)/300);cam.position.set(PAD39.x+mix(20,30,up),mix(13,r.position.y-6,sst(0,.25,up)),PAD39.z+mix(36,34,up));ct.set(r.position.x,r.position.y+9,r.position.z)};
   // Others near the pad see the rocket go too
   let rl=0,gone=0;G.shares.launch={event:1,near:()=>!G.space,get:()=>[1],key:()=>gone,set(s,at,who){if(performance.now()-at>20000)return;home();rl=at;if(who&&G.mode==='walk'&&Math.hypot(G.P.x-PAD39.x,G.P.z-PAD39.z)<260)G.say(who+' is launching a rocket',4)}};
+  G.rocket=()=>({p:r.position,on:fl.visible&&r.visible});
   function rise(t,dt){const k=clamp(t/19),y=t<0?0:560*Math.pow(k,1.9);r.position.set(PAD39.x+(t<0?0:(G.calm?0:Math.sin(t*30)*.04*(1-k))),7.6+y,PAD39.z);fl.visible=t>-.6;fl.scale.set(1,1+.25*Math.sin(t*40),1);
     if(t>-.6&&t<9&&puff.length<70)puff.push({x:r.position.x+(Math.random()-.5)*(t<2?14:3),y:t<2?8.5+Math.random()*2:r.position.y-4,z:r.position.z+(Math.random()-.5)*(t<2?14:3),s:.6});sm.visible=true;for(let i=0;i<70;i++){const p=puff[i];if(p)p.s+=dt*1.5;so.position.set(p?p.x:0,p?p.y:-90,p?p.z:0);so.scale.setScalar(p?Math.min(p.s,5):.001);so.updateMatrix();sm.setMatrixAt(i,so.matrix)}sm.instanceMatrix.needsUpdate=true;
     if(t>9.5)bo.forEach((b,i)=>{const q=t-9.5;b.position.x=(i?1:-1)*(1.75+q*3);b.position.y=5.2-q*q*4;b.rotation.z=(i?-1:1)*q*.5});if(t>13.5)fair.forEach((f,i)=>{const q=t-13.5;f.position.z=(i?1:-1)*q*4;f.position.y=17.5-q*q*2;f.rotation.x=(i?1:-1)*q*.7});
