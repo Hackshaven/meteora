@@ -50,8 +50,8 @@ function makeClouds(scene){
   float texLevel(float c){${LEVELS.map(([a,l],i)=>i?`if(c<=${a.toFixed(3)})return mix(${LEVELS[i-1][1].toFixed(4)},${l.toFixed(4)},(c-${LEVELS[i-1][0].toFixed(3)})/${(a-LEVELS[i-1][0]).toFixed(3)});`:'').join('')}return ${LEVELS[LEVELS.length-1][1].toFixed(4)};}
   void main(){`));
 
-  const mu={chart:{value:chart.texture[0]},extra:{value:chart.texture[1]},lump:{value:lumps(64)},mid:cu.mid,off:cu.off,t:U.t,sun:U.sun,eye:{value:new V()},inv:{value:new THREE.Matrix4()},sunC:{value:new C()},skyC:{value:new C()},gndC:{value:new C()},low:SKY.low,top:SKY.top,far:{value:900},lo:{value:0},hi:{value:TOP},wet:{value:0},bolt:{value:new THREE.Vector4()},high:{value:0},wind:cu.wind,turn:cu.turn,cell:cu.cell,steps:{value:90}};
-  const MARCH=pass(mu,`uniform sampler2D chart,extra;uniform sampler3D lump;uniform vec2 mid,off,wind,turn;uniform vec3 sun,eye,sunC,skyC,gndC,low,top;uniform mat4 inv;uniform float t,far,lo,hi,wet,high,steps;uniform vec4 bolt,cell;
+  const mu={chart:{value:chart.texture[0]},extra:{value:chart.texture[1]},lump:{value:lumps(64)},mid:cu.mid,off:cu.off,t:U.t,sun:U.sun,eye:{value:new V()},inv:{value:new THREE.Matrix4()},sunC:{value:new C()},skyC:{value:new C()},gndC:{value:new C()},low:SKY.low,top:SKY.top,far:{value:900},lo:{value:0},hi:{value:TOP},wet:{value:0},bolt:{value:new THREE.Vector4()},high:{value:0},wind:cu.wind,turn:cu.turn,cell:cu.cell,steps:{value:90},near:{value:new V(14,95,.12)}};
+  const MARCH=pass(mu,`uniform sampler2D chart,extra;uniform sampler3D lump;uniform vec2 mid,off,wind,turn;uniform vec3 sun,eye,sunC,skyC,gndC,low,top;uniform mat4 inv;uniform float t,far,lo,hi,wet,high,steps;uniform vec3 near;uniform vec4 bolt,cell;
   vec4 C0;
   vec3 local(vec3 p){vec3 q=vec3(p.x-off.x,p.y-t*.5,p.z-off.y);if(cell.z>.01){vec2 d=p.xz-cell.xy;if(dot(d,d)<5200.){float c=cos(turn.x),s=sin(turn.x);q.xz=vec2(c*d.x-s*d.y,s*d.x+c*d.y);}}return q;}
   // How thick the cloud is at p, from 0 to 1. fine: carve the small lumps too
@@ -68,7 +68,7 @@ function makeClouds(scene){
         // At the edge of a cloud, step back and find where it starts, so its outline is crisp
         if(d>.003&&out1){out1=false;float u=x-st,w=x;for(int k=0;k<4;k++){float m=.5*(u+w);if(dens(eye+r*m,lod,true)>.003)w=m;else u=m;}x=max(tn,w)+.6;p=eye+r*x;d=dens(p,lod,true);}else if(d<=.003)out1=true;st=max(4.,x*.014);
         float b=C0.z*160.+20.,H=C0.y*${TOP}.;
-        if(d>.003){d*=mix(.12,1.,smoothstep(14.,95.,x));float s=0.,l=7.,q=0.;for(int k=0;k<5;k++){q+=l;s+=dens(p+sun*(q-l*.5),lod+1.,false)*l;l*=1.75;}
+        if(d>.003){d*=mix(near.z,1.,smoothstep(near.x,near.y,x));float s=0.,l=7.,q=0.;for(int k=0;k<5;k++){q+=l;s+=dens(p+sun*(q-l*.5),lod+1.,false)*l;l*=1.75;}
           s*=.06;
           float z=clamp((p.y-b)/max(H,20.),0.,1.),over=max(0.,b+H-p.y),lit=(exp(-s)*.62+exp(-s*.28)*.3+exp(-s*.07)*.13)*P;
           float am=mix(.5,1.,z)*mix(1.,.2,1.-exp(-over*.0085));vec3 e=sunC*lit+skyC*am+gndC*(1.-z)*exp(-(p.y-b)*.03);
@@ -92,18 +92,19 @@ function makeClouds(scene){
   lay.frustumCulled=false;lay.renderOrder=2.5;lay.castShadow=lay.receiveShadow=false;scene.add(lay);
 
   /* Weather in, picture out */
-  const lands=AT.map(([x,z])=>({x,z,cover:0,wet:0,storm:0,base:112})),cell={x:0,z:0,on:0,wall:0,turn:0},sky={cover:.5,wet:0,base:112,wind:[-6,0],high:0,far:900,flash:0};
+  const lands=AT.map(([x,z])=>({x,z,cover:0,wet:0,storm:0,base:112})),cell={x:0,z:0,on:0,wall:0,turn:0},sky={cover:.5,wet:0,base:112,wind:[-6,0],high:0,far:900,flash:0,back:0};
   const buf=new THREE.Vector2(),dir=new V(1,0,0);let level=0,late=0,then=0,seen=0;const SIZE=[1,.6,.3];
   // Where a base this many feet up sits above the island. Heights are squeezed, but a low ceiling still looks lower than a high one
   const baseOf=ft=>84+58*Math.sqrt(clamp((ft??4500)/12000));
-  // Clouds get blurrier before they make the island stutter. now: the time in milliseconds
-  function pace(now){const d=now-then;then=now;if(d>1500||d<=0)return;if(++seen<6)return;late=mix(late,d,.08);if(seen>(late>140?14:70)&&late>30&&level<SIZE.length-1){level++;seen=0;late=0}}
+  // back: 1 keeps clouds away from the camera, so they don't cover the words on the title screen
+  // Clouds get blurrier before they make the island stutter. A phone saving power draws 30 times a second, and that isn't stuttering. now: the time in milliseconds
+  function pace(now){const d=now-then;then=now;if(d>1500||d<=0)return;if(++seen<6)return;late=mix(late,d,.08);if(seen>(late>140?14:70)&&late>37&&level<SIZE.length-1){level++;seen=0;late=0}}
   function draw(R,cam,{sun,hemi,dt,own=1}){if(!lay.visible)return;
     const [wx,wz]=sky.wind,v=Math.hypot(wx,wz);cu.off.value.x+=wx*.55*dt;cu.off.value.y+=wz*.55*dt;if(v>.5){const e=1-Math.exp(-dt*.3);cu.wind.value.x=mix(cu.wind.value.x,wx/v,e);cu.wind.value.y=mix(cu.wind.value.y,wz/v,e);cu.wind.value.normalize()}
     const cell2=SPAN/N;cu.mid.value.set(Math.round(cam.position.x/cell2)*cell2,Math.round(cam.position.z/cell2)*cell2);
     let storm=0,wet=sky.cover>.5?sky.wet:0,lo=sky.base,hi=sky.base+130;lands.forEach((l,i)=>{const s=own?l.storm:0;cu.land.value[i].set(l.x,l.z,l.cover,l.wet);cu.more.value[i].set(l.base,s,own?1:0,0);if(own){storm=Math.max(storm,s);wet=Math.max(wet,l.wet,s);lo=Math.min(lo,l.base);hi=Math.max(hi,l.base+150)}});
     cu.sea.value.set(sky.cover,sky.wet,sky.base,0);cu.cell.value.set(cell.x,cell.z,cell.on,cell.wall);cu.turn.value.set(cell.turn,0);if(cell.on>.01){storm=1;wet=1;lo=30}
-    if(storm>.01)hi=TOP;mu.lo.value=wet>.02?0:lo-18;mu.hi.value=Math.min(TOP,hi);mu.wet.value=wet;mu.high.value=sky.high;mu.far.value=sky.far*1.35;
+    if(storm>.01)hi=TOP;mu.lo.value=wet>.02?0:lo-18;mu.hi.value=Math.min(TOP,hi);mu.wet.value=wet;mu.high.value=sky.high;mu.far.value=sky.far*1.35;mu.near.value.set(mix(14,300,sky.back),mix(95,520,sky.back),.12*(1-sky.back));
     mu.sunC.value.copy(sun.color).lerp(WHITE,.55).multiplyScalar(sun.intensity/2.6*.92);const h=Math.min(hemi.intensity,1.6)/1.5;mu.skyC.value.copy(SKY.low.value).lerp(SKY.top.value,.25).lerp(COOL,.45).multiplyScalar(h*.7);mu.gndC.value.copy(hemi.groundColor).multiplyScalar(h*.12);
     let b=-1;if(sky.flash>.01){lands.forEach((l,i)=>{if(own&&l.storm>.2&&(b<0||l.storm>lands[b].storm))b=i});if(b>=0)mu.bolt.value.set(lands[b].x+25*Math.sin(sky.spot*9),190+60*Math.sin(sky.spot*5),lands[b].z+25*Math.cos(sky.spot*7),sky.flash*lands[b].storm*1.1)}if(b<0)mu.bolt.value.w=0;
     cam.updateMatrixWorld();mu.eye.value.copy(cam.position);mu.inv.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).invert();mu.steps.value=phone||level?76:100;
