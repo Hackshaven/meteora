@@ -265,7 +265,7 @@ function step(dt){T+=dt;U.t.value=T;if(quiet)warp+=dt*1000;{const c=clock();W=c/
   if(quiet)return;drawSigns();sky2(dt);R.render(S,cam);
   if(++frames===120){const f=(performance.now()-t0)/120;if(f>34){R.setPixelRatio(Math.min(devicePixelRatio,1));if(f>50)R.shadowMap.enabled=false;fit()}}if(frames===1)t0=performance.now()}
 // The clouds over open water follow the weather around you, and each land's follow its own
-function sky2(dt){const q=clouds.sky,on=$("play").hidden===false;q.cover=air('deck');q.high=air('high');q.wet=air('wet');q.base=clouds.baseOf(air('base'));q.wind=wx.wind;q.far=S.fog.far;q.back=mix(q.back,on?0:1,jump||!on?1:1-Math.exp(-dt*1.5));q.flash=G.twins?G.twins.flash():0;q.spot=Math.floor(W/7);clouds.draw(R,cam,{sun,hemi,dt,own:wx.storm.visible})}
+function sky2(dt){const q=clouds.sky,on=$("play").hidden===false;q.cover=air('deck');q.high=air('high');q.wet=air('wet');q.base=clouds.baseOf(air('base'));q.wind=wx.wind;q.far=S.fog.far;q.part=clamp(G.night);q.back=mix(q.back,on?0:1,jump||!on?1:1-Math.exp(-dt*1.5));q.flash=G.twins?G.twins.flash():0;q.spot=Math.floor(W/7);clouds.draw(R,cam,{sun,hemi,dt,own:wx.storm.visible})}
 let jump=1,iceWin=0,quiet=0;
 function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?68:58;cam.updateProjectionMatrix()}addEventListener('resize',fit);fit();
 // One picture from straight above becomes the map in the field log

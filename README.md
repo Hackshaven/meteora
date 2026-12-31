@@ -92,12 +92,12 @@ The lands share one clock, so it's day in all of them, even when it's night at t
 | --- | --- |
 | Few, scattered, broken | Cumulus with flat bases, filling about that share of the sky |
 | Overcast | One gray sheet, thicker and darker when it rains |
-| Thunderstorm | A tower with an anvil spreading downwind, rain under it and lightning inside |
-| Based at 15,000 feet or higher | Thin streaks of ice cloud |
+| Thunderstorm | A tower with an anvil, rain under it and lightning inside |
+| Based at 20,000 feet or higher | Thin streaks of ice cloud |
 
-A lower reported base is lower here too, though heights are squeezed to fit the island. The cloud shapes are made up. Only their kind, amount and height come from the reports.
+A lower reported base is lower here too, though heights are squeezed to fit the island. The cloud shapes are made up. The amount, the height, the rain and the thunderstorms come from the reports. Airports don't report what kind of cloud it is, so drawing partly cloudy skies as cumulus is a choice, and one height is used for all of a land's low clouds: that of the layer covering the most. Anvils really spread with the wind up at the storm's top. Here they follow the wind at the ground, which is the only one reported. When the aurora is out, the clouds thin so you can see it.
 
-They're drawn at half the screen's detail or less, and get blurrier if frames come slowly. `sky1` in `tests/` takes pictures of each kind of sky. `sky2` measures how much of the sky the clouds fill, and prints new `LEVELS` for `clouds.js` if you change their shapes.
+They're drawn at half the screen's detail or less, and get blurrier if frames come slowly. `sky1` in `tests/` takes pictures of each kind of sky. `sky3` checks odd reports, the aurora and stutters. `sky2` measures how much of the sky the clouds fill, and prints new `LEVELS` for `clouds.js` if you change their shapes.
 
 ### Storm replays
 
