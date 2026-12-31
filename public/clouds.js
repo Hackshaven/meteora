@@ -2,7 +2,7 @@
 //   1. draw() turns the weather into a chart of the sky from above: where there's cloud, how low it starts, how tall it grows, where it rains
 //   2. MARCH follows the rays through that chart into a small picture, carving the edges with a block of 3D noise
 //   3. The picture is laid over the island, behind whatever is nearer than the clouds
-// The kinds of cloud come from the reports in twins.js. Broken cover is cumulus, with flat bases where rising air reaches its dew point. A full
+// The amount and height of the clouds come from the reports in twins.js, which don't say what kind they are. Broken cover is drawn as cumulus, with flat bases where rising air reaches its dew point. A full
 // cover is a gray sheet, thicker when it rains. A thunderstorm is a tower with an anvil, where the air stops rising and spreads out downwind.
 function makeClouds(scene){
   // The land and trees were placed with numbers drawn after the old clouds took theirs. Drawing the same amount keeps everything where it was
@@ -43,7 +43,7 @@ function makeClouds(scene){
       rain=max(rain,a*smoothstep(.75,.25,r+.35*(fb(d/18.)-.5)));vec2 g=d-wind*70.;float x=dot(g,wind)/190.,y=dot(g,vec2(-wind.y,wind.x))/125.;anvil=max(anvil,a*smoothstep(1.,.1,length(vec2(x,y))+.5*(fb(g/70.)-.5)));}
     // The storm over Tornado Alley turns as one. Under it the base is low and grooved, with a wall cloud where the funnel comes down
     if(cell.z>.01){vec2 d=p-cell.xy;float r=length(d);if(r<260.){float ca=cos(turn.x),sa=sin(turn.x);vec2 g=vec2(ca*d.x-sa*d.y,sa*d.x+ca*d.y);float z=clamp(1.15-r/64.+(fb(g/26.)-.5)*.5,0.,1.)*cell.z;
-      if(z>.01){float th=atan(g.y,g.x);k=max(k*.3,smoothstep(0.,.3,z));b=mix(b,47.+4.*sin(th*2.+log(r+4.)*7.)*smoothstep(8.,24.,r)*smoothstep(64.,40.,r)+(1.-z)*9.,smoothstep(0.,.05,z));b-=cell.w*11.*smoothstep(17.,9.,r+4.*(fb(g/7.)-.5));T=max(T,(${TOP}.-b)*pow(z,.32)*smoothstep(0.,.1,z));dark=max(dark,z);}
+      if(z>.01){float th=atan(g.y,g.x);k=max(k*.3,smoothstep(0.,.3,z));b=mix(b,47.+4.*sin(th*2.+log(r+4.)*7.)*smoothstep(8.,24.,r)*smoothstep(64.,40.,r)+(1.-z)*9.,smoothstep(0.,.05,z));b-=cell.w*18.*smoothstep(27.,15.,r+7.*(fb(g/9.)-.5));T=max(T,(${TOP}.-b)*pow(z,.32)*smoothstep(0.,.1,z));dark=max(dark,z);}
       // Its rain falls to the northeast, clear of the rising air
       vec2 f=d-vec2(48.,-58.);rain=max(rain,cell.z*smoothstep(1.,.45,length(f)/46.+.5*(fb(d/14.)-.5)));vec2 a=d-vec2(70.,-40.);anvil=max(anvil,cell.z*smoothstep(1.,.1,length(a/vec2(200.,140.))+.5*(fb(a/70.)-.5)));}}
     o0=vec4(k,T/${TOP}.,(b-20.)/160.,n);o1=vec4(anvil,rain,dark,1.);}`.replace('LEVEL',()=>`texLevel(c)`).replace('void main(){',()=>`// How high the noise has to be for a cloud, so that the clouds fill this share of the sky. Measured, and checked by sky2 in tests/
@@ -72,6 +72,7 @@ function makeClouds(scene){
         float b=C0.z*160.+20.,H=C0.y*${TOP}.;
         // Longer steps through the open air and rain under the clouds, or a low ray would run out before it reaches them
         if(d<=.003&&p.y<b-4.)st=max(st,r.y>0.?min(36.,(b-4.-p.y)/r.y*.25):min(36.,12.+x*.05));
+        if(cell.z>.01&&p.y<60.&&distance(p.xz,cell.xy)<75.)st=min(st,7.);
         if(d>.003){d*=mix(near.z,1.,smoothstep(near.x,near.y,x));float s=0.,l=7.,q=0.;for(int k=0;k<5;k++){q+=l;s+=dens(p+sun*(q-l*.5),lod+1.,false)*l;l*=1.75;}
           s*=.06;
           float z=clamp((p.y-b)/max(H,20.),0.,1.),over=max(0.,b+H-p.y),lit=(exp(-s)*.62+exp(-s*.28)*.3+exp(-s*.07)*.13)*P;
@@ -105,7 +106,7 @@ function makeClouds(scene){
   // One long pause, such as a dataset loading, doesn't count for much. After 20 quick seconds they sharpen again, but only twice, so they don't flicker
   function pace(now){const d=now-then;then=now;if(d>1500||d<=0)return;late=mix(late,Math.min(d,60),.08);bad=late>37?bad+d:0;good=late<22?good+d:0;if(bad>2500&&level<SIZE.length-1){level++;bad=late=0}else if(good>2e4&&level&&rose<2){level--;rose++;good=0}}
   function draw(R,cam,{sun,hemi,dt,own=1}){if(!show){then=0;return}
-    const [wx,wz]=sky.wind,v=Math.hypot(wx,wz);cu.off.value.x+=wx*.55*dt;cu.off.value.y+=wz*.55*dt;if(v>.5){const w=cu.wind.value,a=Math.atan2(w.y,w.x),d=Math.atan2(wz,wx)-a,b=a+Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt));w.set(Math.cos(b),Math.sin(b))}
+    const [wx,wz]=sky.wind,v=Math.hypot(wx,wz);cu.off.value.x+=wx*.55*dt;cu.off.value.y+=wz*.55*dt;if(v>.5){const w=cu.wind.value,a=Math.atan2(w.y,w.x),d=Math.atan2(wz,wx)-a,b=a+Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt*.6));w.set(Math.cos(b),Math.sin(b))}
     const cell2=SPAN/N;cu.mid.value.set(Math.round(cam.position.x/cell2)*cell2,Math.round(cam.position.z/cell2)*cell2);
     // part: 1 opens the sky for the aurora, which is far above every cloud. With no clouds at all there's nothing to draw
     const open=1-.85*sky.part;some=cell.on>.01||(own&&lands.some(l=>l.cover*open>.02||l.storm>.01))||sky.cover*open>.02||sky.high*open>.01;lay.visible=some;if(!some){then=0;return}

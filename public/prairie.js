@@ -13,8 +13,8 @@ MODS.push(G=>{
   // The storm itself is drawn by clouds.js. This is the funnel under it
   const st=new THREE.Group();st.visible=false;S.add(st);const cell=G.clouds.cell;
   const fu={t:U.t,d:{value:0},a:{value:1}},pf=[];for(let i=0;i<=30;i++){const k=i/30;pf.push(new THREE.Vector2(1.1+8*Math.pow(k,2.4)+.5*k,k*38))}
-  const fun=mesh(new THREE.LatheGeometry(pf,40),new THREE.ShaderMaterial({uniforms:fu,transparent:true,side:THREE.DoubleSide,depthWrite:false,vertexShader:`uniform float t,d;varying vec3 p;varying vec3 n;void main(){p=position;vec3 q=position;float k=q.y/38.;q.y=mix(38.,q.y,d);q.x+=2.6*sin(k*3.+t*.9)*(1.-k);q.z+=2.2*cos(k*2.6+t*.7)*(1.-k);n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,fragmentShader:`uniform float t,a;varying vec3 p,n;${NOISE}
-    void main(){float th=atan(p.z,p.x)+t*3.4+p.y*.13;float k=n3(vec3(cos(th)*2.4,p.y*.25-t*.5,sin(th)*2.4));gl_FragColor=vec4(mix(vec3(.25,.27,.29),vec3(.58,.6,.6),k),a*(.62+.38*k));
+  const fun=mesh(new THREE.LatheGeometry(pf,40),new THREE.ShaderMaterial({uniforms:fu,transparent:true,side:THREE.DoubleSide,depthWrite:false,vertexShader:`uniform float t,d;varying float h;varying vec3 p;varying vec3 n;void main(){p=position;vec3 q=position;float k=q.y/38.;q.y=mix(38.,q.y,d);h=q.y;q.x+=2.6*sin(k*3.+t*.9)*(1.-k);q.z+=2.2*cos(k*2.6+t*.7)*(1.-k);n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,fragmentShader:`uniform float t,a;varying float h;varying vec3 p,n;${NOISE}
+    void main(){float th=atan(p.z,p.x)+t*3.4+p.y*.13;float k=n3(vec3(cos(th)*2.4,p.y*.25-t*.5,sin(th)*2.4));gl_FragColor=vec4(mix(vec3(.25,.27,.29),vec3(.58,.6,.6),k),a*(.62+.38*k)*(1.-smoothstep(29.,37.,h)));// its top is lost in the wall cloud
     #include <colorspace_fragment>
     }`}),0,0,0,st);fun.castShadow=fun.receiveShadow=false;fun.frustumCulled=false;fun.renderOrder=3;
   const deb=[];for(let i=0;i<46;i++)deb.push({x:0,y:0,z:0,s:.3+(i%4)*.18});const dm=scatter(st,box(1,.4,1),lam('#7a6248'),deb,false),dv=new THREE.Object3D();dm.visible=false;
