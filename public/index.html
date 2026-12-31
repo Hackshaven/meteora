@@ -21,7 +21,7 @@ h1,h2,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}
 #start p{font-size:clamp(17px,2.2vw,21px);max-width:44ch}
 #start button{background:var(--coral);color:#210b02;font-size:19px;min-height:56px;padding:14px 28px}#start small{font-size:14px;max-width:60ch;opacity:.9}
 #top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
-#read{display:flex;gap:18px;background:var(--deep);color:#fff;border-radius:10px;padding:8px 16px 6px;font-size:13px;line-height:1.2}#read b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}#read{min-width:0;flex-wrap:wrap;row-gap:4px}#read span{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#read b{overflow:hidden;text-overflow:ellipsis}#logb{flex:none}
+#read{display:flex;gap:18px;background:var(--deep);color:#fff;border-radius:10px;padding:8px 16px 6px;font-size:13px;line-height:1.2}#read b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}#read{min-width:0;flex-wrap:wrap;row-gap:4px}#read span{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#read b{overflow:hidden;text-overflow:ellipsis}#logb,#snd{flex:none}#snd{width:48px;margin-left:auto;padding:0;font-size:20px}
 #card{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--sand);border-radius:14px;padding:16px 18px;box-shadow:0 6px 24px #0005;display:grid;gap:10px}
 #card p{font-size:16px}#card .acts{display:flex;flex-wrap:wrap;gap:8px}#card .acts button{background:#e9d9b4}#card .acts .go{background:var(--coral);color:#210b02;flex:1 1 auto}
 #card a{color:#0b5a75;font-weight:600}#card label{display:grid;gap:4px;font-weight:600;font-size:15px}#card input{width:100%;height:34px;accent-color:var(--coral)}
@@ -44,7 +44,7 @@ h1,h2,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800}
 #start #go2{background:var(--sand);color:var(--ink)}#log #tourgo{width:100%;margin:8px 0 0;background:#e9d9b4}
 body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#log,#key,#mapbar,#reelbar){display:none!important}
 #tour{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 32px);overflow:auto;background:var(--sand);border-radius:14px;padding:10px 18px 16px;box-shadow:0 6px 24px #0005;display:grid;gap:8px}
-.ttop{display:flex;align-items:center;gap:12px;font-size:14px}.ttop .tland{flex:1;font-weight:600}.ttop button{background:none;padding:10px 0;text-decoration:underline;font-size:15px}.tbar{height:4px;border-radius:2px;background:#10303b22}.tbar i{display:block;height:100%;border-radius:2px;background:var(--coral)}
+.ttop{display:flex;align-items:center;gap:12px;font-size:14px}.ttop .tland{flex:1;font-weight:600}.ttop #tsnd{width:46px;text-decoration:none;font-size:18px}.ttop button{background:none;padding:10px 0;text-decoration:underline;font-size:15px}.tbar{height:4px;border-radius:2px;background:#10303b22}.tbar i{display:block;height:100%;border-radius:2px;background:var(--coral)}
 #tour h2:focus{outline:none}#tour h2 small{font-size:13px;font-weight:600;background:var(--deep);color:#fff;border-radius:6px;padding:4px 7px 2px;vertical-align:middle}.twhy{font-size:15px;color:#2b4b56}
 .tfoot{display:flex;gap:8px;margin-top:4px}.tfoot button{background:#e9d9b4}.tfoot button:disabled{opacity:.5;cursor:default}.tfoot .go{background:var(--coral);color:#210b02;flex:1}
 #tback{position:fixed;left:12px;top:72px;box-shadow:0 2px 8px #0004}body.tpause #hint{top:128px!important}
@@ -61,8 +61,8 @@ body.touring :is(#top,#card,#open,#stick,#lift,#fly,#hint,#mini,#dest,#signs,#lo
 #mapme{position:absolute;width:34px;height:34px;pointer-events:none;z-index:4}#mapme path{fill:#fff;stroke:var(--deep);stroke-width:2.4;stroke-linejoin:round}
 #mapfoot{padding:12px 14px max(14px,env(safe-area-inset-bottom));display:grid;gap:6px;min-height:76px}#mapfoot .acts{display:flex;gap:8px;margin-top:4px}#mapfoot button{background:#e9d9b4}#mapfoot .go{background:var(--coral);color:#210b02;flex:1}
 @media(pointer:coarse){#stick{display:grid}#card{bottom:158px}body.ride #card{bottom:18px}body.ride #stick{display:none}body.dive #card{bottom:158px}}
-@media(max-height:520px){#fly{bottom:14px}body.air #lift{bottom:72px}#card{max-width:calc(100% - 330px)}#mini{width:104px;height:104px;top:62px}#dest{top:62px;right:124px}#mapfoot{grid-template-columns:auto 1fr auto;align-items:center;min-height:0;padding:6px 12px}#mapfoot .acts{margin:0}#map header{padding:6px 12px}#card{bottom:10px;left:auto;right:10px;transform:none;width:min(380px,56%);padding:12px 14px}body.dive #card{right:112px;bottom:10px}#lift{bottom:14px}#hint{top:64px}}
-@media(max-width:600px){#mini{width:112px;height:112px;top:64px}#dest{top:184px;max-width:150px}body.mini #hint{left:12px;right:134px;transform:none;top:70px;width:fit-content;max-width:none;text-align:left}#read{gap:10px;padding:8px 10px 6px}#read b{font-size:15px}#logb{padding:10px 12px;font-size:15px}#card h2{font-size:20px}#card p{font-size:15px}}
+@media(max-height:520px){#fly{bottom:14px}body.air #lift{bottom:72px}#card{max-width:calc(100% - 330px)}#mini{width:104px;height:104px;top:62px}#dest{top:62px;right:124px}#mapfoot{grid-template-columns:auto 1fr auto;align-items:center;min-height:0;padding:6px 12px}#mapfoot .acts{margin:0}#map header{padding:6px 12px}#card{bottom:10px;left:auto;right:10px;transform:none;width:min(380px,56%);padding:12px 14px}body.dive #card{right:112px;bottom:10px}#lift{bottom:14px}#hint{top:74px}}
+@media(max-width:600px){#mini{width:112px;height:112px;top:64px}#dest{top:184px;max-width:150px}body.mini #hint{left:12px;right:134px;transform:none;top:70px;width:fit-content;max-width:none;text-align:left}#read{gap:10px;padding:8px 10px 6px}#read b{font-size:15px}#logb{padding:10px 12px;font-size:15px;text-transform:capitalize}#logb span{display:none}#card h2{font-size:20px}#card p{font-size:15px}}
 @media(max-width:600px){#tback{top:66px}body.tpause #hint{top:122px!important}#tour{padding:6px 14px 14px;bottom:12px}#tour p{font-size:15px}#tour .twhy{font-size:14px}}
 @media(max-height:520px){#tour{left:12px;transform:none;width:min(400px,50%);bottom:12px;padding:4px 14px 12px}#tour p{font-size:14px;line-height:1.35}#tour h2{font-size:19px}}
 @media(max-height:520px){body #card{right:180px;max-width:none;width:min(380px,calc(100% - 330px))}body.dive #card{right:112px}#start{grid-template-columns:auto 1fr;padding-bottom:20px}#start :is(h1,p,small){grid-column:1/3}#start h1{font-size:56px}}
@@ -136,6 +136,7 @@ body.over :is(#stick,#fly,#mapbar,#lift,#mini,#dest,#signs){display:none!importa
 <script src="company.js"></script>
 <script src="art.js"></script>
 <script src="hunt.js"></script>
+<script src="sound.js"></script>
 <script src="stories-data.js"></script>
 <script src="stories.js"></script>
 <script src="game.js"></script>
