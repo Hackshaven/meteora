@@ -105,6 +105,14 @@ The globe starts as the live Earth: the real day and night line, city lights, an
 
 TerraViz doesn't let other websites read its catalog directly, so `src/worker.mjs` passes it along under `/tv/`. The Worker only answers this site, only fetches from the hosts it lists, and stores nothing. If TerraViz is down, the globe stays on the live Earth.
 
+### Inside the big sphere
+
+The white sphere above the globe shows the same picture on the inside. Fly in through its wall, or choose "Go inside the globe" on the kiosk's card. There's a glass platform in the middle with its own kiosk and screen, and either kiosk changes both spheres.
+
+Both spheres use the same textures, so a video is loaded and decoded once. Seen from within, a globe's map runs backward, so the inner shell is mirrored (`shell` in `sphere.js`) and copies the small globe's rotation. East stays on the right, and whatever faces the kiosk outside is straight ahead of you inside. `BALL` in `land.js` holds the sizes.
+
+While the camera is in there, it only draws what's on layer 1 (the shell, the platform and people), so nothing outside costs anything. Anything new inside has to be put on that layer too. `globe3` in `tests/` goes in and out, checks which way round the map is, and takes pictures. `visit10` checks two visitors in there together.
+
 ## Waves offshore
 
 The boat on the Storm Coast goes out to whichever buoy is reporting the highest seas, the same one the Today on Meteora board shows. `ocean.js` builds that sea from 24 waves. Their lengths, headings and timing are fixed and follow the island's shared clock, so everyone sees the same waves. The buoy's wave height, period and wind only set how tall each wave is and how much of the sea is white. A buoy reports the average height of the highest third, so single waves run smaller and bigger. `swell1` in `tests/` measures an hour of the sea and checks it against the reading.
