@@ -93,10 +93,10 @@ MODS.push(G=>{
       const O=G.offshore.O,q=O.bt.getWorldPosition(right.clone());put('boat',from(q.x,q.y,q.z,16)*.5,31,side(q.x,q.z))}
     else if(room)put('surf',.05*(1+Math.sin(W*.8)),180);
     else{// Find the nearest shore, and time the crash to the line of surf you see there
-      bedAt(c.x,c.z,b);const e=5,dx=bedAt(c.x+e,c.z,b2).d-bedAt(c.x-e,c.z,b2).d,dz=bedAt(c.x,c.z+e,b2).d-bedAt(c.x,c.z-e,b2).d,n=Math.hypot(dx,dz)||1,D=b.d+sea.y*3.2-4,x=c.x-dx/n*D,z=c.z-dz/n*D,E=east(x,z),h=mix(.45,ISLE.hs,E),way=Math.hypot(D,Math.max(0,c.y-6)),open=sst(35,58,b.d);// the table of distances stops at 60 meters out, so surf is gone by then and the open sea takes over
+      bedAt(c.x,c.z,b);const e=5,dx=bedAt(c.x+e,c.z,b2).d-bedAt(c.x-e,c.z,b2).d,dz=bedAt(c.x,c.z+e,b2).d-bedAt(c.x,c.z-e,b2).d,n=Math.hypot(dx,dz)||1,D=b.d+sea.y*3.2-4,x=c.x-dx/n*D,z=c.z-dz/n*D,E=east(x,z),h=mix(.45,ISLE.hs,E),way=Math.hypot(D,Math.max(0,c.y-6)),open=sst(8,50,b.d);// surf gives way to the open sea on the way out. The table of distances stops at 60 meters
       const ph=4*.34+ISLE.t*SURF+1.1*Math.sin(x*.045+z*.028)+.9*Math.sin(z*.06-x*.021),r=((ph/TAU)%1+1)%1,crash=Math.exp(-r*4.5)+sst(.8,1,r),near=(1-open)/(1+Math.pow(way/(13+7*h),1.7)),big=Math.pow(clamp(h/10),.65),steady=mix(.2,.5,clamp(h/8)),pan=clamp(way/25)*side(x,z);
       put('surf',faded(big*near*(steady+(1-steady)*crash)),mix(420,190,clamp(way/90))+h*18,pan);put('wash',faded(big*near*(1-clamp(way/110))*(.12+.88*crash))*.85,1300-h*45,pan,{s:.09});
-      if(b.d>8&&!under){const H=mix(.45,ISLE.hs,east(c.x,c.z)),k=sst(8,50,b.d)*.35*mix(.35,1,clamp(H/3))*Math.pow(clamp(H/10),.65)/(1+Math.pow(Math.max(0,c.y-4)/(8+4*H),1.7)),o=level.surf;put('surf',(o?o.v:0)+k,o?o.f:200+H*15,o?o.p:0)}}
+      if(open&&!under){const H=mix(.45,ISLE.hs,east(c.x,c.z)),k=open*.35*mix(.35,1,clamp(H/3))*Math.pow(clamp(H/10),.65)/(1+Math.pow(Math.max(0,c.y-4)/(8+4*H),1.7)),o=level.surf;put('surf',(o?o.v:0)+k,o?o.f:200+H*15,o?o.p:0)}}
 
     /* A tsunami: the ground, then the siren, then the water */
     const t=G.tsunami;if(t>=0&&!room&&!fl&&!off){if(t<4.5)put('quake',(1-t/5)*(G.ts()?1.2:.3));
