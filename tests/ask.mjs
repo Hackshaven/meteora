@@ -7,6 +7,7 @@ const A = 'A'.repeat(26), B = 'B'.repeat(26), TOUR = 'C'.repeat(26), all = [{ id
 say('loads what was asked for', check({ say: 'Here.', act: 'load', id: A }, 'Show me 2017', found).act === 'load');
 const A2 = { say: 'Hurricane Season 2017 is now shown.', act: 'load', id: A };
 say('a no is a no, and does not claim otherwise', ["Don't load hurricanes; just explain them", 'Don’t show me that', 'Explain it without loading anything'].every(q => { const r = check(A2, q, found); return r.act === 'offer' && !/shown/.test(r.say); }));
+say('nor in other words', ["I'm showing you the 2017 season.", 'The 2017 season is loading.'].every(say => check({ ...A2, say }, 'Why do storms spin?', found).say === 'I can show you Hurricane Season 2017.'));
 say('a yes is only for what was offered', check(A2, 'yes please', found, A).act === 'load' && check(A2, 'yes please', found, B).act === 'offer' && check(A2, 'ok', found).act === 'offer');
 say('only offers when it was not', check({ say: 'Here.', act: 'load', id: A }, 'Why do hurricanes spin?', found).act === 'offer');
 say('ignores a dataset it was not given', check({ say: 'Here.', act: 'load', id: B }, 'Show me ice', found).act === 'none');

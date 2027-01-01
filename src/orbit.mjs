@@ -15,7 +15,7 @@ const ACTS = ['none', 'offer', 'load', 'face', 'north', 'south', 'earth', 'spin'
 // A plain yes is only for the dataset Orbit offered last
 const WANTS = /\b(show(?! (?:me |us )?(?:how|why|when|whether))|load|put|display|play|pull up|bring up|switch to|open|(?:can|could|may) (?:i|we) see|(?:let|like|want)\b.{0,12}\bsee)\b/i;
 const YES = /^\W*(yes|yeah|yep|sure|ok|okay|go ahead|do it|please do|please)\b/i, NOT = /\b(?:do not|don.?t|never|without|not|stop|no)\b/i;
-const CLAIMS = /^(?:here|now)\b|\b(?:is|are|now|been) (?:now )?(?:shown|displayed|loaded|showing|showing up|on the globe|up)\b|\b(?:i.ve|i have|i) (?:put|loaded)\b/i;
+const CLAIMS = /^(?:here|now)\b|\b(?:is|are|now|been) (?:now )?(?:shown|displayed|loaded|showing|showing up|on the globe|up)\b|\b(?:i.ve|i have|i) (?:put|loaded)\b|\bi.m (?:showing|loading|putting)\b|\bis loading\b/i;
 // Every field is required, and the choice comes before the words: left optional, the model said "here's Australia" and did nothing
 const TOOLS = ids => ({ type: 'object', properties: { act: { type: 'string', enum: ACTS }, id: { type: 'string', enum: ['', ...ids] }, lon: { type: 'number' }, say: { type: 'string' } }, required: ['act', 'id', 'lon', 'say'] });
 const MISSED = "I couldn't do that just now. The globe's own card can load datasets and turn it.";
