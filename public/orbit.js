@@ -77,7 +77,7 @@ MODS.push(G=>{
       const show=d<150&&!G.room;g.visible=show;if(!show){if(phase!=='chat')at.a=lap();return}
       const left=move(dt);
       // It rises until the card doesn't hide it, as on a phone
-      if(phase==='ring')lift=0;else if(left<1.5){const [,y,z]=where(-.09*SIZE),h=top();if(z<1&&y>h&&lift<4)lift+=dt*1.6}
+      if(phase==='ring')lift=0;else if(left<1.5){const [,y,z]=where(-.09*SIZE),h=top();if(z<1&&y>h&&lift<4)lift+=dt*1.6;else if(y<h-50&&lift>0)lift=Math.max(0,lift-dt*1.6)}
       if(phase==='come'){if(Math.hypot(P.x-hx,P.z-hz)>12||up||P.fly)leave();else if(left<.7)offer()}
       if(phase==='wait'&&!pane()&&(waited+=dt)>15)leave();
       if(phase==='chat'){if($('card').classList.contains('folded')&&G.cardId==='orbit'){if((folded+=dt)>30)leave()}else folded=0}
