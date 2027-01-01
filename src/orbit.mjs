@@ -105,11 +105,13 @@ export async function orbit(request, env, { json, oops, ask, shown, dataset, sho
     const out = []; for (const h of hits) { const d = has.get(h.id); if (d && h.id !== cur && !out.some(f => f.id === h.id)) out.push({ id: d.id, t: d.title, about: h.abstract_snippet || d.abstractTxt }); }
     out.length = Math.min(out.length, n); const ok = await Promise.all(out.map(d => showable(d.id).catch(() => true))); return out.filter((d, i) => ok[i]);
   };
-  // A short question like "show me that" only makes sense with the one before it. TerraViz takes 200 characters, so this one goes first
-  const words = (q.split(' ').length < 5 && past.length ? q + ' ' + past.at(-1)[0] : q).normalize('NFC').toLowerCase().slice(0, 200).toWellFormed().trim();
+  // A short question like "show me that" only makes sense with the one before it. TerraViz takes 200 characters,
+  // so this one goes first, and a long one keeps its start and its end, where people tend to say what they want
+  const full = (q.split(' ').length < 5 && past.length ? q + ' ' + past.at(-1)[0] : q).normalize('NFC').toLowerCase();
+  const words = (full.length > 200 ? full.slice(0, 99) + ' ' + full.slice(q.length > 200 ? -100 : 99, q.length > 200 ? undefined : 199) : full).toWellFormed().trim();
   // With no answer to give, Orbit can still point at a dataset or two
   let found = [];
-  const quiet = async why => json({ quiet: why, act: 'none', offers: (found.length ? found : await pick(match(words, all), 3)).slice(0, 2).map(d => ({ id: d.id, t: d.t })) }, 200, 0);
+  const quiet = async why => json({ quiet: why, act: 'none', offers: (found.length ? found : await pick(match(full, all), 3)).slice(0, 2).map(d => ({ id: d.id, t: d.t })) }, 200, 0);
   if (!day) return quiet(held ? 'spent' : 'off');
 
   // Until the bill comes, what a long one would be

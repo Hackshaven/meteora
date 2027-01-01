@@ -25,6 +25,7 @@ say('answers', r.status === 200 && (await r.json()).say === 'Hello.'); say('coun
 say('knows what is on the globe, and leaves tours out', /ON THE GLOBE: Sea Ice/.test(seen.messages[0].content) && !seen.messages[0].content.includes(TOUR));
 await go({ q: 'yes please', last: A, h: [['a', 'b']] }); say('takes what TerraViz keeps off globes out', await (async () => { hidden = A; await go({ q: 'Hi' }); hidden = ''; return !seen.messages[0].content.includes(A); })());
 asked = []; await go({ q: 'and now?', h: [['x'.repeat(300), 'b']] }); await go({ q: 'é'.repeat(299) + '😀' }); say('searches in 200 characters, this question first', asked.length === 2 && asked.every(p => [...decodeURIComponent(p.split('q=')[1])].length <= 200) && asked[0].includes('q=and%20now'));
+asked = []; await go({ q: 'We have been learning about the ocean. '.repeat(6) + 'Please show us sea ice' }); say('and keeps the end of a long one', /sea%20ice$/.test(asked[0]));
 await go({ q: 'yes please', last: A, h: [['a', 'b']] }); say('remembers what it offered', JSON.parse(seen.messages[2].content).id === A && seen.response_format.json_schema.properties.id.enum.join() === ',' + A);
 say('refuses other sites, and no site', (await go({ q: 'Hi' }, { Origin: 'https://else.test' })).status === 403 && (await go({ q: 'Hi' }, { Origin: '' })).status === 403);
 say('refuses nonsense', (await go('{')).status === 400 && (await go({ q: ' ' })).status === 400 && (await go({ q: 7 })).status === 400 && (await go({ q: 'x', pad: 'x'.repeat(9500) })).status === 400);
