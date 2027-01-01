@@ -9,14 +9,16 @@ MODS.push(G=>{
   o.backlight.visible=false;g.traverse(c=>{c.layers.set(0);c.layers.enable(1);c.castShadow=c===o.body;c.frustumCulled=false});g.scale.setScalar(SIZE);g.rotation.order='YXZ';G.S.add(g);
 
   /* Where it is, as a distance and an angle around the globe. Twelve columns stand 20 m out, so it goes in and out through the gaps between them */
-  const MID=7+5.12*1.6,RING=10.5,BALLR=8.8,WALL=20.2,at={r:RING,a:0,y:MID},spot={x:0,y:0,z:0,ok:0},top=()=>{const c=$('card');return c.hidden||c.classList.contains('folded')?innerHeight-170:c.getBoundingClientRect().top-8},v1=new V(),v2=new V();let lift=0;
+  const MID=7+5.12*1.6,RING=10.5,BALLR=8.8,WALL=20.2,INNER=17.5,at={r:RING,a:0,y:MID},spot={x:0,y:0,z:0,ok:0},top=()=>{const c=$('card');return c.hidden||c.classList.contains('folded')?innerHeight-170:c.getBoundingClientRect().top-8},v1=new V(),v2=new V();let lift=0;
   const near=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),toward=(v,w,s)=>v+clamp(w-v,-s,s),lap=()=>calm?.5:G.clock()/1000%80/80*TAU;
   const px=()=>SOS.x+Math.cos(at.a)*at.r,pz=()=>SOS.z+Math.sin(at.a)*at.r;
   // Beside the visitor and a little ahead, on the left, where it covers neither them nor the globe's screen. It stays put until they move on
   function beside(){const s=phone?1.15:2.1,f=phone?.7:1.3,sy=Math.sin(G.yaw),cy=Math.cos(G.yaw),x=P.x-cy*s-sy*f,z=P.z+sy*s-cy*f,y=P.y+2.5+lift;if(!spot.ok||Math.hypot(x-spot.x,z-spot.z)>1.7||Math.abs(y-spot.y)>.3)Object.assign(spot,{x,y,z,ok:1});return spot}
   function move(dt){
     let r=RING,a=lap(),y=MID+(calm?0:Math.sin(G.clock()/1000%21/21*TAU)*1.3);const out=phase!=='ring';
-    if(out){const s=beside();a=Math.atan2(s.z-SOS.z,s.x-SOS.x);r=Math.max(BALLR,Math.hypot(s.x-SOS.x,s.z-SOS.z));y=s.y;if(Math.abs(r-WALL)<1.3)r=WALL+(r<WALL?-1.3:1.3)}
+    if(out){const s=beside();a=Math.atan2(s.z-SOS.z,s.x-SOS.x);r=Math.hypot(s.x-SOS.x,s.z-SOS.z);y=s.y;
+      if(G.globe.in){const h=y-BALL.y,k=Math.min(1,INNER/Math.hypot(r,h));r*=k;y=BALL.y+h*k}// no columns up there, but a wall all around
+      else{r=Math.max(BALLR,r);if(Math.abs(r-WALL)<1.3)r=WALL+(r<WALL?-1.3:1.3)}}
     if(calm||Math.abs(y-at.y)>22){at.r=r;at.a=a;at.y=y;return 0}// less motion, or up inside the big sphere: be there, without the flight
     const inn=at.r<WALL,cross=inn!==r<WALL;
     if(cross){const k=Math.round(a/STEP)*STEP;
@@ -50,6 +52,7 @@ MODS.push(G=>{
     clearTimeout(late);if(stop!==c||phase!=='chat')return;busy=0;focus=!phone;
     if(!a){said=s===429?'That’s a lot of questions at once. Give me a minute to catch up.':'I can’t be reached just now. The kiosk can still load any dataset.';act('shrug')}
     else if(a.quiet){offers=a.offers||[];said=(QUIET[a.quiet]||QUIET.off)+(offers.length?' These datasets may help, though.':' The kiosk can still load any dataset.');act('shrug')}
+    else if(/^(play|pause)$/.test(a.act)&&!tv.vid){said='There’s no video on the globe to play or pause just now. Ask me for one, if you like.';act('shrug')}
     else{said=a.say;hist=[...hist,[q,a.say]].slice(-2);feel('TALKING',Math.min(9,1.5+a.say.length/28));if(a.act==='offer')offers=[{id:a.id,t:a.t}];else if(does[a.act]){does[a.act](a);if(a.act==='load')offers=[];act('affirm')}}
     again()}
   const short=s=>s.length>34?s.slice(0,33).trimEnd()+'…':s,show=d=>{offers=offers.filter(x=>x!==d);tv.load(d.id,d.t);act('affirm');again()};

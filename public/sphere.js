@@ -91,7 +91,7 @@ gl_FragColor=vec4(c,1.);
     const ready=(tex,d)=>{if(!mine())return;busy=busyId='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;if(globe.in)tuck=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
       if(far&&far.id===id){far.turn();keep();if(far.who)G.say(far.who+' loaded '+(d.title.length>60?d.title.slice(0,57)+'…':d.title),6)}else rev++;
       if(d.legend){const i=new Image;i.onload=()=>{if(mine()){legend=i;dirty=1}};i.src='/tv/legend/'+d.id}refresh();
-      if(!G.got().has('globe'))G.after(9,()=>{if(cur===d&&G.cardId==='globe'&&!G.got().has('globe')){G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')}})};
+      const log=()=>{if(cur!==d||G.got().has('globe'))return;if(G.cardId!=='globe')return G.after(3,log);G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')};G.after(9,log)};
     try{
       const r=await fetch('/tv/d/'+id),d=await r.json();if(!mine())return;if(!r.ok)return fail(d.error||'That dataset did not load');d.para=plain(d.text);
       if(d.kind==='image'){const t=await new Promise((ok,no)=>new THREE.TextureLoader().load(`/tv/img/${id}?w=${phone?2048:4096}`,ok,0,no));return mine()?ready(raw(t),d):t.dispose()}

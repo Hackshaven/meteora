@@ -4,17 +4,23 @@
 // Nothing here is stored but a count of what the day's answers cost (Park.spend).
 const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 // Cloudflare's free plan gives an account 10,000 neurons a day, and TerraViz's own Orbit lives on the same ones.
-// A question costs about 28 (13 measured on 2027-01-01). HOLD is set aside while one is being answered, and the difference handed back
-export const DAILY = 4000, HOLD = 40;
+// A question costs about 28 (13 measured on 2027-01-01). HOLD is more than the longest one could cost. It's set aside before
+// anything is looked up, and what wasn't used is handed back
+export const DAILY = 4000, HOLD = 300, WORDS = 260;
+// What the model charges for a token read and a token written, and what TerraViz's search costs us both for turning the words into numbers
+const IN = .024546, OUT = .077273, LOOK = .1, MOST = 9000;
 const ID = /^[0-9A-Z]{26}$/, IDS = /\b[0-9A-Z]{26}\b/g;
 const ACTS = ['none', 'offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'];
-// Words that mean somebody wants to see it now. Without one, a dataset is offered on a button instead of loaded
-const ASKED = /\b(show|load|put|display|play|pull up|bring up|switch to|open|(?:can|could|may) (?:i|we) see|(?:let|like|want)\b.{0,12}\bsee|yes|yeah|yep|sure|ok|okay|go ahead|do it|please do)\b/i;
+// Words that mean somebody wants to see it now. Without them, or with a "don't", a dataset is offered on a button instead of loaded.
+// A plain yes is only for the dataset Orbit offered last
+const WANTS = /\b(show(?! (?:me |us )?(?:how|why|when|whether))|load|put|display|play|pull up|bring up|switch to|open|(?:can|could|may) (?:i|we) see|(?:let|like|want)\b.{0,12}\bsee)\b/i;
+const YES = /^\W*(yes|yeah|yep|sure|ok|okay|go ahead|do it|please do|please)\b/i, NOT = /\b(?:do not|don.?t|never|without|not|stop|no)\b/i;
+const CLAIMS = /^(?:here|now)\b|\b(?:is|are|now|been) (?:now )?(?:shown|displayed|loaded|showing|showing up|on the globe|up)\b|\b(?:i.ve|i have|i) (?:put|loaded)\b/i;
 // Every field is required, and the choice comes before the words: left optional, the model said "here's Australia" and did nothing
 const TOOLS = ids => ({ type: 'object', properties: { act: { type: 'string', enum: ACTS }, id: { type: 'string', enum: ['', ...ids] }, lon: { type: 'number' }, say: { type: 'string' } }, required: ['act', 'id', 'lon', 'say'] });
 const MISSED = "I couldn't do that just now. The globe's own card can load datasets and turn it.";
 
-const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
+const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).toWellFormed() : '';
 const plain = s => text(String(s || '').replace(/<[^>]*>/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), 900);
 const day = s => /^\d{4}-\d\d-\d\d/.test(s || '') ? s.slice(0, 10) : '';
 
@@ -52,56 +58,77 @@ ${found.map(d => `${d.id} ${d.t}: ${plain(d.about).slice(0, 220)}`).join('\n') |
 }
 
 // What the model said, held to what it's allowed to do
-export function check(raw, q, found) {
+export function check(raw, q, found, last = '') {
   let r = raw; if (typeof r === 'string') try { r = JSON.parse(r); } catch { return null; }
   const say = text(r?.say, 700).replace(IDS, '').trim(); if (!say) return null;
   let act = ACTS.includes(r.act) ? r.act : 'none'; const out = { say, act };
   if (act === 'load' || act === 'offer') {
     const d = found.find(d => d.id === r.id);
     if (!d) { out.act = 'none'; if (act === 'load') out.say = MISSED; }
-    else { out.id = d.id; out.t = d.t; if (act === 'load' && !ASKED.test(q)) out.act = 'offer'; }
+    else { out.id = d.id; out.t = d.t; if (act === 'load' && (NOT.test(q) || !WANTS.test(q) && !(YES.test(q) && d.id === last))) { out.act = 'offer'; if (CLAIMS.test(say)) out.say = `I can show you ${d.t}.`; } }
   }
   if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else { out.act = 'none'; out.say = MISSED; } }
   return out;
 }
 
+// The question as text, or nothing if it's longer than any the page sends. It stops reading there, whatever the request says about its size
+async function body(request) {
+  const r = request.body?.getReader(), d = new TextDecoder(); if (!r) return ''; let s = '', n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) return s + d.decode(); if ((n += value.length) > MOST) { await r.cancel().catch(() => {}); return ''; } s += d.decode(value, { stream: true }); }
+}
+// Datasets whose titles and tags share words with the question. It costs nothing, for when the AI, and the search that leans on it, can't help
+const DULL = new Set('about could does from have like load show that the this what when where which with would want globe data dataset please tell there their look'.split(' '));
+const stems = s => text(s, 900).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !DULL.has(w)).map(w => w.replace(/s$/, ''));
+export function match(q, all) {
+  const ask = new Set(stems(q)); if (!ask.size) return [];
+  const n = (s, k) => new Set(stems(s).filter(w => ask.has(w))).size * k;
+  return all.map(d => [n(d.title, 3) + n((d.tags || []).join(' '), 1), d]).filter(([k]) => k).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([, d]) => ({ id: d.id }));
+}
+
 // ask(path, seconds) reads TerraViz, and shown() lists what the globe can show: both are in worker.mjs
-export async function orbit(request, env, { json, oops, ask, shown, dataset }) {
+export async function orbit(request, env, { json, oops, ask, shown, dataset, showable }) {
   if (request.method !== 'POST') return new Response('Not allowed', { status: 405, headers: { Allow: 'POST' } });
   let from = ''; try { from = new URL(request.headers.get('Origin')).host; } catch {}
   if (from !== new URL(request.url).host) return oops(403, 'This is only for the island');
-  if (!/^application\/json\b/.test(request.headers.get('Content-Type') || '') || +request.headers.get('Content-Length') > 6000) return oops(400, 'Not understood');
+  if (!/^application\/json\b/.test(request.headers.get('Content-Type') || '') || +request.headers.get('Content-Length') > MOST) return oops(400, 'Not understood');
   if (env.ASK && !(await env.ASK.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' })).success) return oops(429, 'Too many questions');
-  let b; try { const t = await request.text(); b = t.length <= 6000 && JSON.parse(t); } catch {}
+  let b; try { b = JSON.parse(await body(request)); } catch {}
   const q = text(b?.q, 300); if (!q) return oops(400, 'Not understood');
   const past = (Array.isArray(b.h) ? b.h.slice(-2) : []).filter(Array.isArray).map(([a, c]) => [text(a, 300), text(c, 700)]).filter(([a, c]) => a && c);
   const cur = ID.test(b.cur) ? b.cur : '', last = ID.test(b.last) ? b.last : '';
 
-  // A short question like "show me that" only makes sense with the one before it
-  const words = q.split(' ').length < 5 && past.length ? past.at(-1)[0] + ' ' + q : q;
-  const [all, hits, on] = await Promise.all([
-    shown().catch(() => []),
-    ask('/api/v1/search?limit=8&q=' + encodeURIComponent(words), 0).then(r => r.datasets || []).catch(() => []),
-    cur ? dataset(cur).catch(() => null) : null,
-  ]);
-  const has = new Map(all.map(d => [d.id, d])), found = [];
-  for (const h of [...last ? [{ id: last }] : [], ...hits]) { const d = has.get(h.id); if (d && h.id !== cur && !found.some(f => f.id === h.id)) found.push({ id: d.id, t: d.title, about: h.abstract_snippet || d.abstractTxt }); }
-  found.length = Math.min(found.length, 6);
-
+  // The budget comes first, because the search spends a little of it too
+  const spend = (n, day = '') => env.PARK.getByName('orbit').fetch('https://park/spend?n=' + n + (day && '&day=' + day));
+  const held = env.AI && env.PARK ? await spend(HOLD) : null, day = held?.ok ? await held.text() : '', all = await shown().catch(() => []), has = new Map(all.map(d => [d.id, d]));
+  // What may be offered: in the catalog, not up already, and something TerraViz lets a globe show
+  const pick = async (hits, n) => {
+    const out = []; for (const h of hits) { const d = has.get(h.id); if (d && h.id !== cur && !out.some(f => f.id === h.id)) out.push({ id: d.id, t: d.title, about: h.abstract_snippet || d.abstractTxt }); }
+    out.length = Math.min(out.length, n); const ok = await Promise.all(out.map(d => showable(d.id).catch(() => true))); return out.filter((d, i) => ok[i]);
+  };
+  // A short question like "show me that" only makes sense with the one before it. TerraViz takes 200 characters, so this one goes first
+  const words = (q.split(' ').length < 5 && past.length ? q + ' ' + past.at(-1)[0] : q).normalize('NFC').toLowerCase().slice(0, 200).toWellFormed().trim();
   // With no answer to give, Orbit can still point at a dataset or two
-  const quiet = why => json({ quiet: why, act: 'none', offers: found.slice(0, 2).map(d => ({ id: d.id, t: d.t })) }, 200, 0);
-  if (!env.AI || !env.PARK) return quiet('off');
-  const spend = (n, settle = '') => env.PARK.getByName('orbit').fetch('https://park/spend?n=' + n + settle);
-  if (!(await spend(HOLD)).ok) return quiet('spent');
-  let used = HOLD, out = null;
+  let found = [];
+  const quiet = async why => json({ quiet: why, act: 'none', offers: (found.length ? found : await pick(match(words, all), 3)).slice(0, 2).map(d => ({ id: d.id, t: d.t })) }, 200, 0);
+  if (!day) return quiet(held ? 'spent' : 'off');
+
+  // Until the bill comes, what a long one would be
+  let used = HOLD / 3, out = null;
   try {
+    const [hits, on] = await Promise.all([
+      ask('/api/v1/search?limit=8&q=' + encodeURIComponent(words), 0).then(r => r.datasets || []).catch(() => []),
+      cur ? dataset(cur).catch(() => null) : null,
+    ]);
+    found = await pick([...last ? [{ id: last }] : [], ...hits], 6);
     const r = await env.AI.run(MODEL, {
       messages: [{ role: 'system', content: prompt(on, found) }, ...past.flatMap(([a, c], i) => [{ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify(i === past.length - 1 && found[0]?.id === last ? { act: 'offer', id: last, lon: 0, say: c } : { act: 'none', id: '', lon: 0, say: c }) }]), { role: 'user', content: q }],
-      response_format: { type: 'json_schema', json_schema: TOOLS(found.map(d => d.id)) }, max_tokens: 260, temperature: .3,
+      response_format: { type: 'json_schema', json_schema: TOOLS(found.map(d => d.id)) }, max_tokens: WORDS, temperature: .3,
     });
-    if (r?.usage?.neurons >= 0) used = Math.ceil(r.usage.neurons);
-    out = check(r?.response, q, found);
-  } catch (e) { used = /4006|neurons/i.test(e?.message) ? 0 : used; }
-  if (used !== HOLD) await spend(used - HOLD, '&settle').catch(() => {});
+    // It gives its cost in neurons, but Cloudflare only promises the tokens
+    const u = r?.usage || {}, cost = u.neurons >= 0 ? u.neurons : u.prompt_tokens * IN + u.completion_tokens * OUT;
+    if (cost >= 0) used = Math.ceil(cost + LOOK);
+    out = check(r?.response, q, found, last);
+  } catch (e) { used = /4006|neurons/i.test(e?.message) ? 1 : used; }
+  await spend(Math.round(used) - HOLD, day).catch(() => {});
   return out ? json(out, 200, 0) : quiet('off');
 }

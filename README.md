@@ -148,11 +148,11 @@ Orbit is TerraViz's guide character. It circles the globe, and when somebody lin
 
 Questions go to the Worker (`/orbit/ask`, in `src/orbit.mjs`). It looks up fitting datasets in TerraViz's search, writes the instructions and asks Llama 4 Scout on Cloudflare Workers AI. The reply is a few sentences and at most one action. `check` only lets through actions on its list and datasets TerraViz has, and turns a load nobody asked for into a button. Questions aren't stored.
 
-Cloudflare gives an account 10,000 free neurons a day, and TerraViz's own Orbit uses the same ones. `DAILY` in `orbit.mjs` stops Meteora at 4,000, and the rate limit `ASK` holds one address to 8 questions a minute. Past the day's limit, or without the AI, Orbit still suggests datasets. The count is kept by a `Park` named `orbit` that has no visitors.
+Cloudflare gives an account 10,000 free neurons a day, and TerraViz's own Orbit uses the same ones. `DAILY` in `orbit.mjs` stops Meteora at 4,000 (each question sets aside the most it could cost, and hands back the rest), and the rate limit `ASK` holds one address to 8 questions a minute. Past the day's limit, or without the AI, Orbit still suggests datasets. The count is kept by a `Park` named `orbit` that has no visitors.
 
 Its looks and gestures are built from TerraViz's source into `public/orbit-body.js`. To update them, clone TerraViz next to this folder and run `node tools/orbit/build.mjs ../terraviz`.
 
-`orbit1` to `orbit4` in `tests/` follow it around with made-up answers, and `node tests/ask.mjs` checks the Worker's side. With `npm run dev`, real questions use your Cloudflare account.
+`orbit1` to `orbit5` in `tests/` follow it around with made-up answers, and `node tests/ask.mjs` checks the Worker's side. With `npm run dev`, real questions use your Cloudflare account.
 
 ## Waves offshore
 
