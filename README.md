@@ -78,10 +78,12 @@ Seats are shared: others see you sitting (pose 8), and a taken seat is skipped. 
 
 A presenter opens a private host link (`/host#talk=…`), shares their screen and microphone, and presses Start. It works from a computer, or from an iPhone with iOS 27. People in the auditorium see that screen on the big screen and can fill their own with it. The sound starts when they sit down. They can raise a hand, which the presenter sees under their made-up name, but they can't speak or type. People elsewhere on the island are told a talk is on, and the What's on desk shows the next one.
 
+Some office networks block this kind of video. Cloudflare's TURN service would get through, but everyone watching would hold a pass to it that could run up traffic outside the limits below, so it isn't used.
+
 The screen and voice go to [Cloudflare Realtime](https://developers.cloudflare.com/realtime/sfu/), which passes them to everyone watching. `src/talk.mjs` makes the introductions. It's one Durable Object, `Stage`, for the whole island, so a talk reaches every copy of it.
 
 - **Host links:** the manager page (`/host#manage=…`) makes one for each talk. A link works until 12 hours after the start time. It can be replaced or cancelled there, which also takes whoever is using it off the stage. Only a hash of each link is kept.
-- **Limits:** 60 people watching, four hours a talk, one talk at a time. Cloudflare gives away 1,000 GB a month and charges $0.05 a GB after that (checked January 2027), so talks stop taking viewers at an estimated 840 GB. Fifty people for an hour is up to about 36 GB.
+- **Limits:** 60 people watching, four hours a talk, one talk at a time. Cloudflare gives away 1,000 GB a month and charges $0.05 a GB after that (checked January 2027), so talks stop taking viewers at an estimated 840 GB and end at 960 GB. Fifty people for an hour is up to about 36 GB.
 - **Phones held sideways:** an iPhone films its screen as if it were upright. The presenter picks Sideways before sharing, and the picture is turned for the audience (`turn`).
 - **The microphone:** an iPhone can take it away when another app or page makes a sound. `host.js` watches for that, tells the audience and tries to get it back. While a device is presenting, the island stays silent on it.
 
@@ -90,8 +92,7 @@ Talks are off until these secrets are set on the Worker (`npx wrangler secret pu
 | Secret | What it is |
 | --- | --- |
 | `SFU_APP`, `SFU_SECRET` | The ID and secret of a Realtime SFU app |
-| `TURN_KEY`, `TURN_SECRET` | Optional. The ID and secret of a Realtime TURN key, which helps people on strict office networks |
-| `HALL_KEY` | A long random word of your own. It goes in the manager page's address |
+| `HALL_KEY` | A long random word of your own, in letters and numbers only. It goes in the manager page's address |
 
 `visit11` in `tests/` runs a whole talk with a pretend screen, and `relay.js` stands in for Cloudflare. The top of `visit11.js` says how to start it.
 

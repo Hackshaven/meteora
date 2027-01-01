@@ -3,17 +3,17 @@
 // They never pass through here. The Stage keeps the list of talks, checks host links, and makes the introductions.
 //
 // It needs settings that aren't in this public code (README.md, "Live talks"). Without them, talks are simply off:
-//   SFU_APP, SFU_SECRET    the Realtime app                TURN_KEY, TURN_SECRET   optional, gets through strict networks
+//   SFU_APP, SFU_SECRET    the Realtime app
 //   HALL_KEY               opens the page that makes host links
 //
 // Someone in a seat sends:   {t:'watch'}  {t:'answer',sdp}  {t:'leave'}  {t:'hand',who}   who is the number behind their made-up name, or -1
-//   and hears:               {t:'state',live:{title,turn,quiet,v}|null,next}  {t:'offer',sdp,mids,ice}  {t:'hand',up}  {t:'no',why}
-// A presenter sends:         {t:'hello',key} first, then {t:'publish',sdp,tracks:[[mid,name],...]}  {t:'live',turn}  {t:'set',turn,quiet}  {t:'seen',i}  {t:'end'}
-//   and hears:               {t:'hi',title,at,until,live,ice}  {t:'answer',sdp}  {t:'on',since}  {t:'room',n,hands}  {t:'again'}  {t:'over',why}  {t:'no',why}
+//   and hears:               {t:'state',live:{title,turn,quiet,v}|null,next}  {t:'offer',sdp}  {t:'hand',up}  {t:'no',why}
+// A presenter sends:         {t:'hello',key} first, then {t:'publish',n,sdp,tracks:[[mid,name],...]}  {t:'live',turn}  {t:'set',turn,quiet}  {t:'seen',i}  {t:'end'}
+//   and hears:               {t:'hi',title,at,until,live}  {t:'answer',n,sdp}  {t:'on',since}  {t:'room',n,hands}  {t:'again'}  {t:'over',why}  {t:'no',why}
 export const WATCH = 60, LONGEST = 4 * 3600_000, AFTER = 12 * 3600_000;
-// Cloudflare gives away 1,000 GB a month and charges after that. Talks stop taking viewers before then: this many minutes of one
-// person watching, at no more than about 12 MB a minute
-export const MONTH = 70_000, MB = 12;
+// Cloudflare gives away 1,000 GB a month and charges after that. Talks stop taking viewers before then, and stop altogether at MOST.
+// Both count minutes of one person watching, at no more than about 12 MB a minute
+export const MONTH = 70_000, MOST = 80_000, MB = 12;
 const OPEN = 1, MINUTE = 60_000, LOST = 150_000, NAMES = ['screen', 'voice', 'sound'];
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(n => n.toString(16).padStart(2, '0')).join('');
 const hash = async t => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
@@ -66,31 +66,27 @@ export class Stage {
   }
 
   /* The relay */
-  async sfu(method, path, body) {
+  async sfu(method, path, body, some) {
     const r = await fetch(`${this.env.SFU_URL || 'https://rtc.live.cloudflare.com/v1'}/apps/${this.env.SFU_APP}${path}`, { method, headers: { Authorization: 'Bearer ' + this.env.SFU_SECRET, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
-    const j = await r.json().catch(() => ({})), bad = j.errorCode ? j : j.tracks?.find(t => t.errorCode);
+    const j = await r.json().catch(() => ({})), wrong = j.tracks?.filter(t => t.errorCode) || [], bad = j.errorCode ? j : some && wrong.length < j.tracks?.length ? null : wrong[0];
     if (!r.ok || bad) throw new Error(`The relay answered ${r.status} ${bad?.errorCode || ''}`);
     return j;
   }
   // Stops sending someone the talk. Closing their socket alone wouldn't
-  async cut(s, mids) { if (s && mids?.length) await this.sfu('PUT', `/sessions/${s}/tracks/close`, { tracks: mids.map(mid => ({ mid })), force: true }).catch(() => {}); }
-  async ice() {
-    const stun = [{ urls: ['stun:stun.cloudflare.com:3478'] }]; if (!this.env.TURN_KEY || !this.env.TURN_SECRET) return stun;
-    try {
-      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${this.env.TURN_KEY}/credentials/generate-ice-servers`, { method: 'POST', headers: { Authorization: 'Bearer ' + this.env.TURN_SECRET, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: LONGEST / 1000 + 3600 }) });
-      return (await r.json()).iceServers || stun;
-    } catch { return stun; }
-  }
+  async cut(s, mids) { if (s && mids?.length) await this.sfu('PUT', `/sessions/${s}/tracks/close`, { tracks: mids.map(mid => ({ mid })), force: true }).catch(() => this.sfu('PUT', `/sessions/${s}/tracks/close`, { tracks: mids.map(mid => ({ mid })), force: true })).catch(() => {}); }
+  // Adds someone's time in the talk to the month's. Call it before a.s changes, and save a afterwards
+  count(a) { if (!a.s) return; const now = Date.now(); this.used(Math.max(.1, (now - a.from) / MINUTE)); a.from = now; }
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === '/talk/now') return json(this.news());
     if (path === '/talk/manage') return this.manage(request);
     const kind = path === '/talk/host' ? 'host' : 'seat';
-    if (this.all(kind).length >= (kind === 'host' ? 20 : 150)) return json({ error: 'Full' }, 503);
+    // When it's full, whoever has waited longest without showing a host link, or without watching, makes way
+    const here = this.all(kind); if (here.length >= (kind === 'host' ? 20 : 150)) { const idle = here.filter(([, a]) => !a.id && !a.s && !a.busy).sort((a, b) => a[1].at - b[1].at)[0]; if (!idle) return json({ error: 'Full' }, 503); await this.webSocketClose(idle[0]); }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server, [kind]);
-    server.serializeAttachment(kind === 'host' ? { k: 'host', n: 0 } : { k: 'seat', i: fresh(4), n: 0, hand: -1 });
+    server.serializeAttachment(kind === 'host' ? { k: 'host', at: Date.now(), n: 0 } : { k: 'seat', at: Date.now(), i: fresh(4), n: 0, hand: -1 });
     if (kind === 'seat') this.say(server, { t: 'state', ...this.news() });
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -136,8 +132,8 @@ export class Stage {
       if (!this.good(t)) { this.say(ws, { t: 'no', why: 'This host link has expired or was cancelled' }); return ws.close(1000); }
       // The newest page with this link has the stage
       for (const [s, b] of this.hosts(t.id)) if (s !== ws) { this.say(s, { t: 'no', why: 'This host link was opened somewhere else' }); b.gone = 1; s.serializeAttachment(b); s.close(1000); }
-      a.id = t.id; ws.serializeAttachment(a); const ice = await this.ice(), l = this.live;
-      this.say(ws, { t: 'hi', title: t.title, at: t.at, until: t.until, live: l?.id === t.id ? l.since : 0, ice }); return this.tellHost();
+      a.id = t.id; ws.serializeAttachment(a); const l = this.live;
+      this.say(ws, { t: 'hi', title: t.title, at: t.at, until: t.until, live: l?.id === t.id ? l.since : 0 }); return this.tellHost();
     }
     const t = this.talks.find(t => t.id === a.id), l = this.live, mine = l && l.id === a.id;
     if (!a.id || !t) return;
@@ -149,7 +145,7 @@ export class Stage {
       const { sessionId } = await this.sfu('POST', '/sessions/new');
       const r = await this.sfu('POST', `/sessions/${sessionId}/tracks/new`, { sessionDescription: { type: 'offer', sdp: m.sdp }, tracks: tracks.map(([mid, trackName]) => ({ location: 'local', mid, trackName })) });
       const b = ws.deserializeAttachment(); if (b.gone) return; b.pub = { s: sessionId, tracks }; ws.serializeAttachment(b);
-      this.say(ws, { t: 'answer', sdp: r.sessionDescription.sdp });
+      this.say(ws, { t: 'answer', n: m.n, sdp: r.sessionDescription.sdp });
     } else if (m.t === 'live') {
       // The presenter is connected, so there's something to watch. It happens again if they lose the line and come back
       if (!a.pub || l && !mine || !mine && !this.good(t)) return;
@@ -168,32 +164,34 @@ export class Stage {
       if (!l || a.busy && Date.now() - a.busy < 15_000) return;
       if (!a.s && this.all('seat').filter(([, b]) => b.s || b.busy).length >= WATCH) return this.say(ws, { t: 'no', why: 'The talk is full' });
       if (this.used() >= MONTH) return this.say(ws, { t: 'no', why: 'Talks have used up this month\'s free allowance' });
-      const old = [a.s, a.mids]; a.busy = Date.now(); a.s = null; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); await this.cut(...old);
-      let s, r, ice; try {
+      this.count(a); const old = [a.s, a.mids]; a.busy = Date.now(); a.s = null; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); await this.cut(...old);
+      let s, r; try {
         ({ sessionId: s } = await this.sfu('POST', '/sessions/new'));
-        [r, ice] = await Promise.all([this.sfu('POST', `/sessions/${s}/tracks/new`, { tracks: l.tracks.map(([, trackName]) => ({ location: 'remote', sessionId: l.s, trackName })) }), this.ice()]);
+        // The relay forgets a track that has stopped, such as a screen that's no longer shared. The rest still counts
+        r = await this.sfu('POST', `/sessions/${s}/tracks/new`, { tracks: l.tracks.map(([, trackName]) => ({ location: 'remote', sessionId: l.s, trackName })) }, 1);
       } catch (e) { const b = ws.deserializeAttachment(); b.busy = 0; ws.serializeAttachment(b); throw e; }
       // They may have left, or the talk ended, while the relay was answering
-      const b = ws.deserializeAttachment(), mids = r.tracks.map(t => t.mid); b.busy = 0;
-      if (b.gone || b.w !== a.w || ws.readyState !== OPEN || this.live?.v !== l.v) { if (!b.gone) ws.serializeAttachment(b); return this.cut(s, mids); }
-      b.s = s; b.mids = mids; ws.serializeAttachment(b);
-      this.say(ws, { t: 'offer', v: l.v, sdp: r.sessionDescription.sdp, mids: Object.fromEntries(r.tracks.map(t => [t.mid, t.trackName])), ice }); this.tellHost();
+      const b = ws.deserializeAttachment(), mids = r.tracks.filter(t => !t.errorCode).map(t => t.mid); b.busy = 0;
+      if (b.gone || b.w !== a.w || ws.readyState !== OPEN || this.live?.v !== l.v) { if (!b.gone) { ws.serializeAttachment(b); if (b.w === a.w) this.say(ws, { t: 'no', retry: 1 }); } return this.cut(s, mids); }
+      b.s = s; b.mids = mids; b.from = Date.now(); ws.serializeAttachment(b);
+      this.say(ws, { t: 'offer', sdp: r.sessionDescription.sdp }); this.tellHost();
     } else if (m.t === 'answer') { if (a.s && typeof m.sdp === 'string') await this.sfu('PUT', `/sessions/${a.s}/renegotiate`, { sessionDescription: { type: 'answer', sdp: m.sdp } }); }
-    else if (m.t === 'leave') { const old = [a.s, a.mids]; a.s = null; a.hand = -1; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); this.tellHost(); await this.cut(...old); }
+    else if (m.t === 'leave') { this.count(a); const old = [a.s, a.mids]; a.s = null; a.hand = -1; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); this.tellHost(); await this.cut(...old); }
     else if (m.t === 'hand') { const who = Number.isInteger(m.who) && m.who >= 0 && m.who < 72 && l && a.s ? m.who : -1; if (who !== a.hand) { a.hand = who; a.up = Date.now(); ws.serializeAttachment(a); this.tellHost(); } this.say(ws, { t: 'hand', up: who >= 0 ? 1 : 0 }); }
   }
 
   async end(why) {
     const l = this.live; if (!l) return; this.live = null; await this.ctx.storage.deleteAlarm();
     for (const [s, a] of this.hosts(l.id)) { a.pub = null; s.serializeAttachment(a); this.say(s, { t: 'over', why }); }
-    for (const [s, a] of this.all('seat')) { a.s = null; a.hand = -1; s.serializeAttachment(a); }
+    for (const [s, a] of this.all('seat')) { this.count(a); a.s = null; a.hand = -1; s.serializeAttachment(a); }
     this.tellSeats(); await this.cut(l.s, l.tracks.map(t => t[0]));
   }
 
   // Once a minute while a talk is on: count who's watching, and end it if the presenter is gone for good
   async alarm() {
     const l = this.live, now = Date.now(); if (!l) return;
-    this.used(this.all('seat').filter(([, a]) => a.s).length);
+    for (const [s, a] of this.all('seat')) if (a.s) { this.count(a); s.serializeAttachment(a); }
+    if (this.used() >= MOST) return this.end('Talks have used up this month\'s free allowance');
     const here = this.hosts(l.id).find(([s]) => now - (+this.ctx.getWebSocketAutoResponseTimestamp(s) || 0) < 90_000);
     if (here) this.live = { ...l, seen: now };
     if (now - (here ? now : l.seen) > LOST) return this.end('The presenter was away too long');
@@ -204,7 +202,7 @@ export class Stage {
   }
 
   async webSocketClose(ws) {
-    const a = ws.deserializeAttachment(); if (!a || a.gone) return; a.gone = 1; ws.serializeAttachment(a); try { ws.close(1000); } catch {}
+    const a = ws.deserializeAttachment(); if (!a || a.gone) return; this.count(a); a.gone = 1; ws.serializeAttachment(a); try { ws.close(1000); } catch {}
     if (a.k === 'seat') { this.tellHost(); await this.cut(a.s, a.mids); }
   }
   webSocketError(ws) { return this.webSocketClose(ws); }

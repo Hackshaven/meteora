@@ -155,6 +155,6 @@ MODS.push(G=>{
       if(P.sit){const m=G.mates();if(m.all.some(o=>o.pose===8&&o.i<m.id&&Math.hypot(o.x-P.sit.x,o.z-P.sit.z)<.3)){const s=yours();if(s){sit(s);G.say('Someone else has that seat, so here is the next one',4)}else stand()}}
       const there=G.mode==='walk'&&!G.room&&!G.tour&&!G.camera,by=G.crowd().some(o=>o.y<H.Y+3&&Math.hypot(o.x-H.X-16,o.z-H.Z-12)<4.2)||!there&&near;H.door.open=open=clamp(open+(by?1:-1)*dt*2.2);const e=open*open*(3-2*open);leaf.forEach((d,i)=>{const s=i*2-1;d.position.z=12+s*(1+e*1.9);d.visible=e<.99});
       seal(there&&H.part(P.x,P.z,P.y)===2&&open===0?1:0);
-      const want=on.live?G.talk.playing?'talk':'soon':now();if(near&&shown!==want){shown=want;on.live?card(sk,1280,720,G.talk.playing?'':on.live.title):slide(sk,shown,1280,720);st.needsUpdate=true}if(!over.hidden)fill();
+      const want=on.live?G.talk.picture?'talk':'soon':now();if(near&&shown!==want){shown=want;on.live?card(sk,1280,720,G.talk.picture?'':on.live.title):slide(sk,shown,1280,720);st.needsUpdate=true}if(!over.hidden)fill();
       chest.star.rotation.y=T*2;chest.star.position.y=2.1+Math.sin(T*2.2)*.15}};
 });
