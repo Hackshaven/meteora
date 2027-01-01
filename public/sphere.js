@@ -172,7 +172,7 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
     a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',mine.earth],way()]
       :busy?[['Stop loading',mine.earth],way()]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}],way()]};
   G.WIN.globe[1]='The night side is a map of people: coasts, rivers and highways drawn in light. This is where it is night on Earth at this moment.';
-  G.globe.tv={...mine,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
+  G.globe.tv={...mine,pick,about,pole,hold,play(on){if(!vid)return;want=on;on?vid.play().catch(()=>{}):vid.pause();refresh()},get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
 
   let tick2=0;return{solid:[[SOS.x,SOS.z,4.4,4.4,15.6],[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.7,1.7,5.5]],stop:shut,spots:()=>globe.in?[{id:'globe',r:1,d:0,air:1}]:[],
     tick(dt,T){inside();const d=Math.hypot(P.x-SOS.x,P.z-SOS.z),near=d<130&&!G.room;g.visible=d<260;if(T>cloudNext&&d<200)clouds();if(!sharpened&&T>2&&d<200){sharpened=1;sharp()}
