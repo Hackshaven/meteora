@@ -10,6 +10,11 @@ say('a no is a no, and does not claim otherwise', ["Don't load hurricanes; just 
 say('nor in other words', ["I'm showing you the 2017 season.", 'The 2017 season is loading.'].every(say => check({ ...A2, say }, 'Why do storms spin?', found).say === 'I can show you Hurricane Season 2017.'));
 say('a yes is only for what was offered', check(A2, 'yes please', found, A).act === 'load' && check(A2, 'yes please', found, B).act === 'offer' && check(A2, 'ok', found).act === 'offer');
 say('only offers when it was not', check({ say: 'Here.', act: 'load', id: A }, 'Why do hurricanes spin?', found).act === 'offer');
+const mood = (say, mood, q = 'q') => check({ say, act: 'none', mood }, q, found).mood;
+say('passes a mood on, and only a real one', mood('Hi!', 'happy') === 'happy' && mood('Hi!', 'furious') === 'plain' && check({ say: 'x', act: 'none' }, 'q', found).mood === 'plain');
+say('is never cheerful about harm', mood('That storm killed 64 people.', 'excited') === 'solemn' && mood('Go to a basement.', 'happy', 'A tornado is coming, is this an emergency?') === 'solemn' && mood('The Dead Sea is very salty.', 'surprised') === 'surprised');
+say('nods by its own words', mood('Yes, tiny plants make it.', 'plain') === 'yes' && mood('No, I am an AI.', 'happy') === 'no' && mood('It is the largest hot desert.', 'yes') === 'plain' && mood('No, I have nothing on that.', 'unsure') === 'unsure' && mood('No one knows.', 'plain') === 'plain');
+say('is unsure when it could not', check({ say: 'Here!', act: 'face', mood: 'happy' }, 'q', found).mood === 'unsure');
 say('ignores a dataset it was not given', check({ say: 'Here.', act: 'load', id: B }, 'Show me ice', found).act === 'none');
 say('ignores an action that does not exist, and a wild longitude', check({ say: 'x', act: 'delete' }, 'q', found).act === 'none' && check({ say: 'x', act: 'face', lon: 999 }, 'q', found).act === 'none');
 say('does not claim what it did not do', !/Australia/.test(check({ say: 'Here is Australia.', act: 'face' }, 'q', found).say) && !/Here/.test(check({ say: 'Here.', act: 'load', id: B }, 'Show me ice', found).say));
