@@ -12,6 +12,7 @@ input{font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.15em;text-tra
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}.code{font:700 44px/1.1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#ffd166;margin:4px 0 12px}
 video{width:100%;max-height:62vh;background:#000;border-radius:12px;display:block;margin-bottom:12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dt{color:#a9c1d8}dd{margin:0;font-weight:600}
+.stage{position:relative;overflow:hidden;background:#000;border-radius:12px;margin-bottom:12px;min-height:120px}.stage video{position:absolute;left:50%;top:50%;max-height:none;margin:0;border-radius:0}
 .say{min-height:1.5em;color:#ffd166}pre{white-space:pre-wrap;background:#08182a;border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}li{margin-bottom:6px}
 </style></head><body><main>
 <section id="home">
@@ -41,8 +42,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dt{c
 </section>
 <section id="watch" hidden>
 <h1>Watching</h1>
-<video id="v" autoplay playsinline muted></video>
-<div class="row"><button class="b" id="hear">Turn sound on</button><button class="b" id="leave">Leave</button></div>
+<div class="stage" id="stage"><video id="v" autoplay playsinline muted></video></div>
+<div class="row"><button class="b" id="turn">Turn picture</button><button class="b" id="hear">Turn sound on</button><button class="b" id="leave">Leave</button></div>
 <p class="say" id="wsay" role="status">Connecting.</p>
 <dl><dt>Phone is in</dt><dd id="wwhere">Safari</dd><dt>Picture last changed</dt><dd id="wpic">Not yet</dd><dt>Voice last heard</dt><dd id="wmic">Not yet</dd></dl>
 <h2>Results</h2><pre id="wres">They appear here when the phone comes back to Safari.</pre>
@@ -81,6 +82,11 @@ function paint() {
   $('hwatch').textContent = n ? n + (n === 1 ? ' device' : ' devices') : 'Nobody yet';
   if (H.screen.readyState === 'ended') $('hsay').textContent = 'The phone ended the screen share. Press Stop to see the results.';
 }
+// iPhones film the screen as if held upright, so a sideways phone sends a sideways picture. Watchers are told which way it's held
+function held() { return screen.orientation ? screen.orientation.angle : (window.orientation + 360) % 360 || 0; }
+function turned() { if (!H || held() === H.held) return; H.held = held(); note('Phone turned to ' + H.held + ' degrees' + (document.hidden ? ', out of Safari' : ', in Safari')); send({ held: H.held }); }
+if (screen.orientation) screen.orientation.addEventListener('change', turned);
+addEventListener('orientationchange', turned);
 async function offer(id) {
   if (!H || (H.pcs[id] && ['failed', 'closed'].indexOf(H.pcs[id].connectionState) < 0)) return;
   var pc = H.pcs[id] = new RTCPeerConnection(ICE);
@@ -89,7 +95,7 @@ async function offer(id) {
   var s = pc.addTransceiver(H.screen, { direction: 'sendonly' }).sender;
   pc.micSender = pc.addTransceiver(H.mic || 'audio', { direction: 'sendonly' }).sender;
   await pc.setLocalDescription(await pc.createOffer());
-  send({ sdp: pc.localDescription, device: device() }, id);
+  send({ sdp: pc.localDescription, device: device(), held: held() }, id);
   try { var p = s.getParameters(), z = H.screen.getSettings(), big = Math.max(z.width || 0, z.height || 0); if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 2500000; p.encodings[0].scaleResolutionDownBy = Math.max(1, big / 1600); await s.setParameters(p); } } catch (e) { note('Kept the default picture size'); }
 }
 function line() {
@@ -133,14 +139,14 @@ $('share').onclick = async function () {
   catch (e) { b.disabled = false; $('homesay').textContent = 'The share didn\'t start (' + e.name + (e.message ? ': ' + e.message : '') + ').'; return; }
   b.disabled = false;
   var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  H = { t0: Date.now(), log: [], pcs: {}, results: {}, screen: s.getVideoTracks()[0], mic: null, away: 0, awayAt: 0, gap: 0, last: Date.now(),
+  H = { t0: Date.now(), log: [], pcs: {}, results: {}, screen: s.getVideoTracks()[0], mic: null, away: 0, awayAt: 0, gap: 0, last: Date.now(), held: held(),
     code: Array.from(crypto.getRandomValues(new Uint8Array(6)), function (n) { return abc[n % 32]; }).join(''),
     key: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) { return n.toString(16).padStart(2, '0'); }).join('') };
   H.screen.contentHint = 'detail'; watchTrack(H.screen, 'Screen');
   $('hcode').textContent = H.code; $('hsay').textContent = ''; show('host'); paint();
   note('Sharing started' + (document.hidden ? ', already out of Safari' : '')); if (document.hidden) H.awayAt = Date.now();
   // A second's tick that arrives late means the phone paused this page
-  H.tick = setInterval(function () { var n = Date.now(), late = n - H.last - 1000; if (late > 2000) { H.gap += late; note('The page was paused for ' + secs(late / 1000)); } H.last = n; if (H.ws && H.ws.readyState === 1 && n % 20000 < 1000) H.ws.send('ping'); }, 1000);
+  H.tick = setInterval(function () { turned(); var n = Date.now(), late = n - H.last - 1000; if (late > 2000) { H.gap += late; note('The page was paused for ' + secs(late / 1000)); } H.last = n; if (H.ws && H.ws.readyState === 1 && n % 20000 < 1000) H.ws.send('ping'); }, 1000);
   line(); var mine = H; await micOn(); if (H === mine) record();
 };
 $('mic').onclick = micOn;
@@ -148,7 +154,7 @@ document.addEventListener('visibilitychange', function () {
   if (!H) return;
   if (document.hidden) { H.awayAt = Date.now(); note('Left Safari'); }
   else if (H.awayAt) { H.away += Date.now() - H.awayAt; H.awayAt = 0; note('Back in Safari. Screen: ' + state(H.screen) + '. Microphone: ' + state(H.mic)); }
-  send({ away: document.hidden }); paint();
+  turned(); send({ away: document.hidden, held: held() }); paint();
 });
 $('stop').onclick = async function () {
   this.disabled = true; note('Stopped. Screen: ' + state(H.screen) + '. Microphone: ' + state(H.mic));
@@ -173,7 +179,7 @@ $('join').onsubmit = function (e) {
   e.preventDefault(); var code = $('code').value.trim().toUpperCase();
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { $('homesay').textContent = 'Type the 6 letters and numbers shown on the phone.'; return; }
   $('homesay').textContent = 'Connecting.';
-  W = { pic: 0, voice: 0, energy: 0, trips: [], trip: null, wait: [], seen: null, phone: '' };
+  W = { pic: 0, voice: 0, energy: 0, trips: [], trip: null, wait: [], seen: null, phone: '', held: 0, hand: null, turns: [] };
   W.ws = socket('code=' + code, heard, function () { if (W && !W.pc) { W = null; show('home'); if ($('homesay').textContent === 'Connecting.') $('homesay').textContent = 'Couldn\'t connect. Check the code and try again.'; } });
   // Listens to the sound itself, which works while the player is muted. It has to start from this tap
   try { var ac = W.ac = new (window.AudioContext || window.webkitAudioContext)(), an = W.an = ac.createAnalyser(), quiet = ac.createGain(); quiet.gain.value = 0; an.connect(quiet); quiet.connect(ac.destination); ac.resume(); } catch (e) {}
@@ -187,6 +193,8 @@ function heard(m) {
   if (m.t === 'hi') { show('watch'); return; }
   if (m.t !== 'msg') return;
   var d = m.d;
+  // What the phone says replaces a turn made by hand
+  if (typeof d.held === 'number') { if (d.held !== W.held) W.turns.push('Phone said it was turned to ' + d.held + ' degrees' + (W.trip ? ', out of Safari' : ', in Safari') + '.'); W.held = d.held; W.hand = null; fit(); }
   if (d.sdp) {
     W.phone = d.device || ''; if (W.pc) W.pc.close();
     var pc = W.pc = new RTCPeerConnection(ICE), ms = new MediaStream(), w = W; w.wait = [];
@@ -200,11 +208,20 @@ function heard(m) {
   else if (d.away === false) { $('wwhere').textContent = 'Safari'; finish(); }
   else if (d.end) { finish(); $('wsay').textContent = 'The phone stopped sharing.'; clearInterval(W.tick); }
 }
+function angle() { var v = $('v'); return W.hand !== null ? W.hand : v.videoHeight > v.videoWidth && W.held % 180 ? (360 - W.held) % 360 : 0; }
+function fit() {
+  var v = $('v'), w = v.videoWidth, h = v.videoHeight; if (!W || !w) return;
+  var a = angle(), side = a % 180, box = $('stage'), k = Math.min(box.clientWidth / (side ? h : w), innerHeight * .62 / (side ? w : h));
+  box.style.height = (side ? w : h) * k + 'px'; v.style.width = w * k + 'px'; v.style.height = h * k + 'px'; v.style.transform = 'translate(-50%,-50%) rotate(' + a + 'deg)';
+}
+addEventListener('resize', fit);
+$('v').addEventListener('resize', function () { if (!W) return; W.turns.push('Picture arrived as ' + this.videoWidth + ' x ' + this.videoHeight + (W.trip ? ', out of Safari.' : ', in Safari.')); fit(); });
+$('turn').onclick = function () { if (!W) return; W.hand = (angle() + 90) % 360; W.turns.push('Turned by hand to ' + W.hand + ' degrees' + (W.trip ? ', out of Safari.' : ', in Safari.')); fit(); };
 function finish() {
   var t = W.trip; if (!t) return; W.trip = null;
   var s = (Date.now() - t.at) / 1000, at = function (x) { return x ? secs((x - t.at) / 1000) + ' after leaving' : 'never'; };
   W.trips.push('Out of Safari for ' + secs(s) + '.\n  Picture changed in ' + t.pics + ' of those seconds, last ' + at(t.lastPic) + '.\n  Voice heard in ' + t.voice + ' of those seconds, last ' + at(t.lastVoice) + '.\n  Frames received: ' + t.frames + '.');
-  var r = W.trips.join('\n'); $('wres').textContent = 'Phone: ' + W.phone + '\nPicture received: ' + $('v').videoWidth + ' x ' + $('v').videoHeight + '\n' + r; tell({ result: r });
+  var r = W.trips.concat('Turning:', W.turns).join('\n'); $('wres').textContent = 'Phone: ' + W.phone + '\nPicture received: ' + $('v').videoWidth + ' x ' + $('v').videoHeight + '\n' + r; tell({ result: r });
 }
 var cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; var cx = cv.getContext('2d', { willReadFrequently: true });
 async function look() {
