@@ -44,8 +44,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dt{c
 <h1>Watching</h1>
 <div class="stage" id="stage"><video id="v" autoplay playsinline muted></video></div>
 <div class="row"><button class="b" id="turn">Turn picture</button><button class="b" id="hear">Turn sound on</button><button class="b" id="leave">Leave</button></div>
+<p class="say" id="walert" role="alert"></p>
 <p class="say" id="wsay" role="status">Connecting.</p>
-<dl><dt>Phone is in</dt><dd id="wwhere">Safari</dd><dt>Picture last changed</dt><dd id="wpic">Not yet</dd><dt>Voice last heard</dt><dd id="wmic">Not yet</dd></dl>
+<dl><dt>Phone is in</dt><dd id="wwhere">Safari</dd><dt>Picture last changed</dt><dd id="wpic">Not yet</dd><dt>Phone's microphone</dt><dd id="wstate">Off</dd><dt>Voice last heard</dt><dd id="wmic">Not yet</dd></dl>
 <h2>Results</h2><pre id="wres">They appear here when the phone comes back to Safari.</pre>
 <div class="row"><button id="wcopy">Copy results</button></div>
 </section>
@@ -67,17 +68,17 @@ function device() { var m = navigator.userAgent.match(/Version\/[0-9.]+|Chrome\/
 
 // ---- The phone that shares
 var H = null;
-function note(m) { if (H) H.log.push(secs((Date.now() - H.t0) / 1000) + ': ' + m); }
+function note(m) { if (H) { H.log.push(secs((Date.now() - H.t0) / 1000) + ': ' + m); send({ log: H.log }); } }
 function send(d, to) { if (H && H.ws && H.ws.readyState === 1) H.ws.send(JSON.stringify({ to: to, d: d })); }
 function watchTrack(t, name) {
-  t.onmute = function () { note(name + ' paused by the phone'); paint(); };
+  t.onmute = function () { if (H && t === H.mic) H.next = Date.now() + 1500; note(name + ' paused by the phone' + (document.hidden ? ', out of this page' : '')); paint(); };
   t.onunmute = function () { note(name + ' resumed'); paint(); };
   t.onended = function () { note(name + ' ended by the phone'); paint(); };
 }
 function state(t) { return !t ? 'Off' : t.readyState === 'ended' ? 'Stopped' : t.muted ? 'Paused' : 'On'; }
 function paint() {
   if (!H) return;
-  $('hscreen').textContent = state(H.screen); $('hmic').textContent = state(H.mic); $('mic').hidden = !!H.mic && H.mic.readyState === 'live';
+  $('hscreen').textContent = state(H.screen); var ms = micState(); $('hmic').textContent = ms; $('mic').hidden = ms === 'On'; if (ms !== H.told) { H.told = ms; note('Microphone: ' + ms); send({ mic: ms }); }
   var n = Object.keys(H.pcs).filter(function (k) { return H.pcs[k].connectionState === 'connected'; }).length;
   $('hwatch').textContent = n ? n + (n === 1 ? ' device' : ' devices') : 'Nobody yet';
   if (H.screen.readyState === 'ended') $('hsay').textContent = 'The phone ended the screen share. Press Stop to see the results.';
@@ -95,14 +96,14 @@ async function offer(id) {
   var s = pc.addTransceiver(H.screen, { direction: 'sendonly' }).sender;
   pc.micSender = pc.addTransceiver(H.mic || 'audio', { direction: 'sendonly' }).sender;
   await pc.setLocalDescription(await pc.createOffer());
-  send({ sdp: pc.localDescription, device: device(), held: held() }, id);
+  send({ sdp: pc.localDescription, device: device(), held: held(), mic: micState(), log: H.log }, id);
   try { var p = s.getParameters(), z = H.screen.getSettings(), big = Math.max(z.width || 0, z.height || 0); if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 2500000; p.encodings[0].scaleResolutionDownBy = Math.max(1, big / 1600); await s.setParameters(p); } } catch (e) { note('Kept the default picture size'); }
 }
 function line() {
   if (!H) return;
   H.ws = socket('code=' + H.code + '&host=' + H.key, function (m) {
     if (!H) return;
-    if (m.t === 'hi') { send({ away: document.hidden }); m.watchers.forEach(offer); }
+    if (m.t === 'hi') { send({ away: document.hidden, mic: micState() }); m.watchers.forEach(offer); }
     else if (m.t === 'join') offer(m.id).catch(function (e) { note('Could not connect: ' + e.message); });
     else if (m.t === 'left') { if (H.pcs[m.id]) H.pcs[m.id].close(); delete H.pcs[m.id]; paint(); }
     else if (m.t === 'no') $('hsay').textContent = 'That code is in use. Press Stop and start again.';
@@ -114,14 +115,27 @@ function line() {
     }
   }, function (w) { if (H && H.ws === w) setTimeout(line, 1500); });
 }
+// Another page or app playing sound can take the microphone away. It then reads as paused, or stays on and sends silence
+function micState() { var m = state(H.mic); return m === 'On' && H.quiet >= 6 ? 'No sound' : m; }
+async function listen() {
+  var h = H, e = null, k = Object.keys(h.pcs).find(function (k) { return h.pcs[k].connectionState === 'connected'; });
+  if (k) try { (await h.pcs[k].getStats()).forEach(function (s) { if (s.type === 'media-source' && s.kind === 'audio' && typeof s.totalAudioEnergy === 'number') e = s.totalAudioEnergy; }); } catch (x) {}
+  if (H !== h) return;
+  if (e !== null) { var d = e < h.heard ? e : e - h.heard; h.heard = e; if (d > 1e-7) { h.quiet = 0; if (state(h.mic) === 'On') h.tries = 0; } else h.quiet++; }
+  paint();
+  // Ask for a fresh microphone, a few times at most, and again as soon as the presenter is back
+  if (h.mic && micState() !== 'On' && !h.asking && h.tries < 4 && Date.now() > h.next) { h.tries++; h.next = Date.now() + 8000; note('Asking for the microphone again' + (document.hidden ? ', out of this page' : '')); micOn(); }
+}
 async function micOn() {
+  if (!H || H.asking) return; var h = H; h.asking = true;
   try {
     var t = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })).getAudioTracks()[0];
-    if (!H) return t.stop();
-    H.mic = t; watchTrack(t, 'Microphone'); note('Microphone on');
+    if (H !== h) return t.stop();
+    var old = H.mic; H.mic = t; H.quiet = 0; watchTrack(t, 'Microphone'); note(old ? 'Got a fresh microphone' : 'Microphone on');
+    if (old) { old.onmute = old.onunmute = old.onended = null; old.stop(); }
     Object.keys(H.pcs).forEach(function (k) { H.pcs[k].micSender.replaceTrack(t); });
-  } catch (e) { note('Microphone refused: ' + e.name); $('hsay').textContent = 'The microphone is off, so this tests the picture only.'; }
-  paint();
+  } catch (e) { if (H === h) { note('Microphone refused: ' + e.name); if (!H.mic) $('hsay').textContent = 'The microphone is off, so this tests the picture only.'; } }
+  h.asking = false; paint();
 }
 function record() {
   try {
@@ -139,21 +153,21 @@ $('share').onclick = async function () {
   catch (e) { b.disabled = false; $('homesay').textContent = 'The share didn\'t start (' + e.name + (e.message ? ': ' + e.message : '') + ').'; return; }
   b.disabled = false;
   var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  H = { t0: Date.now(), log: [], pcs: {}, results: {}, screen: s.getVideoTracks()[0], mic: null, away: 0, awayAt: 0, gap: 0, last: Date.now(), held: held(),
+  H = { t0: Date.now(), log: [], pcs: {}, results: {}, screen: s.getVideoTracks()[0], mic: null, away: 0, awayAt: 0, gap: 0, last: Date.now(), held: held(), heard: 0, quiet: 0, tries: 0, next: 0, asking: false, told: '',
     code: Array.from(crypto.getRandomValues(new Uint8Array(6)), function (n) { return abc[n % 32]; }).join(''),
     key: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) { return n.toString(16).padStart(2, '0'); }).join('') };
   H.screen.contentHint = 'detail'; watchTrack(H.screen, 'Screen');
   $('hcode').textContent = H.code; $('hsay').textContent = ''; show('host'); paint();
   note('Sharing started' + (document.hidden ? ', already out of Safari' : '')); if (document.hidden) H.awayAt = Date.now();
   // A second's tick that arrives late means the phone paused this page
-  H.tick = setInterval(function () { turned(); var n = Date.now(), late = n - H.last - 1000; if (late > 2000) { H.gap += late; note('The page was paused for ' + secs(late / 1000)); } H.last = n; if (H.ws && H.ws.readyState === 1 && n % 20000 < 1000) H.ws.send('ping'); }, 1000);
+  H.tick = setInterval(function () { turned(); listen(); var n = Date.now(), late = n - H.last - 1000; if (late > 2000) { H.gap += late; note('The page was paused for ' + secs(late / 1000)); } H.last = n; if (H.ws && H.ws.readyState === 1 && n % 20000 < 1000) H.ws.send('ping'); }, 1000);
   line(); var mine = H; await micOn(); if (H === mine) record();
 };
-$('mic').onclick = micOn;
+$('mic').onclick = function () { if (H) { H.tries = 0; micOn(); } };
 document.addEventListener('visibilitychange', function () {
   if (!H) return;
   if (document.hidden) { H.awayAt = Date.now(); note('Left Safari'); }
-  else if (H.awayAt) { H.away += Date.now() - H.awayAt; H.awayAt = 0; note('Back in Safari. Screen: ' + state(H.screen) + '. Microphone: ' + state(H.mic)); }
+  else if (H.awayAt) { H.away += Date.now() - H.awayAt; H.awayAt = 0; H.tries = 0; H.next = 0; note('Back in Safari. Screen: ' + state(H.screen) + '. Microphone: ' + micState()); }
   turned(); send({ away: document.hidden, held: held() }); paint();
 });
 $('stop').onclick = async function () {
@@ -179,7 +193,7 @@ $('join').onsubmit = function (e) {
   e.preventDefault(); var code = $('code').value.trim().toUpperCase();
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { $('homesay').textContent = 'Type the 6 letters and numbers shown on the phone.'; return; }
   $('homesay').textContent = 'Connecting.';
-  W = { pic: 0, voice: 0, energy: 0, trips: [], trip: null, wait: [], seen: null, phone: '', held: 0, hand: null, turns: [] };
+  W = { pic: 0, voice: 0, energy: 0, trips: [], trip: null, wait: [], seen: null, phone: '', held: 0, hand: null, turns: [], log: [], state: 'Off', alert: '' };
   W.ws = socket('code=' + code, heard, function () { if (W && !W.pc) { W = null; show('home'); if ($('homesay').textContent === 'Connecting.') $('homesay').textContent = 'Couldn\'t connect. Check the code and try again.'; } });
   // Listens to the sound itself, which works while the player is muted. It has to start from this tap
   try { var ac = W.ac = new (window.AudioContext || window.webkitAudioContext)(), an = W.an = ac.createAnalyser(), quiet = ac.createGain(); quiet.gain.value = 0; an.connect(quiet); quiet.connect(ac.destination); ac.resume(); } catch (e) {}
@@ -195,6 +209,8 @@ function heard(m) {
   var d = m.d;
   // What the phone says replaces a turn made by hand
   if (typeof d.held === 'number') { if (d.held !== W.held) W.turns.push('Phone said it was turned to ' + d.held + ' degrees' + (W.trip ? ', out of Safari' : ', in Safari') + '.'); W.held = d.held; W.hand = null; fit(); }
+  if (d.mic) { W.state = d.mic; $('wstate').textContent = d.mic; }
+  if (d.log) { W.log = d.log; report(); }
   if (d.sdp) {
     W.phone = d.device || ''; if (W.pc) W.pc.close();
     var pc = W.pc = new RTCPeerConnection(ICE), ms = new MediaStream(), w = W; w.wait = [];
@@ -221,8 +237,9 @@ function finish() {
   var t = W.trip; if (!t) return; W.trip = null;
   var s = (Date.now() - t.at) / 1000, at = function (x) { return x ? secs((x - t.at) / 1000) + ' after leaving' : 'never'; };
   W.trips.push('Out of Safari for ' + secs(s) + '.\n  Picture changed in ' + t.pics + ' of those seconds, last ' + at(t.lastPic) + '.\n  Voice heard in ' + t.voice + ' of those seconds, last ' + at(t.lastVoice) + '.\n  Frames received: ' + t.frames + '.');
-  var r = W.trips.concat('Turning:', W.turns).join('\n'); $('wres').textContent = 'Phone: ' + W.phone + '\nPicture received: ' + $('v').videoWidth + ' x ' + $('v').videoHeight + '\n' + r; tell({ result: r });
+  var r = W.trips.concat('Turning:', W.turns).join('\n'); W.result = r; report(); tell({ result: r });
 }
+function report() { if (W && W.result) $('wres').textContent = 'Phone: ' + W.phone + '\nPicture received: ' + $('v').videoWidth + ' x ' + $('v').videoHeight + '\n' + W.result + '\n\nPhone\'s log:\n' + W.log.join('\n'); }
 var cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; var cx = cv.getContext('2d', { willReadFrequently: true });
 async function look() {
   if (!W) return; var w = W, v = $('v'), now = Date.now();
@@ -241,6 +258,9 @@ async function look() {
   }); } catch (e) {}
   if (w.peak > 0.015) loud = true; w.peak = 0;
   if (moved) w.pic = now; if (loud) w.voice = now;
+  // Changes only when there's news, so screen readers don't repeat it
+  var al = w.state !== 'On' ? 'The phone\'s microphone isn\'t working. Let the presenter know.' : w.voice && now - w.voice > 8000 ? 'No sound from the phone. If the presenter is talking, let them know.' : '';
+  if (al !== w.alert) { w.alert = al; $('walert').textContent = al; }
   // The first second away still shows Safari closing, so it doesn't count
   var t = w.trip; if (t && now - t.at > 2000) { t.frames += Math.max(0, frames); if (moved) { t.pics++; t.lastPic = now; } if (loud) { t.voice++; t.lastVoice = now; } }
   $('wpic').textContent = ago(w.pic); $('wmic').textContent = ago(w.voice);
