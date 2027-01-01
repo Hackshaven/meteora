@@ -26,6 +26,7 @@ There's no build step. `public/` holds the whole site: plain scripts plus three.
 | `past.js` | Ice cores and tree rings |
 | `hall.js` | Crawford Hall: its floors and walls (`HOUSE`), the history of NOAA (`PAST`), the auditorium and its seats |
 | `sphere.js` | The big globe: live Earth, TerraViz datasets, the kiosk and its screen |
+| `orbit.js`, `orbit-body.js` | Orbit, the guide at the globe: where it goes and what it says, and its looks, which are TerraViz's |
 | `weather.js`, `stations.json`, `zones.json` | The live weather map: terrain, station reports, warnings and the view from above |
 | `radar-worker.js` | Unpacks NOAA radar slices and stacks them into 3D storms, off the main thread |
 | `hunt.js` | Treasure hunt and cave |
@@ -140,6 +141,18 @@ The white sphere above the globe shows the same picture on the inside. Fly in th
 Both spheres use the same textures, so a video is loaded and decoded once. Seen from within, a globe's map runs backward, so the inner shell is mirrored (`shell` in `sphere.js`) and copies the small globe's rotation. East stays on the right, and whatever faces the kiosk outside is straight ahead of you inside. `BALL` in `land.js` holds the sizes.
 
 While the camera is in there, it only draws what's on layer 1 (the shell, the platform and people), so nothing outside costs anything. Anything new inside has to be put on that layer too. `globe3` in `tests/` goes in and out, checks which way round the map is, and takes pictures. `visit10` checks two visitors in there together.
+
+### Orbit
+
+Orbit is TerraViz's guide character. It circles the globe, and when somebody lingers nearby it drifts over and asks, once per visit, whether they have any questions. Ignored for 15 seconds, it goes back. "Ask Orbit" on the globe's card, or a tap on Orbit, calls it over at any time, inside the big sphere too. Each visitor has their own: nobody else sees where it goes or what was asked. What it puts on the globe is shared, by the same rules as the kiosk.
+
+Questions go to the Worker (`/orbit/ask`, in `src/orbit.mjs`). It looks up fitting datasets in TerraViz's search, writes the instructions and asks Llama 4 Scout on Cloudflare Workers AI. The reply is a few sentences and at most one action. `check` only lets through actions on its list and datasets TerraViz has, and turns a load nobody asked for into a button. Questions aren't stored.
+
+Cloudflare gives an account 10,000 free neurons a day, and TerraViz's own Orbit uses the same ones. `DAILY` in `orbit.mjs` stops Meteora at 4,000 (each question sets aside the most it could cost, and hands back the rest), and the rate limit `ASK` holds one address to 8 questions a minute. Past the day's limit, or without the AI, Orbit still suggests datasets. The count is kept by a `Park` named `orbit` that has no visitors.
+
+Its looks and gestures are built from TerraViz's source into `public/orbit-body.js`. To update them, clone TerraViz next to this folder and run `node tools/orbit/build.mjs ../terraviz`.
+
+`orbit1` to `orbit5` in `tests/` follow it around with made-up answers, and `node tests/ask.mjs` checks the Worker's side. With `npm run dev`, real questions use your Cloudflare account.
 
 ## Waves offshore
 

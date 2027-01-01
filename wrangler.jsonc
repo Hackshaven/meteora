@@ -10,7 +10,9 @@
   // the kind the free plan includes. DOOR limits how often one address can knock.
   "durable_objects": { "bindings": [{ "name": "PARK", "class_name": "Park" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Park"] }],
-  "ratelimits": [{ "name": "DOOR", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }],
+  // ASK does the same for questions to Orbit (src/orbit.mjs), which the AI binding answers. orbit.mjs caps what they cost in a day.
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }, { "name": "ASK", "namespace_id": "7302", "simple": { "limit": 8, "period": 60 } }],
+  "ai": { "binding": "AI" },
   // Only these paths run the Worker. Everything else is a plain file.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/tv/*", "/wx/*", "/live/*", "/together"] }
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/tv/*", "/wx/*", "/live/*", "/together", "/orbit/*"] }
 }

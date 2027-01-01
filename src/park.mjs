@@ -12,6 +12,7 @@
 // The Park sends:   ["hi",id,[[id,x,y,z,heading,pose,stop,free,follows],...],[[kind,age,...],...],time], then ["+",id], ["-",id]
 //                   and the messages above with the sender's id in second place. For "x" that's ["x",id,kind,age,...], and
 //                   ["no",id,kind,age,...] goes back to someone who tried while another visitor was using the exhibit.
+import { DAILY } from './orbit.mjs';
 export const ROOM = 30, COPIES = 4;
 const IDS = 72, STALE = 80_000, OPEN = 1, GUIDED = 120_000;
 const num = (v, lo, hi, step) => typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v)) * step) / step : NaN;
@@ -69,7 +70,17 @@ export class Park {
     if (now - this.swept < 20_000) return; this.swept = now;
     for (const [s, a] of this.people()) if (now - Math.max(a.at, +this.ctx.getWebSocketAutoResponseTimestamp(s) || 0) > STALE) this.bye(s, 1001, 'Lost touch');
   }
-  async fetch() {
+  // One Park, named orbit, has no visitors. It counts what Orbit's answers have cost today, in Cloudflare's units, and says when to stop (orbit.mjs)
+  async spend(n, settles) {
+    const day = Math.floor(Date.now() / 864e5); let s = await this.ctx.storage.get('orbit');
+    // What's settled belongs to the day it was set aside on. If midnight has passed since, that day's count is gone
+    if (settles && (settles !== day || s?.day !== day)) return new Response('' + day);
+    if (s?.day !== day) s = { day, n: 0 };
+    if (!settles && s.n + n > DAILY) return new Response('Spent', { status: 429 });
+    s.n = Math.max(0, s.n + n); await this.ctx.storage.put('orbit', s); return new Response('' + day);
+  }
+  async fetch(request) {
+    const u = new URL(typeof request === 'string' ? request : request.url); if (u.pathname === '/spend') return this.spend(+u.searchParams.get('n') || 0, +u.searchParams.get('day') || 0);
     const now = Date.now(); this.swept = 0; this.sweep(now);
     const here = this.people(); if (here.length >= ROOM) return new Response('Full', { status: 503 });
     const used = new Set(here.map(([, a]) => a.id)), free = [...Array(IDS).keys()].filter(i => !used.has(i));

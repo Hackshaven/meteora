@@ -1,24 +1,26 @@
-// Serves the island's files, connects visitors to each other (park.mjs), and lends the island
+// Serves the island's files, connects visitors to each other (park.mjs), answers questions at the globe (orbit.mjs), and lends the island
 // TerraViz's public datasets for the big globe.
 // A browser may only read another site's data if that site allows it, and TerraViz allows its own pages.
 // So the globe asks this Worker, and the Worker reads TerraViz. It answers only for datasets in
 // TerraViz's public catalog, and only to this site's own pages. Nothing here needs a key.
 import { Park, together } from './park.mjs';
+import { orbit } from './orbit.mjs';
 export { Park };
 
 const NODE = 'https://terraviz.zyra-project.org', MEDIA = 'https://video.zyra-project.org/videos/';
 const ID = '[0-9A-Z]{26}', FILES = new RegExp(`^${ID}/(?:${ID}/)?(?:master\\.m3u8|stream_\\d+/[\\w-]+\\.(?:m3u8|ts|m4s|mp4)|segments/sha256/[0-9a-f]{64}\\.(?:ts|m4s|mp4))$`);
 const HOSTS = [/^https:\/\/video\.zyra-project\.org\//, /^https:\/\/d3sik7mbbzunjo\.cloudfront\.net\//, /^https:\/\/s3\.amazonaws\.com\/metadata\.sosexplorer\.gov\//, /^https:\/\/player\.vimeo\.com\//];
 
-const json = (o, s = 200, age = 300) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': s === 200 ? `public, max-age=${age}` : 'no-store' } });
+const json = (o, s = 200, age = 300) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': s === 200 && age ? `public, max-age=${age}` : 'no-store' } });
 const oops = (s, m) => json({ error: m }, s);
 const known = u => typeof u === 'string' && HOSTS.some(h => h.test(u));
 async function ask(path, ttl = 300) {
-  const r = await fetch(NODE + path, { headers: { Accept: 'application/json' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '300-599': 0 } } });
+  const r = await fetch(NODE + path, { headers: { Accept: 'application/json' }, cf: !ttl ? {} : { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '300-599': 0 } } });
   if (!r.ok) { const e = new Error('TerraViz answered ' + r.status); e.status = r.status === 404 ? 404 : 502; throw e; }
   return r.json();
 }
 const dataset = id => ask(`/api/v1/datasets/${id}`).then(r => r.dataset || r);
+const showable = id => ask(`/api/exhibit/v1/datasets/${id}`).then(c => c.showable !== false);
 const manifest = id => ask(`/api/v1/datasets/${id}/manifest`);
 
 // Passes a file on, keeping what a video player needs to jump around in it
@@ -33,9 +35,9 @@ async function pass(request, url, age = 3600) {
   return new Response(r.body, { status: r.status, headers: out });
 }
 
+const shown = () => ask('/api/v1/catalog').then(r => r.datasets.filter(d => /^(image|video)\//.test(d.format)));
 async function list() {
-  const { datasets } = await ask('/api/v1/catalog');
-  return json(datasets.filter(d => /^(image|video)\//.test(d.format)).map(d => ({
+  return json((await shown()).map(d => ({
     id: d.id, t: d.title, v: d.format.startsWith('video') ? 1 : 0, c: d.tags || [], k: (d.enriched?.keywords || []).join(' '), w: d.weight || 0, th: d.thumbnailLink ? 1 : 0,
   })));
 }
@@ -130,6 +132,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/together') return together(request, env);
+    if (pathname === '/orbit/ask') return orbit(request, env, { json, oops, ask, shown, dataset, showable }).catch(() => oops(502, 'Orbit did not answer'));
     if (!/^\/(tv|wx|live)\//.test(pathname)) return env.ASSETS.fetch(request);
     try { if (pathname.startsWith('/live/')) return await live(request, pathname.slice(6)); if (pathname.startsWith('/wx/')) return await wx(request, pathname.slice(4)); return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
   },
