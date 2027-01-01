@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Screen sharing test</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0b1e33;color:#eaf2f9;font:17px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;padding:24px max(18px,env(safe-area-inset-right)) 48px max(18px,env(safe-area-inset-left))}
+main{max-width:680px;margin:auto}h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:28px 0 8px}p{margin:0 0 14px}
+button{font-family:inherit;font-size:17px;font-weight:600;line-height:1.2;min-height:50px;padding:12px 20px;border-radius:12px;border:0;background:#4db5ff;color:#04203a;cursor:pointer}
+button.b{background:#1d3b59;color:#eaf2f9}button:disabled{opacity:.5}button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+input{font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.15em;text-transform:uppercase;width:9em;max-width:100%;min-height:50px;padding:8px 12px;border-radius:12px;border:1px solid #6f8ba6;background:#08182a;color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}.code{font:700 44px/1.1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#ffd166;margin:4px 0 12px}
+video{width:100%;max-height:62vh;background:#000;border-radius:12px;display:block;margin-bottom:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dt{color:#a9c1d8}dd{margin:0;font-weight:600}
+.say{min-height:1.5em;color:#ffd166}pre{white-space:pre-wrap;background:#08182a;border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}li{margin-bottom:6px}
+</style></head><body><main>
+<section id="home">
+<h1>Screen sharing test</h1>
+<p>This checks whether an iPhone keeps sharing its screen and microphone after you leave Safari for another app.</p>
+<h2>On the iPhone</h2>
+<div class="row"><button id="share">Share this screen</button></div>
+<h2>On a computer or second device</h2>
+<form class="row" id="join"><label for="code">Code</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Watch</button></form>
+<p class="say" id="homesay" role="status"></p>
+</section>
+<section id="host" hidden>
+<h1>You're sharing</h1>
+<p>Type this code into the same page on another device:</p>
+<div class="code" id="hcode"></div>
+<dl><dt>Watching</dt><dd id="hwatch">Nobody yet</dd><dt>Screen</dt><dd id="hscreen"></dd><dt>Microphone</dt><dd id="hmic"></dd></dl>
+<div class="row"><button class="b" id="mic" hidden>Turn on the microphone</button></div>
+<ol><li>Open another app, such as your slides or Photos.</li><li>Swipe through a few pages while counting out loud, for about 30 seconds.</li><li>Come back here and press Stop.</li></ol>
+<div class="row"><button id="stop">Stop</button></div>
+<p class="say" id="hsay" role="status"></p>
+</section>
+<section id="done" hidden>
+<h1>Test finished</h1>
+<div id="rec" hidden><p>The phone also recorded what it was sharing, for up to 3 minutes. Play it and check whether your other app shows up and your voice is there. It stays on this phone.</p><video id="play" controls playsinline></video></div>
+<h2>Results</h2><pre id="dres"></pre>
+<div class="row"><button id="dcopy">Copy results</button><button class="b" id="again">Start again</button></div>
+</section>
+<section id="watch" hidden>
+<h1>Watching</h1>
+<video id="v" autoplay playsinline muted></video>
+<div class="row"><button class="b" id="hear">Turn sound on</button><button class="b" id="leave">Leave</button></div>
+<p class="say" id="wsay" role="status">Connecting.</p>
+<dl><dt>Phone is in</dt><dd id="wwhere">Safari</dd><dt>Picture last changed</dt><dd id="wpic">Not yet</dd><dt>Voice last heard</dt><dd id="wmic">Not yet</dd></dl>
+<h2>Results</h2><pre id="wres">They appear here when the phone comes back to Safari.</pre>
+<div class="row"><button id="wcopy">Copy results</button></div>
+</section>
+</main><script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var ICE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] };
+function show(id) { ['home', 'host', 'done', 'watch'].forEach(function (s) { $(s).hidden = s !== id; }); scrollTo(0, 0); }
+function secs(n) { n = Math.round(n); return n + (n === 1 ? ' second' : ' seconds'); }
+function ago(t) { return t ? (Date.now() - t < 2500 ? 'Just now' : secs((Date.now() - t) / 1000) + ' ago') : 'Not yet'; }
+function copy(from, b) { var was = b.textContent; navigator.clipboard.writeText($(from).textContent).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Select the text to copy it'; }).then(function () { setTimeout(function () { b.textContent = was; }, 2000); }); }
+function socket(q, on, gone) {
+  var w = new WebSocket(location.origin.replace('http', 'ws') + '/room?' + q);
+  w.onmessage = function (e) { if (e.data !== 'pong') on(JSON.parse(e.data)); };
+  w.onclose = function () { gone(w); };
+  return w;
+}
+function device() { var m = navigator.userAgent.match(/Version\/[0-9.]+|Chrome\/[0-9]+|Firefox\/[0-9]+/); return (/iPhone/.test(navigator.userAgent) ? 'iPhone, ' : '') + (m ? m[0].replace('Version/', 'Safari ') .replace('/', ' ') : 'unknown browser'); }
+
+// ---- The phone that shares
+var H = null;
+function note(m) { if (H) H.log.push(secs((Date.now() - H.t0) / 1000) + ': ' + m); }
+function send(d, to) { if (H && H.ws && H.ws.readyState === 1) H.ws.send(JSON.stringify({ to: to, d: d })); }
+function watchTrack(t, name) {
+  t.onmute = function () { note(name + ' paused by the phone'); paint(); };
+  t.onunmute = function () { note(name + ' resumed'); paint(); };
+  t.onended = function () { note(name + ' ended by the phone'); paint(); };
+}
+function state(t) { return !t ? 'Off' : t.readyState === 'ended' ? 'Stopped' : t.muted ? 'Paused' : 'On'; }
+function paint() {
+  if (!H) return;
+  $('hscreen').textContent = state(H.screen); $('hmic').textContent = state(H.mic); $('mic').hidden = !!H.mic && H.mic.readyState === 'live';
+  var n = Object.keys(H.pcs).filter(function (k) { return H.pcs[k].connectionState === 'connected'; }).length;
+  $('hwatch').textContent = n ? n + (n === 1 ? ' device' : ' devices') : 'Nobody yet';
+  if (H.screen.readyState === 'ended') $('hsay').textContent = 'The phone ended the screen share. Press Stop to see the results.';
+}
+async function offer(id) {
+  if (!H || (H.pcs[id] && ['failed', 'closed'].indexOf(H.pcs[id].connectionState) < 0)) return;
+  var pc = H.pcs[id] = new RTCPeerConnection(ICE);
+  pc.onicecandidate = function (e) { if (e.candidate) send({ ice: e.candidate }, id); };
+  pc.onconnectionstatechange = function () { note('Connection ' + pc.connectionState); paint(); };
+  var s = pc.addTransceiver(H.screen, { direction: 'sendonly' }).sender;
+  pc.micSender = pc.addTransceiver(H.mic || 'audio', { direction: 'sendonly' }).sender;
+  await pc.setLocalDescription(await pc.createOffer());
+  send({ sdp: pc.localDescription, device: device() }, id);
+  try { var p = s.getParameters(), z = H.screen.getSettings(), big = Math.max(z.width || 0, z.height || 0); if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 2500000; p.encodings[0].scaleResolutionDownBy = Math.max(1, big / 1600); await s.setParameters(p); } } catch (e) { note('Kept the default picture size'); }
+}
+function line() {
+  if (!H) return;
+  H.ws = socket('code=' + H.code + '&host=' + H.key, function (m) {
+    if (!H) return;
+    if (m.t === 'hi') { send({ away: document.hidden }); m.watchers.forEach(offer); }
+    else if (m.t === 'join') offer(m.id).catch(function (e) { note('Could not connect: ' + e.message); });
+    else if (m.t === 'left') { if (H.pcs[m.id]) H.pcs[m.id].close(); delete H.pcs[m.id]; paint(); }
+    else if (m.t === 'no') $('hsay').textContent = 'That code is in use. Press Stop and start again.';
+    else if (m.t === 'msg' && H.pcs[m.from]) {
+      var pc = H.pcs[m.from];
+      if (m.d.sdp) pc.setRemoteDescription(m.d.sdp).then(function () { pc.wait && pc.wait.forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); }); pc.wait = null; }).catch(function (e) { note('Could not connect: ' + e.message); });
+      else if (m.d.ice) { if (pc.remoteDescription) pc.addIceCandidate(m.d.ice).catch(function () {}); else (pc.wait = pc.wait || []).push(m.d.ice); }
+      else if (m.d.result) H.results[m.from] = m.d.result;
+    }
+  }, function (w) { if (H && H.ws === w) setTimeout(line, 1500); });
+}
+async function micOn() {
+  try {
+    var t = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })).getAudioTracks()[0];
+    if (!H) return t.stop();
+    H.mic = t; watchTrack(t, 'Microphone'); note('Microphone on');
+    Object.keys(H.pcs).forEach(function (k) { H.pcs[k].micSender.replaceTrack(t); });
+  } catch (e) { note('Microphone refused: ' + e.name); $('hsay').textContent = 'The microphone is off, so this tests the picture only.'; }
+  paint();
+}
+function record() {
+  try {
+    var r = H.rec = new MediaRecorder(new MediaStream([H.screen].concat(H.mic ? [H.mic] : [])), { videoBitsPerSecond: 2000000 }), bits = H.bits = [];
+    r.ondataavailable = function (e) { if (e.data.size) bits.push(e.data); };
+    r.onerror = function () { note('The recording failed'); };
+    r.start(1000); H.cap = setTimeout(function () { if (r.state !== 'inactive') r.stop(); }, 180000);
+  } catch (e) { note('This browser could not record: ' + e.name); }
+}
+$('share').onclick = async function () {
+  $('homesay').textContent = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { $('homesay').textContent = 'This browser can\'t share its screen. On iPhone it needs iOS 27 or later.'; return; }
+  var b = this, s; b.disabled = true;
+  try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false }); }
+  catch (e) { b.disabled = false; $('homesay').textContent = 'The share didn\'t start (' + e.name + (e.message ? ': ' + e.message : '') + ').'; return; }
+  b.disabled = false;
+  var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  H = { t0: Date.now(), log: [], pcs: {}, results: {}, screen: s.getVideoTracks()[0], mic: null, away: 0, awayAt: 0, gap: 0, last: Date.now(),
+    code: Array.from(crypto.getRandomValues(new Uint8Array(6)), function (n) { return abc[n % 32]; }).join(''),
+    key: Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) { return n.toString(16).padStart(2, '0'); }).join('') };
+  H.screen.contentHint = 'detail'; watchTrack(H.screen, 'Screen');
+  $('hcode').textContent = H.code; $('hsay').textContent = ''; show('host'); paint();
+  note('Sharing started' + (document.hidden ? ', already out of Safari' : '')); if (document.hidden) H.awayAt = Date.now();
+  // A second's tick that arrives late means the phone paused this page
+  H.tick = setInterval(function () { var n = Date.now(), late = n - H.last - 1000; if (late > 2000) { H.gap += late; note('The page was paused for ' + secs(late / 1000)); } H.last = n; if (H.ws && H.ws.readyState === 1 && n % 20000 < 1000) H.ws.send('ping'); }, 1000);
+  line(); var mine = H; await micOn(); if (H === mine) record();
+};
+$('mic').onclick = micOn;
+document.addEventListener('visibilitychange', function () {
+  if (!H) return;
+  if (document.hidden) { H.awayAt = Date.now(); note('Left Safari'); }
+  else if (H.awayAt) { H.away += Date.now() - H.awayAt; H.awayAt = 0; note('Back in Safari. Screen: ' + state(H.screen) + '. Microphone: ' + state(H.mic)); }
+  send({ away: document.hidden }); paint();
+});
+$('stop').onclick = async function () {
+  this.disabled = true; note('Stopped. Screen: ' + state(H.screen) + '. Microphone: ' + state(H.mic));
+  var h = H, z = h.screen.getSettings();
+  // A watching device sends its results a few seconds after the phone returns
+  send({ end: 1 }); await new Promise(function (r) { setTimeout(r, 1500); });
+  clearInterval(h.tick); clearTimeout(h.cap);
+  if (h.rec && h.rec.state !== 'inactive') await new Promise(function (r) { h.rec.onstop = r; setTimeout(r, 3000); h.rec.stop(); });
+  H = null; h.ws.close(); Object.keys(h.pcs).forEach(function (k) { h.pcs[k].close(); }); h.screen.stop(); if (h.mic) h.mic.stop();
+  if (h.bits && h.bits.length) { if (h.src) URL.revokeObjectURL(h.src); $('play').src = URL.createObjectURL(new Blob(h.bits, { type: h.rec.mimeType })); $('rec').hidden = false; } else $('rec').hidden = true;
+  var w = Object.keys(h.results).map(function (k) { return h.results[k]; });
+  $('dres').textContent = ['Phone: ' + device(), 'Shared picture: ' + (z.width || '?') + ' x ' + (z.height || '?'), 'Out of Safari: ' + secs(h.away / 1000), 'Page paused by the phone: ' + secs(h.gap / 1000), '']
+    .concat(w.length ? ['Seen from the other device:'].concat(w) : ['No other device reported results.'], ['', 'Log:'], h.log).join('\n');
+  this.disabled = false; show('done');
+};
+$('again').onclick = function () { location.href = '/'; };
+$('dcopy').onclick = function () { copy('dres', this); };
+
+// ---- The device that watches
+var W = null;
+$('join').onsubmit = function (e) {
+  e.preventDefault(); var code = $('code').value.trim().toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { $('homesay').textContent = 'Type the 6 letters and numbers shown on the phone.'; return; }
+  $('homesay').textContent = 'Connecting.';
+  W = { pic: 0, voice: 0, energy: 0, trips: [], trip: null, wait: [], seen: null, phone: '' };
+  W.ws = socket('code=' + code, heard, function () { if (W && !W.pc) { W = null; show('home'); if ($('homesay').textContent === 'Connecting.') $('homesay').textContent = 'Couldn\'t connect. Check the code and try again.'; } });
+  // Listens to the sound itself, which works while the player is muted. It has to start from this tap
+  try { var ac = W.ac = new (window.AudioContext || window.webkitAudioContext)(), an = W.an = ac.createAnalyser(), quiet = ac.createGain(); quiet.gain.value = 0; an.connect(quiet); quiet.connect(ac.destination); ac.resume(); } catch (e) {}
+  W.ear = setInterval(function () { if (!W || !W.an) return; var b = new Float32Array(W.an.fftSize), x = 0; W.an.getFloatTimeDomainData(b); for (var i = 0; i < b.length; i++) x = Math.max(x, Math.abs(b[i])); W.peak = Math.max(W.peak || 0, x); }, 40);
+  W.tick = setInterval(look, 1000);
+};
+function tell(d) { if (W && W.ws.readyState === 1) W.ws.send(JSON.stringify({ d: d })); }
+function heard(m) {
+  if (!W) return;
+  if (m.t === 'no') { $('homesay').textContent = m.why === 'full' ? 'Four devices are already watching.' : 'No phone is sharing with that code. Check it and try again.'; clearInterval(W.tick); W = null; return; }
+  if (m.t === 'hi') { show('watch'); return; }
+  if (m.t !== 'msg') return;
+  var d = m.d;
+  if (d.sdp) {
+    W.phone = d.device || ''; if (W.pc) W.pc.close();
+    var pc = W.pc = new RTCPeerConnection(ICE), ms = new MediaStream(), w = W; w.wait = [];
+    pc.ontrack = function (e) { ms.addTrack(e.track); if (e.track.kind === 'audio' && w.an) { if (w.src) w.src.disconnect(); w.src = w.ac.createMediaStreamSource(new MediaStream([e.track])); w.src.connect(w.an); } $('v').srcObject = ms; $('v').play().catch(function () {}); };
+    pc.onicecandidate = function (e) { if (e.candidate) tell({ ice: e.candidate }); };
+    pc.onconnectionstatechange = function () { if (!W || W.pc !== pc) return; var s = pc.connectionState;
+      $('wsay').textContent = s === 'connected' ? 'Connected. Switch apps on the phone now.' : s === 'failed' ? 'These two devices couldn\'t reach each other. Put both on the same Wi-Fi and start again.' : s === 'disconnected' ? 'Lost the phone. Waiting for it.' : 'Connecting.'; };
+    pc.setRemoteDescription(d.sdp).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { tell({ sdp: pc.localDescription }); w.wait.forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); }); w.wait = null; }).catch(function (e) { $('wsay').textContent = 'Couldn\'t connect: ' + e.message; });
+  } else if (d.ice && W.pc) { if (W.wait) W.wait.push(d.ice); else W.pc.addIceCandidate(d.ice).catch(function () {}); }
+  else if (d.away === true) { if (!W.trip) W.trip = { at: Date.now(), pics: 0, voice: 0, lastPic: 0, lastVoice: 0, frames: 0 }; $('wwhere').textContent = 'Another app'; }
+  else if (d.away === false) { $('wwhere').textContent = 'Safari'; finish(); }
+  else if (d.end) { finish(); $('wsay').textContent = 'The phone stopped sharing.'; clearInterval(W.tick); }
+}
+function finish() {
+  var t = W.trip; if (!t) return; W.trip = null;
+  var s = (Date.now() - t.at) / 1000, at = function (x) { return x ? secs((x - t.at) / 1000) + ' after leaving' : 'never'; };
+  W.trips.push('Out of Safari for ' + secs(s) + '.\n  Picture changed in ' + t.pics + ' of those seconds, last ' + at(t.lastPic) + '.\n  Voice heard in ' + t.voice + ' of those seconds, last ' + at(t.lastVoice) + '.\n  Frames received: ' + t.frames + '.');
+  var r = W.trips.join('\n'); $('wres').textContent = 'Phone: ' + W.phone + '\nPicture received: ' + $('v').videoWidth + ' x ' + $('v').videoHeight + '\n' + r; tell({ result: r });
+}
+var cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; var cx = cv.getContext('2d', { willReadFrequently: true });
+async function look() {
+  if (!W) return; var w = W, v = $('v'), now = Date.now();
+  if (now % 20000 < 1000 && w.ws.readyState === 1) w.ws.send('ping');
+  if (!w.pc) return;
+  var moved = false, loud = false, frames = 0;
+  if (v.videoWidth) {
+    cx.drawImage(v, 0, 0, 48, 48); var a = cx.getImageData(0, 0, 48, 48).data, n = 0;
+    if (w.seen) { for (var i = 0; i < a.length; i += 4) if (Math.abs(a[i] - w.seen[i]) + Math.abs(a[i + 1] - w.seen[i + 1]) + Math.abs(a[i + 2] - w.seen[i + 2]) > 36) n++; moved = n > 12; }
+    w.seen = a;
+  }
+  try { (await w.pc.getStats()).forEach(function (s) {
+    if (s.type !== 'inbound-rtp') return;
+    if (s.kind === 'audio') { var d = (s.totalAudioEnergy || 0) - w.energy; w.energy = s.totalAudioEnergy || 0; loud = d > 0.00002; }
+    else { frames = (s.framesDecoded || 0) - (w.frames || 0); w.frames = s.framesDecoded || 0; }
+  }); } catch (e) {}
+  if (w.peak > 0.015) loud = true; w.peak = 0;
+  if (moved) w.pic = now; if (loud) w.voice = now;
+  // The first second away still shows Safari closing, so it doesn't count
+  var t = w.trip; if (t && now - t.at > 2000) { t.frames += Math.max(0, frames); if (moved) { t.pics++; t.lastPic = now; } if (loud) { t.voice++; t.lastVoice = now; } }
+  $('wpic').textContent = ago(w.pic); $('wmic').textContent = ago(w.voice);
+}
+$('hear').onclick = function () { var v = $('v'); v.muted = !v.muted; this.textContent = v.muted ? 'Turn sound on' : 'Turn sound off'; v.play().catch(function () {}); };
+$('leave').onclick = function () { location.href = '/'; };
+$('wcopy').onclick = function () { copy('wres', this); };
+</script></body></html>
