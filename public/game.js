@@ -103,6 +103,8 @@ const G={R,S,cam,P,me,hemi,sun,LOG,SPOT,WIN,K,st,calm,night:0,dark:0,space:0,bus
   get mode(){return mode},set mode(v){mode=v},get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get near(){return near},set near(v){near=v},get cardId(){return cardId},set cardId(v){cardId=v},get room(){return room},set room(v){room=v},get melt(){return melt},get T(){return T},get dragged(){return dragged},get shake(){return shake},set shake(v){shake=v},get up(){return up},get dn(){return dn},
   // Draw nothing but o while you are somewhere the island can't be seen. The rest is only left out of the picture, so it can start and end meanwhile
   alone(o){solo=o},
+  // Whether someone is presenting a talk from this device (host.js says so). Island sound could take the microphone away from them
+  hosting(){try{return Date.now()-(+localStorage.getItem('meteora-host')||0)<90000}catch{return false}},
   leaveSub(){mode='walk';$('lift').hidden=true;document.body.classList.remove('dive')},board(){board();sv0=T},after(s,f){later.push([T+s,f])},$,esc,tour:null,get look(){return ct},enter};
 let solo=null;const later=[],mods=MODS.map(f=>f(G));G.stop=()=>mods.forEach(m=>m.stop&&m.stop());mods.forEach(m=>m.solid&&SOLID.push(...m.solid));
 /* Signs */

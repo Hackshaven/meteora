@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Host a talk in Crawford Hall</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{--deep:#0b3a4a;--sand:#fff4dc;--ink:#10303b;--coral:#ff7a4d;--gold:#ffd34d}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--deep);color:var(--ink);font:17px/1.5 Overpass,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+main{max-width:640px;margin:auto;background:var(--sand);border-radius:16px;padding:22px 20px}h1{font-size:28px;line-height:1.15;margin:0 0 6px}h2{font-size:20px;margin:26px 0 8px}p{margin:0 0 12px}a{color:#0b5a75;font-weight:600}
+button{font-family:inherit;font-size:17px;font-weight:600;line-height:1.2;min-height:50px;padding:10px 18px;border:0;border-radius:10px;background:#e9d9b4;color:var(--ink);cursor:pointer}button.go{background:var(--coral);color:#210b02}button[aria-pressed=true]{background:var(--deep);color:#fff}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #0b5a75;outline-offset:2px}
+label{display:block;font-weight:600;margin-bottom:12px}input{display:block;width:100%;min-height:50px;margin-top:4px;padding:8px 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;font-size:17px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.note{background:#fff;border-left:6px solid var(--gold);border-radius:8px;padding:10px 14px;margin:0 0 14px}.bad{border-color:#c2361a}.live{display:inline-block;background:#b3260e;color:#fff;border-radius:99px;padding:4px 14px 2px;font-weight:800;margin-bottom:10px}
+ul{list-style:none;margin:0;padding:0}li{border-top:1px solid #10303b22;padding:12px 0}li p{margin:0 0 8px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dt{color:#2b4b56}dd{margin:0;font-weight:600}
+#stage{position:relative;overflow:hidden;background:#061a21;border-radius:12px;margin:0 0 12px;min-height:120px}#stage video{position:absolute;left:50%;top:50%}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace}#url{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;font-weight:600}
+</style></head><body><main>
+<p id="say" class="note" role="status" hidden></p>
+<section id="lost" hidden><h1>Host a talk in Crawford Hall</h1><p>This page needs a host link. Ask whoever runs the hall to send you one.</p><p><a href="/">Visit Meteora</a></p></section>
+<section id="manage" hidden>
+<h1>Talks in Crawford Hall</h1><p>Each talk has its own private link. Whoever opens it can present, so send it only to the speaker. It stops working 12 hours after the start time.</p>
+<div id="made" class="note" hidden><p><b id="mname"></b></p><p id="url"></p><div class="row"><button class="go" id="copy">Copy link</button><button id="send">Send link</button><button id="openit">Open it here</button></div><p>Copy it now. It isn't shown again, but you can always make a new one.</p></div>
+<form id="add"><h2>Add a talk</h2><label>Title, which visitors will see<input id="title" maxlength="80" required autocomplete="off"></label><label>Start time, where you are<input id="at" type="datetime-local" required></label><button class="go">Make the host link</button></form>
+<h2>Coming up</h2><ul id="list"></ul><p id="gb"></p></section>
+<section id="host" hidden>
+<div class="live" id="lv" hidden></div><h1 id="ht"></h1><p id="hw"></p>
+<div id="hold" hidden><h2>How will you hold your phone?</h2><div class="row"><button id="up" aria-pressed="true">Upright</button><button id="side" aria-pressed="false">Sideways</button></div><p id="hint" hidden>Turn your phone sideways now, before you share. Then your slides come out the right way up.</p></div>
+<div id="stage" hidden><video id="v" autoplay playsinline muted></video></div>
+<dl><dt>Screen</dt><dd id="ss">Not shared yet</dd><dt>Microphone</dt><dd id="ms">Off</dd></dl>
+<div class="row"><button class="go" id="start" hidden>Start the talk</button><button class="go" id="share">Share your screen</button><button id="mic" hidden>Turn on the microphone</button><button id="mute" hidden aria-pressed="false">Mute</button><button id="turn" hidden>Turn the picture</button></div>
+<div id="room" hidden><h2 id="count"></h2><ul id="hands"></ul><div class="row"><button id="end">End the talk</button></div></div>
+<p id="tip"></p></section>
+<section id="done" hidden><h1>The talk is over</h1><p id="why"></p><pre id="log"></pre><div class="row"><button class="go" id="lcopy">Copy this</button><button id="again">Back to the stage</button></div></section>
+</main><script src="host.js"></script></body></html>

@@ -1,10 +1,11 @@
-// Serves the island's files, connects visitors to each other (park.mjs), and lends the island
+// Serves the island's files, connects visitors to each other (park.mjs), runs live talks (talk.mjs), and lends the island
 // TerraViz's public datasets for the big globe.
 // A browser may only read another site's data if that site allows it, and TerraViz allows its own pages.
 // So the globe asks this Worker, and the Worker reads TerraViz. It answers only for datasets in
 // TerraViz's public catalog, and only to this site's own pages. Nothing here needs a key.
 import { Park, together } from './park.mjs';
-export { Park };
+import { Stage, talk } from './talk.mjs';
+export { Park, Stage };
 
 const NODE = 'https://terraviz.zyra-project.org', MEDIA = 'https://video.zyra-project.org/videos/';
 const ID = '[0-9A-Z]{26}', FILES = new RegExp(`^${ID}/(?:${ID}/)?(?:master\\.m3u8|stream_\\d+/[\\w-]+\\.(?:m3u8|ts|m4s|mp4)|segments/sha256/[0-9a-f]{64}\\.(?:ts|m4s|mp4))$`);
@@ -130,6 +131,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/together') return together(request, env);
+    if (pathname.startsWith('/talk/')) return talk(request, env);
     if (!/^\/(tv|wx|live)\//.test(pathname)) return env.ASSETS.fetch(request);
     try { if (pathname.startsWith('/live/')) return await live(request, pathname.slice(6)); if (pathname.startsWith('/wx/')) return await wx(request, pathname.slice(4)); return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
   },

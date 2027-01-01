@@ -131,9 +131,9 @@ MODS.push(G=>{
   /* The switch. A phone only lets a page make sound from inside a tap, so the first tap builds everything */
   let ctx=null,V1=null,on=0,wait=0,rest=0;const btn=document.createElement('button');btn.id='snd';$('logb').before(btn);
   const label=e=>{e.textContent=on?'🔊':'🔇';e.setAttribute('aria-pressed',!!on);e.setAttribute('aria-label','Sound');e.title=on?'Turn sound off':'Turn sound on'},wake=()=>{if(on&&ctx&&!document.hidden&&ctx.state!=='running')ctx.resume().catch(()=>{})};
-  function set(v){const A=window.AudioContext||window.webkitAudioContext;if(!A)return G.say('This browser can\'t play the island\'s sound',4);on=v?1:0;clearTimeout(rest);
+  function set(v){const A=window.AudioContext||window.webkitAudioContext;if(!A)return G.say('This browser can\'t play the island\'s sound',4);if(v&&G.hosting())return G.say('This device is presenting a talk, so the island stays silent',5);on=v?1:0;clearTimeout(rest);
     // Without this an iPhone keeps the page silent while its ring switch is off
-    try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto'}catch{}
+    try{if(navigator.audioSession)navigator.audioSession.type=on||G.talk.loud?'playback':'auto'}catch{}
     if(on){if(!ctx){ctx=new A();V1=voice(ctx)}wake();last.first=1;wait=1;V1.on(1,.8)}else if(ctx){V1.on(0,.3);rest=setTimeout(()=>on||ctx.suspend().catch(()=>{}),600)}
     label(btn);const t=$('tsnd');if(t)label(t)}
   const flip=()=>set(!on);btn.onclick=e=>{flip();if(e.detail)$('view').focus({preventScroll:true})};label(btn);

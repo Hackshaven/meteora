@@ -60,7 +60,9 @@ async function play(browser, base, spec) {
     server = await (await import('./serve.mjs')).serve(0); // answers /tv/ from TerraViz, so the globe scenes need the internet
     feeds = `http://127.0.0.1:${server.address().port}/`; base ||= feeds;
   }
-  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.GPU ? ['--use-angle=' + process.env.GPU, '--ignore-gpu-blocklist', '--no-sandbox'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  // A pretend microphone, and addresses the browser can reach on this computer, for the live talk
+  const talk = process.argv.some(a => /:visit11/.test(a)) ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'] : [];
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: talk.concat(process.env.GPU ? ['--use-angle=' + process.env.GPU, '--ignore-gpu-blocklist', '--no-sandbox'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox']) });
   const done = await Promise.allSettled(process.argv.slice(2).map(s => play(browser, base, s)));
   await browser.close(); server?.close();
   done.forEach((r, i) => { if (r.status === 'rejected') { console.log(`[${process.argv[i + 2]}] FAILED`, r.reason.message); process.exitCode = 1; } });
