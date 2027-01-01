@@ -8,6 +8,7 @@ say('loads what was asked for', check({ say: 'Here.', act: 'load', id: A }, 'Sho
 say('only offers when it was not', check({ say: 'Here.', act: 'load', id: A }, 'Why do hurricanes spin?', found).act === 'offer');
 say('ignores a dataset it was not given', check({ say: 'Here.', act: 'load', id: B }, 'Show me ice', found).act === 'none');
 say('ignores an action that does not exist, and a wild longitude', check({ say: 'x', act: 'delete' }, 'q', found).act === 'none' && check({ say: 'x', act: 'face', lon: 999 }, 'q', found).act === 'none');
+say('does not claim what it did not do', !/Australia/.test(check({ say: 'Here is Australia.', act: 'face' }, 'q', found).say) && !/Here/.test(check({ say: 'Here.', act: 'load', id: B }, 'Show me ice', found).say));
 say('never says an id', !check({ say: 'See ' + A, act: 'none' }, 'q', found).say.includes(A));
 say('nothing usable is no answer', check('nonsense', 'q', found) === null && check({ act: 'none' }, 'q', found) === null);
 
@@ -19,6 +20,7 @@ const go = (b, h = {}, e = env) => orbit(new Request('https://island.test/orbit/
 let r = await go({ q: 'Hi', cur: B, h: [['a', 'b'], ['c', 'd'], ['e', 'f'], 'junk', [1, 2]] });
 say('answers', r.status === 200 && (await r.json()).say === 'Hello.'); say('counts what it cost', kept.get('orbit').n === 13);
 say('knows what is on the globe, and leaves tours out', /ON THE GLOBE: Sea Ice/.test(seen.messages[0].content) && !seen.messages[0].content.includes(TOUR));
+await go({ q: 'yes please', last: A, h: [['a', 'b']] }); say('remembers what it offered', JSON.parse(seen.messages[2].content).id === A && seen.response_format.json_schema.properties.id.enum.join() === ',' + A);
 say('refuses other sites, and no site', (await go({ q: 'Hi' }, { Origin: 'https://else.test' })).status === 403 && (await go({ q: 'Hi' }, { Origin: '' })).status === 403);
 say('refuses nonsense', (await go('{')).status === 400 && (await go({ q: ' ' })).status === 400 && (await go({ q: 7 })).status === 400 && (await go({ q: 'x', pad: 'x'.repeat(7000) })).status === 400);
 ok = false; say('slows a busy address', (await go({ q: 'Hi' })).status === 429); ok = true;

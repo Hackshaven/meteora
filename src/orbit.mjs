@@ -4,13 +4,15 @@
 // Nothing here is stored but a count of what the day's answers cost (Park.spend).
 const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 // Cloudflare's free plan gives an account 10,000 neurons a day, and TerraViz's own Orbit lives on the same ones.
-// A question costs about 15 to 30. HOLD is set aside while one is being answered, and the difference handed back
+// A question costs about 28 (13 measured on 2027-01-01). HOLD is set aside while one is being answered, and the difference handed back
 export const DAILY = 4000, HOLD = 40;
 const ID = /^[0-9A-Z]{26}$/, IDS = /\b[0-9A-Z]{26}\b/g;
 const ACTS = ['none', 'offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'];
 // Words that mean somebody wants to see it now. Without one, a dataset is offered on a button instead of loaded
 const ASKED = /\b(show|load|put|display|play|pull up|bring up|switch to|open|(?:can|could|may) (?:i|we) see|(?:let|like|want)\b.{0,12}\bsee|yes|yeah|yep|sure|ok|okay|go ahead|do it|please do)\b/i;
-const TOOLS = { type: 'object', properties: { say: { type: 'string' }, act: { type: 'string', enum: ACTS }, id: { type: 'string' }, lon: { type: 'number' } }, required: ['say', 'act'] };
+// Every field is required, and the choice comes before the words: left optional, the model said "here's Australia" and did nothing
+const TOOLS = ids => ({ type: 'object', properties: { act: { type: 'string', enum: ACTS }, id: { type: 'string', enum: ['', ...ids] }, lon: { type: 'number' }, say: { type: 'string' } }, required: ['act', 'id', 'lon', 'say'] });
+const MISSED = "I couldn't do that just now. The globe's own card can load datasets and turn it.";
 
 const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const plain = s => text(String(s || '').replace(/<[^>]*>/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), 900);
@@ -20,14 +22,18 @@ export function prompt(cur, found, now = new Date()) {
   const dates = cur && day(cur.startTime) ? ` It covers ${day(cur.startTime)}${day(cur.endTime) ? ' to ' + day(cur.endTime) : ''}.` : '';
   return `You are Orbit, a small glowing guide who circles the big globe on Meteora, a science island people explore in a web browser. The globe is modeled on NOAA's Science On a Sphere. Visitors are all ages.
 
-Reply as JSON with "say" and "act".
-say: your answer, at most 60 words, in plain, warm, accurate sentences, in the visitor's language. No lists, links, ids or markdown.
+Reply as JSON with "act", "id", "lon" and "say", in that order. Choose act first, because the globe changes only through act.
 act: one of these.
-- none: just answer. Use it for most questions, including any that start with why, how or what.
-- load: put a dataset on the globe. Only if they ask to see or load something, with its "id" copied from DATASETS.
+- none: just answer. Use it for questions that start with why, how or what.
+- load: put a dataset on the globe. Use it whenever they ask to see, show or load something in DATASETS, with its "id". If several fit, pick the best one.
 - offer: suggest a dataset from DATASETS that would help, with its "id". A button appears, so don't ask whether they want it.
 - face: turn the globe to a place they ask for, with "lon", its longitude from -180 to 180 (west is negative).
 - north or south: look at a pole. earth: clear the globe and go back to the live Earth. spin or still: start or stop the turning. play or pause: for a dataset that moves.
+id: for load and offer, copied from DATASETS. Otherwise "".
+lon: for face. Otherwise 0.
+say: your answer, at most 60 words, in plain, warm, accurate sentences, in the visitor's language. No lists, links, ids or markdown. Never say the globe has changed if act is none or offer.
+
+Examples: "Show me Japan" is act face, lon 138. "Show me sea ice" is act load with the id of a sea ice dataset.
 
 Rules:
 - Name only datasets in DATASETS or ON THE GLOBE, and say only what their descriptions say they show. If none fits, use none and say you don't have one for that.
@@ -52,10 +58,10 @@ export function check(raw, q, found) {
   let act = ACTS.includes(r.act) ? r.act : 'none'; const out = { say, act };
   if (act === 'load' || act === 'offer') {
     const d = found.find(d => d.id === r.id);
-    if (!d) out.act = 'none';
+    if (!d) { out.act = 'none'; if (act === 'load') out.say = MISSED; }
     else { out.id = d.id; out.t = d.t; if (act === 'load' && !ASKED.test(q)) out.act = 'offer'; }
   }
-  if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else out.act = 'none'; }
+  if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else { out.act = 'none'; out.say = MISSED; } }
   return out;
 }
 
@@ -90,8 +96,8 @@ export async function orbit(request, env, { json, oops, ask, shown, dataset }) {
   let used = HOLD, out = null;
   try {
     const r = await env.AI.run(MODEL, {
-      messages: [{ role: 'system', content: prompt(on, found) }, ...past.flatMap(([a, c]) => [{ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify({ say: c, act: 'none' }) }]), { role: 'user', content: q }],
-      response_format: { type: 'json_schema', json_schema: TOOLS }, max_tokens: 260, temperature: .3,
+      messages: [{ role: 'system', content: prompt(on, found) }, ...past.flatMap(([a, c], i) => [{ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify(i === past.length - 1 && found[0]?.id === last ? { act: 'offer', id: last, lon: 0, say: c } : { act: 'none', id: '', lon: 0, say: c }) }]), { role: 'user', content: q }],
+      response_format: { type: 'json_schema', json_schema: TOOLS(found.map(d => d.id)) }, max_tokens: 260, temperature: .3,
     });
     if (r?.usage?.neurons >= 0) used = Math.ceil(r.usage.neurons);
     out = check(r?.response, q, found);
