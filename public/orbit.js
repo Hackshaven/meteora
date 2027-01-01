@@ -36,10 +36,11 @@ MODS.push(G=>{
   // Each step of a plan is an expression, how long it lasts, and a gesture to start it with
   const begin=()=>{if(plan[0]){till=t+plan[0][1];if(plan[0][2])act(plan[0][2])}},
     LEAD={happy:[['HAPPY',2,'affirm']],excited:[['EXCITED',2.2]],surprised:[['SURPRISED',1.3]],solemn:[],unsure:[['CONFUSED',2.2,'shrug']],yes:[['YES',1.9]],no:[['NO',1.9]]},
-    wake=()=>{if(rest1>45)feel(['SURPRISED',.9],['HAPPY',1.5]);rest1=0};
+    wake=()=>{if(rest1>45)feel(...grave?[['SOLEMN',4]]:[['SURPRISED',.9],['HAPPY',1.5]]);rest1=0};
+  // With less motion asked for, no nodding or shaking either: those are expressions, so act() can't stop them.
   // What an answer looks like: how it feels about it, then what it's doing with the globe, then the talking
   function play(a){const m=a.mood||'plain',talk=Math.min(9,1.5+a.say.length/28);grave=m==='solemn'?1:0;
-    feel(...LEAD[m]||[],...a.act==='load'?[['PRESENTING',40]]:/^(face|north|south)$/.test(a.act)?[['POINTING',4]]:[],...grave?[['SOLEMN',talk+4]]:[['TALKING',talk],...a.act==='offer'?[['CHATTING',1.7,'beckon']]:m==='happy'||m==='excited'?[['HAPPY',3]]:[]])}
+    feel(...calm&&/^(yes|no)$/.test(m)?[]:LEAD[m]||[],...a.act==='load'?[['PRESENTING',40]]:/^(face|north|south)$/.test(a.act)?[['POINTING',4]]:[],...grave?[['SOLEMN',talk+4]]:[['TALKING',talk],...a.act==='offer'?[['CHATTING',1.7,'beckon']]:m==='happy'||m==='excited'?[['HAPPY',3]]:[]])}
   const free=()=>G.mode==='walk'&&!G.room&&!G.tour&&!G.camera&&!G.busy&&!G.ts();
   const pane=()=>['log','map','tv','tale'].some(i=>$(i)&&!$(i).hidden);
   const bub=document.createElement('div');bub.id='orb';bub.hidden=true;bub.setAttribute('role','status');document.getElementById('play').insertBefore(bub,$('log'));
@@ -62,7 +63,7 @@ MODS.push(G=>{
     else if(/^(play|pause)$/.test(a.act)&&!tv.vid){said='There’s no video on the globe to play or pause just now. Ask me for one, if you like.';feel(['CONFUSED',2.5,'shrug'])}
     else{said=a.say;hist=[...hist,[q,a.say]].slice(-2);if(a.act==='offer')offers=[{id:a.id,t:a.t}];else if(does[a.act]){does[a.act](a);if(a.act==='load')offers=[]}play(a)}
     again()}
-  const short=s=>s.length>34?s.slice(0,33).trimEnd()+'…':s,show=d=>{offers=offers.filter(x=>x!==d);tv.load(d.id,d.t);rest1=0;feel(['HAPPY',1,'affirm'],['PRESENTING',40]);again()};
+  const short=s=>s.length>34?s.slice(0,33).trimEnd()+'…':s,show=d=>{offers=offers.filter(x=>x!==d);tv.load(d.id,d.t);rest1=0;feel(...grave?[]:[['HAPPY',1,'affirm']],['PRESENTING',40]);again()};
   const send=()=>{const i=$('orq');if(i.value.trim())ask(i.value);else i.focus()};
   G.SPOT.orbit={n:'Orbit',get p(){return busy?'Let me think…':said||HI},
     html:()=>(mine?`<p id="ormine">You asked: ${esc(mine)}</p>`:'')+`<label for="orq">Your question<input id="orq" type="text" autocomplete="off" maxlength="300" enterkeyhint="send" value="${esc(draft)}"></label><small>${mine?'Orbit is an AI and can be wrong.':'Orbit is an AI and can be wrong. Your question goes to an AI at Cloudflare and to TerraViz’s search, so leave out anything personal. Meteora doesn’t keep it.'}</small>`,
@@ -92,14 +93,14 @@ MODS.push(G=>{
       if(phase==='wait'&&!pane()&&(waited+=dt)>15)leave();
       if(phase==='chat'){if($('card').classList.contains('folded')&&G.cardId==='orbit'){if((folded+=dt)>30)leave()}else folded=0}
       if(tv.cur!==seen){seen=tv.cur;if(seen){if(phase==='ring')feel(['CURIOUS',3],['PRESENTING',5]);else if(grave)feel(['PRESENTING',3],['SOLEMN',5]);else if(phase==='chat'&&!busy)feel(['EXCITED',1.6],['PRESENTING',5],['TALKING',3])}}
-      else if(plan[0]&&plan[0][0]==='PRESENTING'&&plan[0][1]===40&&!tv.busy&&till<t+39)feel(['CONFUSED',2.5,'shrug']);// it never came
+      else if(plan[0]&&plan[0][0]==='PRESENTING'&&plan[0][1]===40&&!tv.busy&&till<t+39)feel(grave?['SOLEMN',5]:['CONFUSED',2.5,'shrug']);// it never came
       // On its own, a small change of face now and then. Left alone in a talk, it dozes off, and a word or a step wakes it
       if(phase==='ring'){const c=d<34;if(c&&!close)feel(['CURIOUS',3]);close=c;if(!plan[0]&&(next-=dt)<0){next=22+Math.random()*20;feel(Math.random()<.5?['CURIOUS',4]:['PRESENTING',5])}}
-      else if(phase==='chat'){if(P.v)wake();rest1+=busy||plan[0]?0:dt}
+      else if(phase==='chat'){if(P.v>.05)wake();rest1+=busy||plan[0]?0:dt}
       while(plan[0]&&t>=till){plan.shift();begin()}
       const x=px(),z=pz(),e=Math.min(1,dt*(calm?60:4)),look=phase!=='ring'||d<34;g.position.set(x,at.y,z);
       // It looks at you when you're close, and otherwise where it's going. To show you something on the globe, it turns partway to it
-      v2.copy(look?G.cam.position:v1.set(x-Math.sin(at.a)*5,at.y,z+Math.cos(at.a)*5)).sub(g.position);const typing=document.activeElement&&document.activeElement.id==='orq',state=now=busy?'THINKING':plan[0]?plan[0][0]:phase==='chat'?typing?'LISTENING':rest1>45?'SLEEPY':'CHATTING':phase==='wait'?'CHATTING':'IDLE',shows=state==='PRESENTING'||state==='POINTING';
+      v2.copy(look?G.cam.position:v1.set(x-Math.sin(at.a)*5,at.y,z+Math.cos(at.a)*5)).sub(g.position);const typing=document.activeElement&&document.activeElement.id==='orq',state=now=busy?'THINKING':plan[0]?plan[0][0]:phase==='chat'?rest1>45?'SLEEPY':typing?'LISTENING':'CHATTING':phase==='wait'?'CHATTING':'IDLE',shows=state==='PRESENTING'||state==='POINTING';
       const fy=Math.atan2(v2.x,v2.z);face+=near(face,shows&&look?fy+clamp(near(fy,Math.atan2(SOS.x-x,SOS.z-z))*.5,-.7,.7):fy)*e;lean+=(clamp(-Math.atan2(v2.y,Math.hypot(v2.x,v2.z)),-.5,.5)-lean)*e;g.rotation.set(lean,face,0);
       if(shows||plan[0]&&plan[0][2]==='beckon'){v1.set(SOS.x,MID,SOS.z);g.updateMatrixWorld();g.worldToLocal(v1).setLength(.26);O.aim(v1.x,v1.y,v1.z)}
       if(d<90)O.updateCharacter(o,anim,{state,palette:'cyan',scalePreset:'close',eyeMode:'two',flight:rest,time:t,dt,mouseX:0,mouseY:0,reducedMotion:calm,cursorActivityTime:99});

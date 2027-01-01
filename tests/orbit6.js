@@ -16,8 +16,15 @@ module.exports=async(p,shot)=>{const say=(n,ok)=>{console.log(ok?'ok  ':'BAD ',n
   await q('e',{say:long,act:'face',lon:133,mood:'plain'});f=await faces(2);await shot('pointing');say('points at a place '+f,f[0]==='POINTING');
   say('toward the globe',await ev(()=>{const g=meteora.G.orbit.g,w=new THREE.Vector3(SOS.x,g.position.y,SOS.z).sub(g.position).normalize(),n=new THREE.Vector3(0,0,1).applyQuaternion(g.quaternion),k=meteora.G.cam.position.clone().sub(g.position).normalize();return n.dot(w)>k.dot(w)+.05}));
   await run(9);say('giggles when tickled',await tap()==='HAPPY');await run(3);
-  f=await faces(50);say('dozes off when left alone '+f,f.at(-1)==='SLEEPY');await shot('sleepy');
+  // A few steps, then nothing, with the question box still focused as it is on a computer
+  await p.focus('#orq');await ev(()=>{meteora.key('w',1);meteora.key('KeyW',1);meteora.P.v=5;meteora.run(.1);meteora.key('w',0);meteora.key('KeyW',0)});
+  f=await faces(55);say('dozes off when left alone '+f,f.at(-1)==='SLEEPY');await shot('sleepy');
   await p.fill('#orq','h');f=await faces(3);say('and wakes at a word '+f,f[0]==='SURPRISED'&&f[1]==='HAPPY');
   await q('g',{say:'Here it is.',act:'load',mood:'happy',id:'01KQG62H0SG8E9KB0ZY5SYDQ43',t:'Hurricane Season 2017'});await run(2.3);say('presents while it loads',await ev(()=>meteora.G.orbit.state)==='PRESENTING');
   for(let i=0;i<40&&!await ev(()=>!!meteora.G.globe.tv.cur);i++){await run(.1);await p.waitForTimeout(300)}f=await faces(9);say('and is thrilled when it comes '+f,f.join().includes('EXCITED,PRESENTING,TALKING'));
+  // A dataset opened from a hard answer isn't cheered
+  await q('h',{say:'That storm killed many people.',act:'offer',mood:'solemn',id:'01KQG62H0SG8E9KB0ZY5SYDQ43',t:'Hurricane Season 2017'});await run(1);await btn('Show Hurricane');f=await faces(3);say('is not cheerful when it shows something grave '+f,!/HAPPY|EXCITED/.test(f.join())&&f.includes('PRESENTING'));
+  // With less motion asked for, no nodding
+  await p.emulateMedia({reducedMotion:'reduce'});await p.reload();await p.waitForFunction('window.meteora');await require('./helpers').setup(p);await ev(()=>meteora.G.got().add('globe'));await at(-13,2,1.5,.12,.5);await ev(()=>{meteora.G.orbit.open();meteora.run(8)});
+  await q('i',{say:long,act:'none',mood:'yes'});f=await faces(3);say('does not nod when less motion is asked for '+f,f[0]==='TALKING');
 };

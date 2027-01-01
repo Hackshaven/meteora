@@ -67,14 +67,15 @@ export function check(raw, q, found, last = '') {
   let r = raw; if (typeof r === 'string') try { r = JSON.parse(r); } catch { return null; }
   const say = text(r?.say, 700).replace(IDS, '').trim(); if (!say) return null;
   let act = ACTS.includes(r.act) ? r.act : 'none'; const felt = MOODS.includes(r.mood) ? r.mood : 'plain';
-  // It nods or shakes its head by its own first word, so the two can't disagree
-  const out = { say, act, mood: GRAVE.test(q + ' ' + say) ? 'solemn' : /^(?:solemn|unsure)$/.test(felt) ? felt : /^(?:yes|no)\b(?! one)/i.exec(say)?.[0].toLowerCase() || felt };
+  const out = { say, act, mood: GRAVE.test(q + ' ' + say) ? 'solemn' : felt }, missed = () => { out.act = 'none'; out.say = MISSED; if (out.mood !== 'solemn') out.mood = 'unsure'; };
   if (act === 'load' || act === 'offer') {
     const d = found.find(d => d.id === r.id);
-    if (!d) { out.act = 'none'; if (act === 'load') { out.say = MISSED; out.mood = 'unsure'; } }
+    if (!d) { if (act === 'load') missed(); else out.act = 'none'; }
     else { out.id = d.id; out.t = d.t; if (act === 'load' && (NOT.test(q) || !WANTS.test(q) && !(YES.test(q) && d.id === last))) { out.act = 'offer'; if (CLAIMS.test(say)) out.say = `I can show you ${d.t}.`; } }
   }
-  if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else { out.act = 'none'; out.say = MISSED; out.mood = 'unsure'; } }
+  if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else missed(); }
+  // It nods or shakes its head by the first word the visitor sees, so the two can't disagree
+  if (!/^(?:solemn|unsure)$/.test(out.mood)) out.mood = /^(?:yes|no)\b(?! one)/i.exec(out.say)?.[0].toLowerCase() || out.mood;
   return out;
 }
 
