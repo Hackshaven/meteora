@@ -91,7 +91,7 @@ gl_FragColor=vec4(c,1.);
     const ready=(tex,d)=>{if(!mine())return;busy=busyId='';cur=d;u.data.value=tex;u.code.value=d.scale?1:0;if(d.scale){if(u.lut.value!==blank)u.lut.value.dispose();u.lut.value=strip(d.scale)}const b=d.box;b?u.box.value.set(b.w,b.s,b.e,b.n):u.box.value.set(-180,-90,180,90);u.flip.value=d.flip?1:0;u.has.value=1;if(globe.in)tuck=1;u.live.value=0;if(b&&b.e-b.w<200)face((b.w+b.e)/2);
       if(far&&far.id===id){far.turn();keep();if(far.who)G.say(far.who+' loaded '+(d.title.length>60?d.title.slice(0,57)+'…':d.title),6)}else rev++;
       if(d.legend){const i=new Image;i.onload=()=>{if(mine()){legend=i;dirty=1}};i.src='/tv/legend/'+d.id}refresh();
-      if(!G.got().has('globe'))G.after(9,()=>{if(cur===d&&G.cardId==='globe'&&!G.got().has('globe')){G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')}})};
+      const log=()=>{if(cur!==d||G.got().has('globe'))return;if(G.cardId!=='globe')return G.after(3,log);G.WIN.globe[0]='The globe is yours';G.found('globe','NOAA built Science On a Sphere so anyone could stand in front of the whole planet and watch it change. You can load another dataset whenever you like.')};G.after(9,log)};
     try{
       const r=await fetch('/tv/d/'+id),d=await r.json();if(!mine())return;if(!r.ok)return fail(d.error||'That dataset did not load');d.para=plain(d.text);
       if(d.kind==='image'){const t=await new Promise((ok,no)=>new THREE.TextureLoader().load(`/tv/img/${id}?w=${phone?2048:4096}`,ok,0,no));return mine()?ready(raw(t),d):t.dispose()}
@@ -172,7 +172,7 @@ ${d.para.map(p=>`<p>${esc(p)}</p>`).join('')||'<p>TerraViz has no description fo
     a:()=>cur?[...vid?[[vid.paused?'Play':'Pause',()=>{want=vid.paused?1:0;want?vid.play().catch(()=>{}):vid.pause()}]]:[],...vid&&cur.movie?[[vid.muted?'Sound on':'Sound off',()=>{vid.muted=!vid.muted;refresh()}]]:[],['About it',about,1],['Load another',pick,1],['Live Earth',mine.earth],way()]
       :busy?[['Stop loading',mine.earth],way()]:[['Load a dataset',pick,1],['Turn to the night side',()=>{face(sunAt(new Date())[1]+180);refresh();G.after(2.6,()=>{if(!cur){G.WIN.globe[0]='City lights';G.found('globe')}})}],moved()?['Turn it back',()=>{face(HOME);refresh()}]:['Let it spin',()=>{free();refresh()}],way()]};
   G.WIN.globe[1]='The night side is a map of people: coasts, rivers and highways drawn in light. This is where it is night on Earth at this moment.';
-  G.globe.tv={...mine,pick,about,get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
+  G.globe.tv={...mine,pick,about,pole,hold,play(on){if(!vid)return;want=on;on?vid.play().catch(()=>{}):vid.pause();refresh()},get cur(){return cur},get vid(){return vid},get busy(){return busy},when,face,free,get err(){return err}};
 
   let tick2=0;return{solid:[[SOS.x,SOS.z,4.4,4.4,15.6],[KI.x,KI.z,.8,.8,2],[SC.x,SC.z,1.7,1.7,5.5]],stop:shut,spots:()=>globe.in?[{id:'globe',r:1,d:0,air:1}]:[],
     tick(dt,T){inside();const d=Math.hypot(P.x-SOS.x,P.z-SOS.z),near=d<130&&!G.room;g.visible=d<260;if(T>cloudNext&&d<200)clouds();if(!sharpened&&T>2&&d<200){sharpened=1;sharp()}

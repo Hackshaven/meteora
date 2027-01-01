@@ -9,6 +9,13 @@ Not covered by that license:
   and the work of the people who built it. They're here for history, and their
   rights stay with their owners.
 
+Code from others:
+
+- Orbit's looks and gestures (public/orbit-body.js): TerraViz,
+  Copyright 2026 The Zyra Project, Apache License 2.0
+  (github.com/zyra-project/terraviz). Its license is in
+  public/orbit-license.txt.
+
 Public data and images from others:
 
 - Weather observations: National Weather Service (api.weather.gov and
