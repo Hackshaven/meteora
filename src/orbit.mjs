@@ -10,6 +10,10 @@ export const DAILY = 4000, HOLD = 300, WORDS = 260;
 // What the model charges for a token read and a token written, and what TerraViz's search costs us both for turning the words into numbers
 const IN = .024546, OUT = .077273, LOOK = .1, MOST = 9000;
 const ID = /^[0-9A-Z]{26}$/, IDS = /\b[0-9A-Z]{26}\b/g;
+// How it feels about what it's saying, which its face and hands show (orbit.js)
+const MOODS = ['plain', 'happy', 'excited', 'surprised', 'solemn', 'unsure'];
+// Whatever the model feels, it isn't cheerful about these
+const GRAVE = /\b(?:die[ds]?|dying|dead(?! (?:sea|zone))|deaths?|deadly|kill(?:s|ed|ing)?|victims?|injur\w+|drown\w*|suicid\w*|hurt (?:myself|me)|emergency|evacuat\w+|take shelter|seek shelter|devastat\w+|destr(?:oyed|uctive|uction)|lost (?:my|their|his|her) \w+)\b/i;
 const ACTS = ['none', 'offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'];
 // Words that mean somebody wants to see it now. Without them, or with a "don't", a dataset is offered on a button instead of loaded.
 // A plain yes is only for the dataset Orbit offered last
@@ -17,7 +21,7 @@ const WANTS = /\b(show(?! (?:me |us )?(?:how|why|when|whether))|load|put|display
 const YES = /^\W*(yes|yeah|yep|sure|ok|okay|go ahead|do it|please do|please)\b/i, NOT = /\b(?:do not|don.?t|never|without|not|stop|no)\b/i;
 const CLAIMS = /^(?:here|now)\b|\b(?:is|are|now|been) (?:now )?(?:shown|displayed|loaded|showing|showing up|on the globe|up)\b|\b(?:i.ve|i have|i) (?:put|loaded)\b|\bi.m (?:showing|loading|putting)\b|\bis loading\b/i;
 // Every field is required, and the choice comes before the words: left optional, the model said "here's Australia" and did nothing
-const TOOLS = ids => ({ type: 'object', properties: { act: { type: 'string', enum: ACTS }, id: { type: 'string', enum: ['', ...ids] }, lon: { type: 'number' }, say: { type: 'string' } }, required: ['act', 'id', 'lon', 'say'] });
+const TOOLS = ids => ({ type: 'object', properties: { act: { type: 'string', enum: ACTS }, id: { type: 'string', enum: ['', ...ids] }, lon: { type: 'number' }, mood: { type: 'string', enum: MOODS }, say: { type: 'string' } }, required: ['act', 'id', 'lon', 'mood', 'say'] });
 const MISSED = "I couldn't do that just now. The globe's own card can load datasets and turn it.";
 
 const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).toWellFormed() : '';
@@ -28,7 +32,7 @@ export function prompt(cur, found, now = new Date()) {
   const dates = cur && day(cur.startTime) ? ` It covers ${day(cur.startTime)}${day(cur.endTime) ? ' to ' + day(cur.endTime) : ''}.` : '';
   return `You are Orbit, a small glowing guide who circles the big globe on Meteora, a science island people explore in a web browser. The globe is modeled on NOAA's Science On a Sphere. Visitors are all ages.
 
-Reply as JSON with "act", "id", "lon" and "say", in that order. Choose act first, because the globe changes only through act.
+Reply as JSON with "act", "id", "lon", "mood" and "say", in that order. Choose act first, because the globe changes only through act.
 act: one of these.
 - none: just answer. Use it for questions that start with why, how or what.
 - load: put a dataset on the globe. Use it whenever they ask to see, show or load something in DATASETS, with its "id". If several fit, pick the best one.
@@ -37,6 +41,7 @@ act: one of these.
 - north or south: look at a pole. earth: clear the globe and go back to the live Earth. spin or still: start or stop the turning. play or pause: for a dataset that moves.
 id: for load and offer, copied from DATASETS. Otherwise "".
 lon: for face. Otherwise 0.
+mood: how you feel, which your face shows. happy: greetings, thanks, good news. excited: something amazing. surprised: a fact few would guess. solemn: danger, damage, loss, or someone sad or afraid. unsure: you don't know, or have no dataset for it. plain: anything else.
 say: your answer, at most 60 words, in plain, warm, accurate sentences, in the visitor's language. No lists, links, ids or markdown. Never say the globe has changed if act is none or offer.
 
 Examples: "Show me Japan" is act face, lon 138. "Show me sea ice" is act load with the id of a sea ice dataset.
@@ -61,13 +66,16 @@ ${found.map(d => `${d.id} ${d.t}: ${plain(d.about).slice(0, 220)}`).join('\n') |
 export function check(raw, q, found, last = '') {
   let r = raw; if (typeof r === 'string') try { r = JSON.parse(r); } catch { return null; }
   const say = text(r?.say, 700).replace(IDS, '').trim(); if (!say) return null;
-  let act = ACTS.includes(r.act) ? r.act : 'none'; const out = { say, act };
+  let act = ACTS.includes(r.act) ? r.act : 'none'; const felt = MOODS.includes(r.mood) ? r.mood : 'plain';
+  const out = { say, act, mood: GRAVE.test(q + ' ' + say) ? 'solemn' : felt }, missed = () => { out.act = 'none'; out.say = MISSED; if (out.mood !== 'solemn') out.mood = 'unsure'; };
   if (act === 'load' || act === 'offer') {
     const d = found.find(d => d.id === r.id);
-    if (!d) { out.act = 'none'; if (act === 'load') out.say = MISSED; }
+    if (!d) { if (act === 'load') missed(); else out.act = 'none'; }
     else { out.id = d.id; out.t = d.t; if (act === 'load' && (NOT.test(q) || !WANTS.test(q) && !(YES.test(q) && d.id === last))) { out.act = 'offer'; if (CLAIMS.test(say)) out.say = `I can show you ${d.t}.`; } }
   }
-  if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else { out.act = 'none'; out.say = MISSED; } }
+  if (act === 'face') { if (typeof r.lon === 'number' && Math.abs(r.lon) <= 180) out.lon = Math.round(r.lon * 10) / 10; else missed(); }
+  // It nods or shakes its head by the first word the visitor sees, so the two can't disagree
+  if (!/^(?:solemn|unsure)$/.test(out.mood)) out.mood = /^(?:yes|no)\b(?! one)/i.exec(out.say)?.[0].toLowerCase() || out.mood;
   return out;
 }
 
@@ -123,7 +131,7 @@ export async function orbit(request, env, { json, oops, ask, shown, dataset, sho
     ]);
     found = await pick([...last ? [{ id: last }] : [], ...hits], 6);
     const r = await env.AI.run(MODEL, {
-      messages: [{ role: 'system', content: prompt(on, found) }, ...past.flatMap(([a, c], i) => [{ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify(i === past.length - 1 && found[0]?.id === last ? { act: 'offer', id: last, lon: 0, say: c } : { act: 'none', id: '', lon: 0, say: c }) }]), { role: 'user', content: q }],
+      messages: [{ role: 'system', content: prompt(on, found) }, ...past.flatMap(([a, c], i) => [{ role: 'user', content: a }, { role: 'assistant', content: JSON.stringify(i === past.length - 1 && found[0]?.id === last ? { act: 'offer', id: last, lon: 0, mood: 'plain', say: c } : { act: 'none', id: '', lon: 0, mood: 'plain', say: c }) }]), { role: 'user', content: q }],
       response_format: { type: 'json_schema', json_schema: TOOLS(found.map(d => d.id)) }, max_tokens: WORDS, temperature: .3,
     });
     // It gives its cost in neurons, but Cloudflare only promises the tokens
