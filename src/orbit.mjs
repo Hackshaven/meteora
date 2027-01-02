@@ -114,11 +114,11 @@ export function match(q, all) {
 // TerraViz's Orbit, which answers for every place its admin lists (docs/ORBIT_EVERYWHERE_PLAN.md there). It writes the instructions, picks
 // the datasets and keeps Meteora to the daily limit its admin set. What comes back is the page's reply, or nothing if the backup should answer
 const SERVICE = '/api/v1/orbit/ask', PATIENCE = 12_000;
-async function service(env, node, { q, past, cur, last, who }, { json, oops }) {
+async function service(env, node, { q, past, cur, at, last, who }, { json, oops }) {
   try {
     const r = await fetch(node + SERVICE, {
       method: 'POST', signal: AbortSignal.timeout(PATIENCE), redirect: 'manual', headers: { Authorization: 'Bearer ' + env.ORBIT_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: q, ...cur && { dataset: cur }, ...last && { offered: last }, history: past.map(([question, answer]) => ({ question, answer })), can: ACTS.slice(1), ...who && { visitor: who } }),
+      body: JSON.stringify({ question: q, ...cur && { dataset: cur }, ...at && { time: at }, ...last && { offered: last }, history: past.map(([question, answer]) => ({ question, answer })), can: ACTS.slice(1), ...who && { visitor: who } }),
     });
     const a = await r.json().catch(() => null), nap = (why, offers = []) => json({ quiet: why, act: 'none', offers }, 200, 0);
     if (r.status === 429) return oops(429, 'Too many questions');
@@ -149,7 +149,9 @@ export async function orbit(request, env, { json, oops, node, ask, shown, datase
   const q = text(b?.q, 300); if (!q) return oops(400, 'Not understood');
   const past = (Array.isArray(b.h) ? b.h.slice(-2) : []).filter(Array.isArray).map(([a, c]) => [text(a, 300), text(c, 700)]).filter(([a, c]) => a && c);
   const cur = ID.test(b.cur) ? b.cur : '', last = ID.test(b.last) ? b.last : '';
-  const theirs = env.ORBIT_KEY && await service(env, node, { q, past, cur, last, who: /^[\w-]{1,64}$/.test(b.v) ? b.v : '' }, { json, oops }); if (theirs) return theirs;
+  // The date the globe is showing. TerraViz turns down the whole question over one that isn't real, such as February 31
+  const day0 = typeof b.at === 'string' && /^\d{4}-\d\d-\d\d(?:T\d\d:\d\dZ)?$/.test(b.at) ? new Date(b.at) : NaN, at = cur && !isNaN(day0) && day0.toISOString().startsWith(b.at.slice(0, 10)) ? b.at : '';
+  const theirs = env.ORBIT_KEY && await service(env, node, { q, past, cur, at, last, who: /^[\w-]{1,64}$/.test(b.v) ? b.v : '' }, { json, oops }); if (theirs) return theirs;
 
   // The budget comes first, because the search spends a little of it too
   const spend = (n, day = '') => env.PARK.getByName('orbit').fetch('https://park/spend?n=' + n + (day && '&day=' + day));

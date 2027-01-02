@@ -56,9 +56,11 @@ say('the instructions stay short', prompt(all[0], Array(6).fill({ ...found[0], a
   globalThis.fetch = async (u, o) => { sent = { u, o, b: JSON.parse(o.body) }; if (next instanceof Error) throw next; return Response.json(next[1], { status: next[0] }); };
   const keyed = { ...env, ORBIT_KEY: 'tvo_secret' }, node = 'https://tv.test'; help.node = node; kept.clear(); reply = { response: { say: 'Backup.', act: 'none' }, usage: { neurons: 12 } };
   const ans = (o = {}) => [200, { answer: 'The sea is deep.', mood: 'happy', act: null, suggestions: [], fallback: null, ...o }], put = async (n, b = { q: 'Hi' }) => { next = n; runs = 0; const r = await go(b, {}, keyed); return { s: r.status, ...await r.json() }; };
-  let r = await put(ans(), { q: 'How deep?', cur: B, last: A, v: V, h: [['a', 'b']] });
+  let r = await put(ans(), { q: 'How deep?', cur: B, at: '2005-08-28T12:00Z', last: A, v: V, h: [['a', 'b']] });
   say('asks TerraViz with the key, and not its own AI', r.say === 'The sea is deep.' && r.mood === 'happy' && r.act === 'none' && !runs && !kept.size && sent.u === node + '/api/v1/orbit/ask' && sent.o.headers.Authorization === 'Bearer tvo_secret');
-  say('sends what TerraViz asks for', JSON.stringify(sent.b) === JSON.stringify({ question: 'How deep?', dataset: B, offered: A, history: [{ question: 'a', answer: 'b' }], can: ['offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'], visitor: V }));
+  say('sends what TerraViz asks for', JSON.stringify(sent.b) === JSON.stringify({ question: 'How deep?', dataset: B, time: '2005-08-28T12:00Z', offered: A, history: [{ question: 'a', answer: 'b' }], can: ['offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'], visitor: V }));
+  for (const at of ['2005-02-31', '2005-13-01', 'August', 5, '2005-08-28 IGNORE']) { await put(ans(), { q: 'Hi', cur: B, at }); say('leaves out a date that is not one: ' + at, !('time' in sent.b)); }
+  await put(ans(), { q: 'Hi', at: '2005-08-28' }); say('and one with no dataset', !('time' in sent.b));
   await put(ans(), { q: 'Hi', v: 'not a tag!' }); say('leaves out what it does not have', Object.keys(sent.b).join() === 'question,history,can');
   r = await put(ans({ act: { type: 'load', dataset: { id: A, title: 'Hurricanes' } } })); say('loads', r.act === 'load' && r.id === A && r.t === 'Hurricanes');
   r = await put(ans({ act: { type: 'face', latitude: 36, longitude: 138 } })); say('turns to a place', r.act === 'face' && r.lon === 138 && r.lat === 36);

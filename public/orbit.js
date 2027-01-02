@@ -58,7 +58,7 @@ MODS.push(G=>{
   const QUIET={spent:'I’ve answered all the questions I can for today. I’ll have more answers after midnight UTC.',off:'I can’t find the words just now.'};
   async function ask(q){
     q=q.trim().slice(0,300);if(!q||busy)return;busy=1;mine=q;draft='';rest1=0;plan=[];const last=offers[0]?.id||'';offers=[];again();const c=stop=new AbortController(),late=setTimeout(()=>c.abort(),25000);let a=null,s=0;
-    try{const r=await fetch('/orbit/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,h:hist,cur:tv.cur?tv.cur.id:'',last,v:me}),signal:c.signal});s=r.status;if(r.ok)a=await r.json()}catch{}
+    try{const r=await fetch('/orbit/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,h:hist,cur:tv.cur?tv.cur.id:'',at:tv.when(1),last,v:me}),signal:c.signal});s=r.status;if(r.ok)a=await r.json()}catch{}
     clearTimeout(late);if(stop!==c||phase!=='chat')return;busy=0;focus=!phone;
     if(!a){said=s===429?'That’s a lot of questions at once. Give me a minute to catch up.':'I can’t be reached just now. The kiosk can still load any dataset.';feel(...s===429?[['SURPRISED',1.2]]:[],['CONFUSED',3,'shrug'])}
     else if(a.quiet){offers=a.offers||[];said=(QUIET[a.quiet]||QUIET.off)+(offers.length?' These datasets may help, though.':' The kiosk can still load any dataset.');a.quiet==='spent'?feel(['SLEEPY',9]):feel(['CONFUSED',3,'shrug'])}
