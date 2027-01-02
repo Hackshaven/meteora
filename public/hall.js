@@ -102,7 +102,10 @@ MODS.push(G=>{
     const [a,b,c,d]=p?[p.y,p.n,p.t,p.src[1]]:i?['Come and look','The gallery is upstairs','Every one of these dates has a panel on the second floor, and most of them point to a place on the island where that work goes on today.','']:['1807 to 2006','A short history of NOAA','Three old agencies, one for the coast, one for the weather and one for the fish, became one in 1970.',''];
     let y=(tall?h*.16:0)+150*s;const put=(t,size,weight,color,gap)=>{k.font=`${weight} ${size*s}px ${FONT}`;k.fillStyle=color;for(const l of lines(k,String(t),w-2*m)){k.fillText(l,m,y);y+=size*s*1.18}y+=gap*s};put(a,p?128:84,800,'#ffd34d',-34);y+=20*s;put(b,64,800,'#fff',14);put(c,44,600,'#d7e8ec',0);
     if(d){k.font=`600 ${26*s}px ${FONT}`;k.fillStyle='#8fb6c1';k.fillText('Source: '+d,m,h-34*s)}return h-y-(d?20*s:-30*s)}
-  const sc=canvas(1280,720),sk=sc.getContext('2d'),st=tex(sc);let shown=-1;flat(14,7.875,st,33.46,5.95,12,-Math.PI/2);
+  const sc=canvas(1280,720),sk=sc.getContext('2d'),st=tex(sc);let shown=-1,on={live:null,next:null};flat(14,7.875,st,33.46,5.95,12,-Math.PI/2);
+
+  // While a talk is on, the screen behind its picture is plain, with the title on it until the picture arrives
+  function card(k,w,h,t){k.fillStyle='#061a21';k.fillRect(0,0,w,h);if(!t)return;k.textAlign='left';k.textBaseline='alphabetic';k.fillStyle='#ffd34d';k.font='800 40px '+FONT;k.fillText('On now',90,200);k.fillStyle='#fff';k.font='800 84px '+FONT;lines(k,t,w-180).slice(0,4).forEach((l,i)=>k.fillText(l,90,310+i*98))}
 
   /* The gallery: every panel is a piece of one picture, drawn in one go */
   const PW=3.5,PH=1.97,SPOTS=PAST.map((_,i)=>i<4?[1.9+i*3.7,.3,0]:i<9?[15.7,3.6+(i-4)*5.2,-Math.PI/2]:[13.9-(i-9)*3.7,33.7,Math.PI]),ac=canvas(2048,1152),at2=tex(ac);
@@ -114,7 +117,7 @@ MODS.push(G=>{
   const sign=(w,h,draw)=>{const c=canvas(w,h),k=c.getContext('2d'),t=tex(c);const go=()=>{k.clearRect(0,0,w,h);k.textAlign='center';k.textBaseline='middle';draw(k);t.needsUpdate=true};go();return{t,go}};
   const name=sign(1024,112,k=>{k.fillStyle='#0b3a4a';k.fillRect(0,0,1024,112);k.fillStyle='#fff';k.font='800 74px '+FONT;k.fillText('CRAWFORD HALL',512,60)});mesh(box(.15,1.25,10.2),'#0b3a4a',-.4,H.ROOF+.62,17,g);flat(10,1.1,name.t,-.49,H.ROOF+.62,17,-Math.PI/2);
   const plaque=sign(768,480,k=>{k.fillStyle='#7a5a2c';k.fillRect(0,0,768,480);k.strokeStyle='#e8c986';k.lineWidth=8;k.strokeRect(18,18,732,444);k.fillStyle='#ffe9b8';k.font='800 58px '+FONT;k.fillText('William H. Crawford',384,120);k.font='600 38px '+FONT;['Secretary of the Treasury, 1816 to 1825','The Treasury ran the Survey','of the Coast until 1818'].forEach((l,i)=>k.fillText(l,384,220+i*64))});flat(3.2,2,plaque.t,15.82,2.5,20,-Math.PI/2);
-  const desk=sign(768,300,k=>{k.fillStyle='#fff4dc';k.fillRect(0,0,768,300);k.fillStyle='#0b3a4a';k.font='800 62px '+FONT;k.fillText("What's on",384,64);k.font='600 40px '+FONT;k.fillText('Auditorium: straight ahead',384,144);k.fillText('NOAA history: up the stairs',384,198);k.fillText('Forecast center: to the right',384,252)});{const m=flat(2.8,1.1,desk.t,H.DESK[0]-1.02,1.95,H.DESK[1],-Math.PI/2);mesh(box(.06,1.2,2.9),'#9a6b43',H.DESK[0]-.97,1.95,H.DESK[1],g)}
+  const desk=sign(768,300,k=>{k.fillStyle='#fff4dc';k.fillRect(0,0,768,300);k.fillStyle='#0b3a4a';k.font='800 62px '+FONT;k.fillText("What's on",384,64);const o=on.live||on.next;if(o){k.font='800 40px '+FONT;const l=lines(k,o.title,700);k.fillText(l.length>1?l[0]+'…':l[0],384,140,700);k.font='600 38px '+FONT;k.fillText(on.live?'On now, straight ahead':G.talk.time(o.at),384,192);k.fillText('NOAA history: up the stairs',384,252);return}k.font='600 40px '+FONT;k.fillText('Auditorium: straight ahead',384,144);k.fillText('NOAA history: up the stairs',384,198);k.fillText('Forecast center: to the right',384,252)});{const m=flat(2.8,1.1,desk.t,H.DESK[0]-1.02,1.95,H.DESK[1],-Math.PI/2);mesh(box(.06,1.2,2.9),'#9a6b43',H.DESK[0]-.97,1.95,H.DESK[1],g)}
   const paint=()=>{panels();name.go();plaque.go();desk.go();shown=-1};paint();document.fonts&&document.fonts.load('800 40px Overpass').then(paint).catch(()=>{});
 
   /* The auditorium doors open for anyone who comes near. While they're shut, nothing outside has to be drawn */
@@ -123,9 +126,9 @@ MODS.push(G=>{
 
   /* Sitting down */
   const free=()=>{const t=G.mates().all.filter(o=>o.pose===8);return H.seats.filter(s=>!t.some(o=>Math.hypot(o.x-s.x,o.z-s.z)<.6))},near=(x,z)=>free().sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0],yours=()=>near(P.x,P.z),best=()=>near(H.X+23,H.Z+12);
-  function sit(s=yours()){if(!s)return G.say('Every seat is taken. There is standing room at the back',4);P.sit=s;P.x=s.x;P.z=s.z;P.y=s.y;P.h=Math.PI/2;P.v=0;P.fly=P.air=0;{const a=H.X+33.46-s.x,b=H.Z+12-s.z;G.yaw=Math.atan2(-a,-b);G.pitch=-Math.atan2(3.7,Math.hypot(a,b)+1.5)}G.jump();G.near=null;G.card()}
+  function sit(s=yours()){if(G.talk.on||!G.hosting())G.talk.hear1();/* before a talk too, so it can be heard when it starts */if(!s)return G.say('Every seat is taken. There is standing room at the back',4);P.sit=s;P.x=s.x;P.z=s.z;P.y=s.y;P.h=Math.PI/2;P.v=0;P.fly=P.air=0;{const a=H.X+33.46-s.x,b=H.Z+12-s.z;G.yaw=Math.atan2(-a,-b);G.pitch=-Math.atan2(3.7,Math.hypot(a,b)+1.5)}G.jump();G.near=null;G.card()}
   function stand(){if(!P.sit)return;P.x=P.sit.x-.9;P.sit=null;G.near=null;G.card()}
-  G.hall={sit,stand,free,at,slide,get inside(){return inside},get open(){return open},big};
+  G.hall={sit,stand,free,at,slide,g,get over(){return over},news(n){on=n;desk.go();shown=-1},get inside(){return inside},get open(){return open},big};
 
   /* A slide that fills your own screen */
   const over=document.createElement('div');over.id='big';over.hidden=true;over.setAttribute('role','dialog');over.setAttribute('aria-label','The auditorium screen');over.innerHTML='<canvas role="img"></canvas><button class="x" aria-label="Close">×</button>';$('play').append(over);const bc=over.firstChild;let bigs='';
@@ -138,7 +141,7 @@ MODS.push(G=>{
   Object.assign(G.SPOT,{
     hall:{n:'Crawford Hall',p:'Welcome in. The auditorium is through the doors ahead, the forecast center is to the right, and the stairs on the left go up to the history of NOAA. The hall on the 2006 island had talks streaming in and out.',a:()=>[['Take a seat',()=>G.fade(()=>{stand();sit(best())})]]},
     plaque:{n:'William H. Crawford',p:'He was Secretary of the Treasury from 1816 to 1825. The Treasury ran the Survey of the Coast until 1818, when a new law stopped the work. That survey is now part of NOAA. Its first superintendent, Ferdinand Hassler, wrote that Crawford "immediately began by refusing any funds," so Hassler started the work with his own money.',html:()=>'<p><a href="https://www.usni.org/magazines/proceedings/1935/may/beginning-coast-survey" target="_blank" rel="noopener">The beginning of the Coast Survey</a></p>',a:()=>[]},
-    seat:{n:'Auditorium',get p(){return P.sit?'No talk is on right now, so the screen is showing NOAA\'s history in 13 dates. Walk to stand up.':'There are 50 seats. No talk is on right now, so the screen is showing NOAA\'s history in 13 dates.'},a:()=>P.sit?[['Fill my screen',()=>big(),1],['Stand up',stand]]:[['Take a seat',()=>sit()],['Fill my screen',()=>big(),1]]},
+    seat:{n:'Auditorium',get p(){return G.talk.text()?G.talk.text()+(P.sit?'':' There are 50 seats.'):P.sit?'No talk is on right now, so the screen is showing NOAA\'s history in 13 dates. Walk to stand up.':'There are 50 seats. No talk is on right now, so the screen is showing NOAA\'s history in 13 dates.'},a:()=>P.sit?[...G.talk.acts(),['Fill my screen',()=>big(),1],['Stand up',stand]]:[['Take a seat',()=>sit()],...G.talk.acts(),['Fill my screen',()=>big(),1]]},
     booth:{n:'Broadcast booth',p:'You can see the whole stage from up here. It is where talks would be sent out to people who aren\'t on the island.',a:()=>[]}});
   PAST.forEach((p,i)=>G.SPOT['past'+i]={n:p.y+': '+p.n,p:p.t,html:()=>[p.src,p.also].filter(Boolean).map(([u,n])=>`<p><a href="${u}" target="_blank" rel="noopener">${G.esc(n)}</a></p>`).join(''),a:()=>{const l=G.LOG.find(l=>l.id===p.to);return l?[['See it today: '+l.n,()=>G.guide(l)]]:p.tale?[['See its data story',()=>G.tales.story(p.tale),1]]:[]}});
   const chest=makeChest(g,H.CHEST[0],H.GROUND,H.CHEST[1],1.2);
@@ -152,6 +155,6 @@ MODS.push(G=>{
       if(P.sit){const m=G.mates();if(m.all.some(o=>o.pose===8&&o.i<m.id&&Math.hypot(o.x-P.sit.x,o.z-P.sit.z)<.3)){const s=yours();if(s){sit(s);G.say('Someone else has that seat, so here is the next one',4)}else stand()}}
       const there=G.mode==='walk'&&!G.room&&!G.tour&&!G.camera,by=G.crowd().some(o=>o.y<H.Y+3&&Math.hypot(o.x-H.X-16,o.z-H.Z-12)<4.2)||!there&&near;H.door.open=open=clamp(open+(by?1:-1)*dt*2.2);const e=open*open*(3-2*open);leaf.forEach((d,i)=>{const s=i*2-1;d.position.z=12+s*(1+e*1.9);d.visible=e<.99});
       seal(there&&H.part(P.x,P.z,P.y)===2&&open===0?1:0);
-      if(near&&(shown!==now())){shown=now();slide(sk,shown,1280,720);st.needsUpdate=true}if(!over.hidden)fill();
+      const want=on.live?G.talk.picture?'talk':'soon':now();if(near&&shown!==want){shown=want;on.live?card(sk,1280,720,G.talk.picture?'':on.live.title):slide(sk,shown,1280,720);st.needsUpdate=true}if(!over.hidden)fill();
       chest.star.rotation.y=T*2;chest.star.position.y=2.1+Math.sin(T*2.2)*.15}};
 });

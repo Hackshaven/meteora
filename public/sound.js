@@ -130,15 +130,17 @@ MODS.push(G=>{
 
   /* The switch. A phone only lets a page make sound from inside a tap, so the first tap builds everything */
   let ctx=null,V1=null,on=0,wait=0,rest=0;const btn=document.createElement('button');btn.id='snd';$('logb').before(btn);
-  const label=e=>{e.textContent=on?'🔊':'🔇';e.setAttribute('aria-pressed',!!on);e.setAttribute('aria-label','Sound');e.title=on?'Turn sound off':'Turn sound on'},wake=()=>{if(on&&ctx&&!document.hidden&&ctx.state!=='running')ctx.resume().catch(()=>{})};
-  function set(v){const A=window.AudioContext||window.webkitAudioContext;if(!A)return G.say('This browser can\'t play the island\'s sound',4);on=v?1:0;clearTimeout(rest);
+  const label=e=>{e.textContent=on?'🔊':'🔇';e.setAttribute('aria-pressed',!!on);e.setAttribute('aria-label','Sound');e.title=on?'Turn sound off':'Turn sound on'},wake=()=>{if(on&&ctx&&!document.hidden&&ctx.state!=='running'&&!G.hosting())ctx.resume().catch(()=>{})};
+  function set(v){const A=window.AudioContext||window.webkitAudioContext;if(!A)return G.say('This browser can\'t play the island\'s sound',4);if(v&&G.hosting())return G.say('This device is presenting a talk, so the island stays silent',5);on=v?1:0;clearTimeout(rest);
     // Without this an iPhone keeps the page silent while its ring switch is off
-    try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto'}catch{}
+    try{if(navigator.audioSession)navigator.audioSession.type=on||G.talk.loud?'playback':'auto'}catch{}
     if(on){if(!ctx){ctx=new A();V1=voice(ctx)}wake();last.first=1;wait=1;V1.on(1,.8)}else if(ctx){V1.on(0,.3);rest=setTimeout(()=>on||ctx.suspend().catch(()=>{}),600)}
     label(btn);const t=$('tsnd');if(t)label(t)}
   const flip=()=>set(!on);btn.onclick=e=>{flip();if(e.detail)$('view').focus({preventScroll:true})};label(btn);
   // A call or a locked phone stops the sound. It comes back with the page, or with the next tap
   document.addEventListener('visibilitychange',()=>{if(ctx&&document.hidden)ctx.suspend().catch(()=>{});else wake()});addEventListener('pointerup',wake);addEventListener('keydown',wake);
+  // A talk presented from another tab here needs the microphone, which this sound could take away. It comes back afterwards
+  addEventListener('storage',e=>{if(e.key!=='meteora-host'||!on||!ctx)return;const h=G.hosting();try{if(navigator.audioSession)navigator.audioSession.type=h?'auto':'playback'}catch{}if(h)ctx.suspend().catch(()=>{});else wake()});
   G.sound={flip,label,set,voice,listen,get on(){return on},get ctx(){return ctx},get live(){return V1?Object.keys(V1.live):[]}};
   // While the audio is stopped nothing is added, or it would all play at once when it comes back
   return{always(dt){if(!on)return;if(ctx.state!=='running'){last.first=1;return}if((wait+=dt)<.09)return;const d=wait;wait=0;V1.set(listen(d))}}
