@@ -1,4 +1,6 @@
 // Orbit, the guide at the big globe. A visitor's question comes in, and a short answer and at most one thing to do come out.
+// TerraViz's own Orbit answers it (service, below), when the Worker has the key TerraViz gave Meteora. The rest of this file is the
+// backup, for when there's no key or TerraViz can't be reached: the same Orbit, kept here, on a budget of its own.
 // The Worker writes the instructions, looks the datasets up and checks what the model asks for, so a page can't use this
 // as a free chatbot, and nothing a visitor types can put anything on the globe that isn't in TerraViz's catalog.
 // Nothing here is stored but a count of what the day's answers cost (Park.spend).
@@ -109,8 +111,34 @@ export function match(q, all) {
   return all.map(d => [n(d.title, 3) + n((d.tags || []).join(' '), 1), d]).filter(([k]) => k).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([, d]) => ({ id: d.id }));
 }
 
+// TerraViz's Orbit, which answers for every place its admin lists (docs/ORBIT_EVERYWHERE_PLAN.md there). It writes the instructions, picks
+// the datasets and keeps Meteora to the daily limit its admin set. What comes back is the page's reply, or nothing if the backup should answer
+const SERVICE = '/api/v1/orbit/ask', PATIENCE = 12_000;
+async function service(env, node, { q, past, cur, last, who }, { json, oops }) {
+  try {
+    const r = await fetch(node + SERVICE, {
+      method: 'POST', signal: AbortSignal.timeout(PATIENCE), redirect: 'manual', headers: { Authorization: 'Bearer ' + env.ORBIT_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, ...cur && { dataset: cur }, ...last && { offered: last }, history: past.map(([question, answer]) => ({ question, answer })), can: ACTS.slice(1), ...who && { visitor: who } }),
+    });
+    const a = await r.json().catch(() => null), nap = (why, offers = []) => json({ quiet: why, act: 'none', offers }, 200, 0);
+    if (r.status === 429) return oops(429, 'Too many questions');
+    // Its admin turned Orbit off, for Meteora or for everyone. The backup would only get around that
+    if (r.status === 403 && /^(?:place_off|feature_disabled)$/.test(a?.error)) return nap('off');
+    // The day's limit, or the whole account's, which the backup shares
+    if (r.ok && /^(?:daily_limit|quota_exhausted)$/.test(a?.fallback)) return nap('spent', (Array.isArray(a.suggestions) ? a.suggestions : []).filter(d => ID.test(d?.id)).slice(0, 2).map(d => ({ id: d.id, t: text(d.title, 200) })));
+    const say = text(a?.answer, 1500);
+    if (!r.ok || a?.fallback || !say) { console.error('TerraViz\'s Orbit did not answer:', r.status, text(a?.error || a?.fallback, 40)); return null; }
+    // A mood or an act this page doesn't know is no mood and no act, so TerraViz can add some
+    const out = { say, act: 'none', mood: [...MOODS, 'yes', 'no'].includes(a.mood) ? a.mood : 'plain' }, x = a.act;
+    if (x?.type === 'load' || x?.type === 'offer') { if (ID.test(x.dataset?.id)) Object.assign(out, { act: x.type, id: x.dataset.id, t: text(x.dataset.title, 200) }); }
+    else if (x?.type === 'face') { if (Math.abs(x.longitude) <= 180) Object.assign(out, { act: 'face', lon: x.longitude }); }
+    else if (ACTS.includes(x?.type)) out.act = x.type;
+    return json(out, 200, 0);
+  } catch (e) { console.error('TerraViz\'s Orbit did not answer:', e?.name); return null; }
+}
+
 // ask(path, seconds) reads TerraViz, and shown() lists what the globe can show: both are in worker.mjs
-export async function orbit(request, env, { json, oops, ask, shown, dataset, showable }) {
+export async function orbit(request, env, { json, oops, node, ask, shown, dataset, showable }) {
   if (request.method !== 'POST') return new Response('Not allowed', { status: 405, headers: { Allow: 'POST' } });
   let from = ''; try { from = new URL(request.headers.get('Origin')).host; } catch {}
   if (from !== new URL(request.url).host) return oops(403, 'This is only for the island');
@@ -120,6 +148,7 @@ export async function orbit(request, env, { json, oops, ask, shown, dataset, sho
   const q = text(b?.q, 300); if (!q) return oops(400, 'Not understood');
   const past = (Array.isArray(b.h) ? b.h.slice(-2) : []).filter(Array.isArray).map(([a, c]) => [text(a, 300), text(c, 700)]).filter(([a, c]) => a && c);
   const cur = ID.test(b.cur) ? b.cur : '', last = ID.test(b.last) ? b.last : '';
+  const theirs = env.ORBIT_KEY && await service(env, node, { q, past, cur, last, who: /^[\w-]{1,64}$/.test(b.v) ? b.v : '' }, { json, oops }); if (theirs) return theirs;
 
   // The budget comes first, because the search spends a little of it too
   const spend = (n, day = '') => env.PARK.getByName('orbit').fetch('https://park/spend?n=' + n + (day && '&day=' + day));

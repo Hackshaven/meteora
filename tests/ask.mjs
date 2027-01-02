@@ -1,4 +1,4 @@
-// Checks the Worker's side of Orbit without the island, the internet or the AI: node tests/ask.mjs
+// Checks the Worker's side of Orbit, the backup and then TerraViz's service, without the island, the internet or the AI: node tests/ask.mjs
 import { orbit, check, prompt, DAILY, HOLD } from '../src/orbit.mjs';
 import { Park } from '../src/park.mjs';
 globalThis.WebSocketRequestResponsePair ??= class {};
@@ -49,3 +49,25 @@ say('works without the AI', (await (await go({ q: 'Hi' }, {}, {})).json()).quiet
 say('the longest question costs less than what is set aside', (Buffer.byteLength(prompt(all[0], Array(6).fill({ ...found[0], about: 'x'.repeat(900) }))) + 2400 + 500) * .024546 + 260 * .077273 < HOLD);
 say('reads the checked facts, and is told datasets are not all it knows', /1,392 people/.test(prompt(null, [])) && /not what you know/.test(prompt(null, [])));
 say('the instructions stay short', prompt(all[0], Array(6).fill({ ...found[0], about: 'x'.repeat(900) })).length < 6500);
+
+// TerraViz's Orbit answers when there's a key, and the backup when it can't
+{
+  const real = fetch, quietly = console.error, V = 'ab-12'; let sent, next, logged = ''; console.error = (...a) => { logged += a.join(' '); };
+  globalThis.fetch = async (u, o) => { sent = { u, o, b: JSON.parse(o.body) }; if (next instanceof Error) throw next; return Response.json(next[1], { status: next[0] }); };
+  const keyed = { ...env, ORBIT_KEY: 'tvo_secret' }, node = 'https://tv.test'; help.node = node; kept.clear(); reply = { response: { say: 'Backup.', act: 'none' }, usage: { neurons: 12 } };
+  const ans = (o = {}) => [200, { answer: 'The sea is deep.', mood: 'happy', act: null, suggestions: [], fallback: null, ...o }], put = async (n, b = { q: 'Hi' }) => { next = n; runs = 0; const r = await go(b, {}, keyed); return { s: r.status, ...await r.json() }; };
+  let r = await put(ans(), { q: 'How deep?', cur: B, last: A, v: V, h: [['a', 'b']] });
+  say('asks TerraViz with the key, and not its own AI', r.say === 'The sea is deep.' && r.mood === 'happy' && r.act === 'none' && !runs && !kept.size && sent.u === node + '/api/v1/orbit/ask' && sent.o.headers.Authorization === 'Bearer tvo_secret');
+  say('sends what TerraViz asks for', JSON.stringify(sent.b) === JSON.stringify({ question: 'How deep?', dataset: B, offered: A, history: [{ question: 'a', answer: 'b' }], can: ['offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'], visitor: V }));
+  await put(ans(), { q: 'Hi', v: 'not a tag!' }); say('leaves out what it does not have', Object.keys(sent.b).join() === 'question,history,can');
+  r = await put(ans({ act: { type: 'load', dataset: { id: A, title: 'Hurricanes' } } })); say('loads', r.act === 'load' && r.id === A && r.t === 'Hurricanes');
+  r = await put(ans({ act: { type: 'face', latitude: 36, longitude: 138 } })); say('turns to a place', r.act === 'face' && r.lon === 138);
+  r = await put(ans({ act: { type: 'pause' }, mood: 'yes' })); say('takes a simple act and a nod', r.act === 'pause' && r.mood === 'yes');
+  r = await put(ans({ act: { type: 'dance' }, mood: 'giddy' })); say('ignores an act and a mood it does not know', r.act === 'none' && r.mood === 'plain' && r.say === 'The sea is deep.');
+  for (const why of ['daily_limit', 'quota_exhausted']) { r = await put(ans({ answer: null, fallback: why, suggestions: [{ id: A, title: 'Hurricanes' }] })); say('stops for the day: ' + why, r.quiet === 'spent' && r.offers[0].t === 'Hurricanes' && !runs); }
+  for (const error of ['place_off', 'feature_disabled']) { r = await put([403, { error }]); say('does not get around being turned off: ' + error, r.quiet === 'off' && !runs); }
+  say('passes on that it is too fast', (await put([429, { error: 'rate_limited' }])).s === 429 && !runs);
+  for (const [n, x] of [['a wrong key', [401, { error: 'invalid_key' }]], ['an outage', [503, {}]], ['no answer', ans({ answer: null, fallback: 'unavailable' })], ['a reason it does not know', ans({ answer: null, fallback: 'new' })], ['a lost connection', new TypeError('down')], ['a slow one', new DOMException('', 'TimeoutError')]]) say('the backup answers after ' + n, (await put(x)).say === 'Backup.' && runs === 1);
+  say('logs why, without the key or the question', /401 invalid_key/.test(logged) && !/secret|Hi/.test(logged));
+  globalThis.fetch = real; console.error = quietly;
+}

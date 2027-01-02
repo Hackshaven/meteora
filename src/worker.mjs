@@ -3,7 +3,7 @@
 // TerraViz's public datasets for the big globe.
 // A browser may only read another site's data if that site allows it, and TerraViz allows its own pages.
 // So the globe asks this Worker, and the Worker reads TerraViz. It answers only for datasets in
-// TerraViz's public catalog, and only to this site's own pages. Nothing here needs a key.
+// TerraViz's public catalog, and only to this site's own pages. Only Orbit needs a key (ORBIT_KEY, a secret), and works without it.
 import { Park, together } from './park.mjs';
 import { Stage, talk } from './talk.mjs';
 import { orbit } from './orbit.mjs';
@@ -135,7 +135,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === '/together') return together(request, env);
     if (pathname.startsWith('/talk/')) return talk(request, env);
-    if (pathname === '/orbit/ask') return orbit(request, env, { json, oops, ask, shown, dataset, showable }).catch(() => oops(502, 'Orbit did not answer'));
+    if (pathname === '/orbit/ask') return orbit(request, env, { json, oops, node: NODE, ask, shown, dataset, showable }).catch(() => oops(502, 'Orbit did not answer'));
     if (!/^\/(tv|wx|live)\//.test(pathname)) return env.ASSETS.fetch(request);
     try { if (pathname.startsWith('/live/')) return await live(request, pathname.slice(6)); if (pathname.startsWith('/wx/')) return await wx(request, pathname.slice(4)); return await tv(request, pathname.slice(4)); } catch (e) { return oops(e.status || 502, e.message); }
   },
