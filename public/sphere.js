@@ -115,11 +115,12 @@ gl_FragColor=vec4(c,1.);
       if(id!==had){if(id)load(id,(all&&all.find(d=>d.id===id)||{t:'a dataset'}).t);else{earth();if(who)G.say(who+' brought back the live Earth',5)}}if(!busyId){far.turn();keep();refresh()}}};
   /* What time it is on the globe */
   const fmt=(d,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',...o}).format(d);
-  function when(){
-    if(!cur)return'';const a=new Date(cur.start),b=new Date(cur.end),day={year:'numeric',month:'short',day:'numeric'};if(isNaN(a))return'';if(isNaN(b)||b<=a)return vid?'':fmt(a,day);
-    if(!vid||!(vid.duration>0)||cur.movie)return fmt(a,{year:'numeric',month:'short'})+' to '+fmt(b,{year:'numeric',month:'short'});
-    const rate=(b-a)/864e5/vid.duration,t=new Date(+a+clamp(vid.currentTime/vid.duration)*(b-a));// days that pass each second
-    if(rate>300)return fmt(t,{year:'numeric'});if(rate>12)return fmt(t,{year:'numeric',month:'long'});if(/T\d/.test(cur.period)&&rate<4){t.setUTCMinutes(0);return fmt(t,{...day,hour:'numeric'})+' UTC'}return fmt(t,day)}
+  // With iso, the same moment for Orbit, as 2005-08-28 or 2005-08-28T12:00Z. Nothing when the globe shows only a month, a year or a range
+  function when(iso=0){
+    if(!cur)return'';const a=new Date(cur.start),b=new Date(cur.end),day={year:'numeric',month:'short',day:'numeric'},to=(s,k)=>iso?k?t.toISOString().slice(0,k)+(k>10?'Z':''):'':s;let t=a;if(isNaN(a))return'';if(isNaN(b)||b<=a)return vid?'':to(fmt(a,day),10);
+    if(!vid||!(vid.duration>0)||cur.movie)return to(fmt(a,{year:'numeric',month:'short'})+' to '+fmt(b,{year:'numeric',month:'short'}));
+    const rate=(b-a)/864e5/vid.duration;t=new Date(+a+clamp(vid.currentTime/vid.duration)*(b-a));// days that pass each second
+    if(rate>300)return to(fmt(t,{year:'numeric'}));if(rate>12)return to(fmt(t,{year:'numeric',month:'long'}));if(/T\d/.test(cur.period)&&rate<4){t.setUTCMinutes(0);return to(fmt(t,{...day,hour:'numeric'})+' UTC',16)}return to(fmt(t,day),10)}
   const credit=d=>d.credit||d.org||'NOAA Science On a Sphere catalog';
   const span=s=>{const k=/^kg/.test(s.units||''),m=!k?1:s.vmax*1e6>=1?1e6:1e9,un=(s.units||'').replace(/^kg/,m===1e6?'mg':m===1e9?'µg':'kg').replace(/ m-(\d)/,(_,n)=>'/m'+(n==='2'?'²':'³')),f=x=>+(x*m).toPrecision(3)+'';return[f(s.vmin),f(s.vmax)+(un?' '+un:'')]};
   const bar=(k,s,x,y,w,h)=>{const g=k.createLinearGradient(x,0,x+w,0),n=s.stops.length;s.stops.forEach((p,i)=>{if(n<40||i%8===0||i===n-1)g.addColorStop(clamp(p.t),`rgba(${p.rgba.slice(0,3)},${Math.max(.15,p.rgba[3]/255)})`)});k.fillStyle=g;k.fillRect(x,y,w,h)};
