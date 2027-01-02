@@ -11,7 +11,9 @@ module.exports=async(p,shot)=>{const say=(n,ok)=>{console.log(ok?'ok  ':'BAD ',n
   const ID='01KQG62H0SG8E9KB0ZY5SYDQ43';
   await q('Why are hurricanes rare at the equator?',{say:'Hurricanes need the spin that comes from the Earth turning, and that effect fades to nothing at the equator. Most form at least 5 degrees away from it.',act:'offer',id:ID,t:'Hurricane Season 2017'});
   say('answers, and only offers the dataset',/fades to nothing/.test(await card())&&await p.locator('#card button',{hasText:'Show Hurricane Season 2017'}).count()===1&&!await ev(()=>!!meteora.G.globe.tv.busy));await shot('answer');
-  await q('Turn to Australia',{say:'Here comes Australia.',act:'face',lon:133});await run(4);say('turns the globe',await ev(()=>Math.abs(Math.sin(meteora.G.globe.ball.rotation.y+Math.PI/2+133*Math.PI/180))<.05));say('sends the talk so far',sent.h.length===1&&/equator/.test(sent.h[0][0])&&sent.last===ID);
+  await q('Turn to Australia',{say:'Here comes Australia.',act:'face',lon:133});await run(4);say('turns the globe',await ev(()=>Math.abs(Math.sin(meteora.G.globe.ball.rotation.y+Math.PI/2+133*Math.PI/180))<.05));const tip=()=>ev(()=>meteora.G.globe.ball.rotation.x);say('and stays upright',Math.abs(await tip())<.02);
+  say('sends the talk so far',sent.h.length===1&&/equator/.test(sent.h[0][0])&&sent.last===ID);
+  await q('Turn to Svalbard',{say:'Here is Svalbard.',act:'face',lon:16,lat:78});await run(4);say('tips to a place far north',Math.abs(await tip()-61*Math.PI/180)<.05);await shot('svalbard');
   await q('<img src=x onerror=alert(1)>',{say:'<b>no</b>',act:'none'});say('shows words as words',await p.locator('#card img,#card p b').count()===0);
   await q('Too many',429);say('slows down politely',/minute/.test(await card()));
   await q('hurricanes',{quiet:'spent',act:'none',offers:[{id:ID,t:'Hurricane Season 2017'}]});say('still helps when the day’s answers are used up',/midnight/.test(await card())&&await p.locator('#card button',{hasText:'Show Hurricane'}).count()===1);

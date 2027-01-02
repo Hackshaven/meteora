@@ -50,13 +50,15 @@ MODS.push(G=>{
 
   /* Talking */
   const HI='Hi, I’m Orbit. Ask me about the Earth, or what you’d like to see on the globe.';
+  // Made up when the page loads and never kept: it lets TerraViz pace one visitor without knowing who it is
+  const me=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');
   let said='',mine='',offers=[],hist=[],busy=0,stop=null,focus=0,draft='';
   const again=()=>{if(phase==='chat'&&G.cardId==='orbit')G.cardId=''};
-  const does={load:a=>tv.load(a.id,a.t),face:a=>tv.face(a.lon),north:()=>tv.pole(90),south:()=>tv.pole(-90),earth:()=>tv.earth(),spin:()=>tv.free(),still:()=>tv.hold(),play:()=>tv.play(1),pause:()=>tv.play(0)};
+  const does={load:a=>tv.load(a.id,a.t),face:a=>tv.face(a.lon,a.lat),north:()=>tv.pole(90),south:()=>tv.pole(-90),earth:()=>tv.earth(),spin:()=>tv.free(),still:()=>tv.hold(),play:()=>tv.play(1),pause:()=>tv.play(0)};
   const QUIET={spent:'I’ve answered all the questions I can for today. I’ll have more answers after midnight UTC.',off:'I can’t find the words just now.'};
   async function ask(q){
     q=q.trim().slice(0,300);if(!q||busy)return;busy=1;mine=q;draft='';rest1=0;plan=[];const last=offers[0]?.id||'';offers=[];again();const c=stop=new AbortController(),late=setTimeout(()=>c.abort(),25000);let a=null,s=0;
-    try{const r=await fetch('/orbit/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,h:hist,cur:tv.cur?tv.cur.id:'',last}),signal:c.signal});s=r.status;if(r.ok)a=await r.json()}catch{}
+    try{const r=await fetch('/orbit/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,h:hist,cur:tv.cur?tv.cur.id:'',last,v:me}),signal:c.signal});s=r.status;if(r.ok)a=await r.json()}catch{}
     clearTimeout(late);if(stop!==c||phase!=='chat')return;busy=0;focus=!phone;
     if(!a){said=s===429?'That’s a lot of questions at once. Give me a minute to catch up.':'I can’t be reached just now. The kiosk can still load any dataset.';feel(...s===429?[['SURPRISED',1.2]]:[],['CONFUSED',3,'shrug'])}
     else if(a.quiet){offers=a.offers||[];said=(QUIET[a.quiet]||QUIET.off)+(offers.length?' These datasets may help, though.':' The kiosk can still load any dataset.');a.quiet==='spent'?feel(['SLEEPY',9]):feel(['CONFUSED',3,'shrug'])}
@@ -66,7 +68,7 @@ MODS.push(G=>{
   const short=s=>s.length>34?s.slice(0,33).trimEnd()+'…':s,show=d=>{offers=offers.filter(x=>x!==d);tv.load(d.id,d.t);rest1=0;feel(...grave?[]:[['HAPPY',1,'affirm']],['PRESENTING',40]);again()};
   const send=()=>{const i=$('orq');if(i.value.trim())ask(i.value);else i.focus()};
   G.SPOT.orbit={n:'Orbit',get p(){return busy?'Let me think…':said||HI},
-    html:()=>(mine?`<p id="ormine">You asked: ${esc(mine)}</p>`:'')+`<label for="orq">Your question<input id="orq" type="text" autocomplete="off" maxlength="300" enterkeyhint="send" value="${esc(draft)}"></label><small>${mine?'Orbit is an AI and can be wrong.':'Orbit is an AI and can be wrong. Your question goes to an AI at Cloudflare and to TerraViz’s search, so leave out anything personal. Meteora doesn’t keep it.'}</small>`,
+    html:()=>(mine?`<p id="ormine">You asked: ${esc(mine)}</p>`:'')+`<label for="orq">Your question<input id="orq" type="text" autocomplete="off" maxlength="300" enterkeyhint="send" value="${esc(draft)}"></label><small>${mine?'Orbit is an AI and can be wrong.':'Orbit is an AI and can be wrong. Your question goes to TerraViz and to an AI at Cloudflare, so leave out anything personal. Meteora doesn’t keep it.'}</small>`,
     wire(){const i=$('orq'),c=$('card');i.oninput=()=>{draft=i.value;folded=0;wake()};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)send();else if(e.key==='Escape'){i.blur();G.fold(1);$('view').focus({preventScroll:true})}};i.onfocus=()=>{for(const k in G.K)G.K[k]=0;if(phone)c.classList.add('typing')};i.onblur=()=>{c.classList.remove('typing');scrollTo(0,0)};const m=$('ormine');if(m)c.querySelector('h2').after(m);if(focus&&!busy){focus=0;i.focus({preventScroll:true})}},
     a:()=>busy?[['Never mind',()=>{stop?.abort();stop=null;busy=0;said='';mine='';again()},1]]:[['Ask',send,1],...offers.map(d=>['Show '+short(d.t),()=>show(d),1]),...mine?[]:[['What am I looking at?',()=>ask('What am I looking at?'),1],['Show me hurricanes',()=>ask('Show me hurricanes'),1]],['That’s all, thanks',()=>{leave();feel(['HAPPY',3,'wave'])}]]};
   const globeCard=G.SPOT.globe,acts=globeCard.a;globeCard.a=function(){return[...acts.call(globeCard),['Ask Orbit',open,1]]};
