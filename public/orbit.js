@@ -54,7 +54,7 @@ MODS.push(G=>{
   const me=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');
   let said='',mine='',offers=[],hist=[],busy=0,stop=null,focus=0,draft='';
   const again=()=>{if(phase==='chat'&&G.cardId==='orbit')G.cardId=''};
-  const does={load:a=>tv.load(a.id,a.t),face:a=>tv.face(a.lon),north:()=>tv.pole(90),south:()=>tv.pole(-90),earth:()=>tv.earth(),spin:()=>tv.free(),still:()=>tv.hold(),play:()=>tv.play(1),pause:()=>tv.play(0)};
+  const does={load:a=>tv.load(a.id,a.t),face:a=>tv.face(a.lon,a.lat),north:()=>tv.pole(90),south:()=>tv.pole(-90),earth:()=>tv.earth(),spin:()=>tv.free(),still:()=>tv.hold(),play:()=>tv.play(1),pause:()=>tv.play(0)};
   const QUIET={spent:'I’ve answered all the questions I can for today. I’ll have more answers after midnight UTC.',off:'I can’t find the words just now.'};
   async function ask(q){
     q=q.trim().slice(0,300);if(!q||busy)return;busy=1;mine=q;draft='';rest1=0;plan=[];const last=offers[0]?.id||'';offers=[];again();const c=stop=new AbortController(),late=setTimeout(()=>c.abort(),25000);let a=null,s=0;

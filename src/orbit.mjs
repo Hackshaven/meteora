@@ -126,12 +126,13 @@ async function service(env, node, { q, past, cur, last, who }, { json, oops }) {
     if (r.status === 403 && /^(?:place_off|feature_disabled)$/.test(a?.error)) return nap('off');
     // The day's limit, or the whole account's, which the backup shares
     if (r.ok && /^(?:daily_limit|quota_exhausted)$/.test(a?.fallback)) return nap('spent', (Array.isArray(a.suggestions) ? a.suggestions : []).filter(d => ID.test(d?.id)).slice(0, 2).map(d => ({ id: d.id, t: text(d.title, 200) })));
-    const say = text(a?.answer, 1500);
+    // As long as the page may send back as part of the talk so far
+    const say = text(a?.answer, 700);
     if (!r.ok || a?.fallback || !say) { console.error('TerraViz\'s Orbit did not answer:', r.status, text(a?.error || a?.fallback, 40)); return null; }
     // A mood or an act this page doesn't know is no mood and no act, so TerraViz can add some
     const out = { say, act: 'none', mood: [...MOODS, 'yes', 'no'].includes(a.mood) ? a.mood : 'plain' }, x = a.act;
     if (x?.type === 'load' || x?.type === 'offer') { if (ID.test(x.dataset?.id)) Object.assign(out, { act: x.type, id: x.dataset.id, t: text(x.dataset.title, 200) }); }
-    else if (x?.type === 'face') { if (Math.abs(x.longitude) <= 180) Object.assign(out, { act: 'face', lon: x.longitude }); }
+    else if (x?.type === 'face') { if (Math.abs(x.longitude) <= 180) Object.assign(out, { act: 'face', lon: x.longitude, ...Math.abs(x.latitude) <= 90 && { lat: x.latitude } }); }
     else if (ACTS.includes(x?.type)) out.act = x.type;
     return json(out, 200, 0);
   } catch (e) { console.error('TerraViz\'s Orbit did not answer:', e?.name); return null; }

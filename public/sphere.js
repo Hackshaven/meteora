@@ -68,7 +68,8 @@ gl_FragColor=vec4(c,1.);
     if(tuck&&G.cardId==='globe'){G.fold(tuck===2||!now?0:1);tuck=0}}
 
   /* Which way the globe faces. It stands north up, still, with the Americas toward the kiosk, until somebody turns it */
-  const HOME=-95;let spin=0,lonTo=HOME,tilt=0;const face=lon=>{lonTo=lon;tilt=0;spin=0},pole=lat=>{lonTo=-90;tilt=lat*DEG+.32;spin=0},free=()=>{spin=1;lonTo=null;tilt=0},hold=()=>{spin=0;lonTo=null},moved=()=>spin||lonTo!==HOME||tilt!==0;ball0.rotation.set(0,-Math.PI/2-HOME*DEG,0);
+  // A place far north or south tips it, but only enough to bring the place within 35 degrees of the middle as seen from the ground, which is 18 south of level
+  const HOME=-95;let spin=0,lonTo=HOME,tilt=0;const face=(lon,lat=0)=>{lonTo=lon;tilt=clamp(0,lat-17,lat+53)*DEG;spin=0},pole=lat=>{lonTo=-90;tilt=lat*DEG+.32;spin=0},free=()=>{spin=1;lonTo=null;tilt=0},hold=()=>{spin=0;lonTo=null},moved=()=>spin||lonTo!==HOME||tilt!==0;ball0.rotation.set(0,-Math.PI/2-HOME*DEG,0);
   const sunAt=d=>{const n=(d-Date.UTC(d.getUTCFullYear(),0,0))/864e5;return[23.44*Math.sin(TAU/365.25*(n-80)),(12-(d.getUTCHours()+d.getUTCMinutes()/60))*15]};
   const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   globe.turn=dt=>{const e=1-Math.exp(-dt*2.2);ball0.rotation.x+=(tilt-ball0.rotation.x)*e;if(spin)ball0.rotation.y+=dt*.12;else if(lonTo!==null)ball0.rotation.y+=angle(ball0.rotation.y,-Math.PI/2-lonTo*DEG)*e};

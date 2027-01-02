@@ -61,7 +61,8 @@ say('the instructions stay short', prompt(all[0], Array(6).fill({ ...found[0], a
   say('sends what TerraViz asks for', JSON.stringify(sent.b) === JSON.stringify({ question: 'How deep?', dataset: B, offered: A, history: [{ question: 'a', answer: 'b' }], can: ['offer', 'load', 'face', 'north', 'south', 'earth', 'spin', 'still', 'play', 'pause'], visitor: V }));
   await put(ans(), { q: 'Hi', v: 'not a tag!' }); say('leaves out what it does not have', Object.keys(sent.b).join() === 'question,history,can');
   r = await put(ans({ act: { type: 'load', dataset: { id: A, title: 'Hurricanes' } } })); say('loads', r.act === 'load' && r.id === A && r.t === 'Hurricanes');
-  r = await put(ans({ act: { type: 'face', latitude: 36, longitude: 138 } })); say('turns to a place', r.act === 'face' && r.lon === 138);
+  r = await put(ans({ act: { type: 'face', latitude: 36, longitude: 138 } })); say('turns to a place', r.act === 'face' && r.lon === 138 && r.lat === 36);
+  r = await put(ans({ answer: '海'.repeat(900) })); say('keeps an answer short enough to send back', r.say.length === 700);
   r = await put(ans({ act: { type: 'pause' }, mood: 'yes' })); say('takes a simple act and a nod', r.act === 'pause' && r.mood === 'yes');
   r = await put(ans({ act: { type: 'dance' }, mood: 'giddy' })); say('ignores an act and a mood it does not know', r.act === 'none' && r.mood === 'plain' && r.say === 'The sea is deep.');
   for (const why of ['daily_limit', 'quota_exhausted']) { r = await put(ans({ answer: null, fallback: why, suggestions: [{ id: A, title: 'Hurricanes' }] })); say('stops for the day: ' + why, r.quiet === 'spent' && r.offers[0].t === 'Hurricanes' && !runs); }
