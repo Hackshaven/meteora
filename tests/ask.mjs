@@ -47,4 +47,5 @@ kept.get('orbit').day--; say('and starts over the next day', (await (await go({ 
 { const was = Date.now, t = Date.UTC(2030, 0, 1, 23, 59, 59); Date.now = () => t; const d = await (await park.spend(HOLD)).text(); Date.now = () => t + 5000; await park.spend(HOLD); await park.spend(28 - HOLD, +d); say('a refund from before midnight leaves the new day alone', kept.get('orbit').n === HOLD); Date.now = was; kept.clear(); }
 say('works without the AI', (await (await go({ q: 'Hi' }, {}, {})).json()).quiet === 'off');
 say('the longest question costs less than what is set aside', (Buffer.byteLength(prompt(all[0], Array(6).fill({ ...found[0], about: 'x'.repeat(900) }))) + 2400 + 500) * .024546 + 260 * .077273 < HOLD);
+say('reads the checked facts, and is told datasets are not all it knows', /1,392 people/.test(prompt(null, [])) && /not what you know/.test(prompt(null, [])));
 say('the instructions stay short', prompt(all[0], Array(6).fill({ ...found[0], about: 'x'.repeat(900) })).length < 6500);
