@@ -126,7 +126,7 @@ MODS.push(G=>{
 
   /* Sitting down */
   const free=()=>{const t=G.mates().all.filter(o=>o.pose===8);return H.seats.filter(s=>!t.some(o=>Math.hypot(o.x-s.x,o.z-s.z)<.6))},near=(x,z)=>free().sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0],yours=()=>near(P.x,P.z),best=()=>near(H.X+23,H.Z+12);
-  function sit(s=yours()){if(G.talk.on)G.talk.hear1();if(!s)return G.say('Every seat is taken. There is standing room at the back',4);P.sit=s;P.x=s.x;P.z=s.z;P.y=s.y;P.h=Math.PI/2;P.v=0;P.fly=P.air=0;{const a=H.X+33.46-s.x,b=H.Z+12-s.z;G.yaw=Math.atan2(-a,-b);G.pitch=-Math.atan2(3.7,Math.hypot(a,b)+1.5)}G.jump();G.near=null;G.card()}
+  function sit(s=yours()){if(G.talk.on||!G.hosting())G.talk.hear1();/* before a talk too, so it can be heard when it starts */if(!s)return G.say('Every seat is taken. There is standing room at the back',4);P.sit=s;P.x=s.x;P.z=s.z;P.y=s.y;P.h=Math.PI/2;P.v=0;P.fly=P.air=0;{const a=H.X+33.46-s.x,b=H.Z+12-s.z;G.yaw=Math.atan2(-a,-b);G.pitch=-Math.atan2(3.7,Math.hypot(a,b)+1.5)}G.jump();G.near=null;G.card()}
   function stand(){if(!P.sit)return;P.x=P.sit.x-.9;P.sit=null;G.near=null;G.card()}
   G.hall={sit,stand,free,at,slide,g,get over(){return over},news(n){on=n;desk.go();shown=-1},get inside(){return inside},get open(){return open},big};
 

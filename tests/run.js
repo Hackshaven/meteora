@@ -63,7 +63,9 @@ async function play(browser, base, spec) {
   // A pretend microphone, and addresses the browser can reach on this computer, for the live talk
   const talk = process.argv.some(a => /:visit11/.test(a)) ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'] : [];
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: talk.concat(process.env.GPU ? ['--use-angle=' + process.env.GPU, '--ignore-gpu-blocklist', '--no-sandbox'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox']) });
-  const done = await Promise.allSettled(process.argv.slice(2).map(s => play(browser, base, s)));
+  // There's one stage and one stand-in relay, so talks take turns
+  let turn = Promise.resolve();
+  const done = await Promise.allSettled(process.argv.slice(2).map(s => /:visit11$/.test(s) ? turn = turn.catch(() => {}).then(() => play(browser, base, s)) : play(browser, base, s)));
   await browser.close(); server?.close();
   done.forEach((r, i) => { if (r.status === 'rejected') { console.log(`[${process.argv[i + 2]}] FAILED`, r.reason.message); process.exitCode = 1; } });
 })();

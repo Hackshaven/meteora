@@ -95,7 +95,7 @@ Talks are off until these secrets are set on the Worker (`npx wrangler secret pu
 | `SFU_APP`, `SFU_SECRET` | The ID and secret of a Realtime SFU app |
 | `HALL_KEY` | A long random word of your own, in letters and numbers only. It goes in the manager page's address |
 
-`visit11` in `tests/` runs a whole talk with a pretend screen, and `relay.js` stands in for Cloudflare. The top of `visit11.js` says how to start it.
+`visit11` in `tests/` runs a whole talk with a pretend screen, and `relay.js` stands in for Cloudflare. The top of `visit11.js` says how to start it. `node tests/stage.mjs` checks the rules that are hard to reach that way.
 
 ## The weather map
 

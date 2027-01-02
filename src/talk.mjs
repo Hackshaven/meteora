@@ -142,9 +142,10 @@ export class Stage {
       if (!mine && !this.good(t)) return this.say(ws, { t: 'no', why: 'This host link has expired' });
       const tracks = Array.isArray(m.tracks) ? m.tracks.filter(x => Array.isArray(x) && /^[\w-]{1,16}$/.test(x[0]) && NAMES.includes(x[1])).slice(0, 3) : [];
       if (!tracks.length || typeof m.sdp !== 'string') return;
-      const { sessionId } = await this.sfu('POST', '/sessions/new');
+      // Only the newest publish counts. An older one the relay answers late would send people to a connection that's gone
+      const mark = a.n, { sessionId } = (a.p = mark, ws.serializeAttachment(a), await this.sfu('POST', '/sessions/new'));
       const r = await this.sfu('POST', `/sessions/${sessionId}/tracks/new`, { sessionDescription: { type: 'offer', sdp: m.sdp }, tracks: tracks.map(([mid, trackName]) => ({ location: 'local', mid, trackName })) });
-      const b = ws.deserializeAttachment(); if (b.gone) return; b.pub = { s: sessionId, tracks }; ws.serializeAttachment(b);
+      const b = ws.deserializeAttachment(); if (b.gone || b.p !== mark) return this.cut(sessionId, tracks.map(t => t[0])); b.pub = { s: sessionId, tracks }; ws.serializeAttachment(b);
       this.say(ws, { t: 'answer', n: m.n, sdp: r.sessionDescription.sdp });
     } else if (m.t === 'live') {
       // The presenter is connected, so there's something to watch. It happens again if they lose the line and come back
@@ -163,8 +164,9 @@ export class Stage {
     if (m.t === 'watch') {
       if (!l || a.busy && Date.now() - a.busy < 15_000) return;
       if (!a.s && this.all('seat').filter(([, b]) => b.s || b.busy).length >= WATCH) return this.say(ws, { t: 'no', why: 'The talk is full' });
-      if (this.used() >= MONTH) return this.say(ws, { t: 'no', why: 'Talks have used up this month\'s free allowance' });
-      this.count(a); const old = [a.s, a.mids]; a.busy = Date.now(); a.s = null; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); await this.cut(...old);
+      // Whoever is already in stays in when the presenter shares again. MOST is what ends it for them
+      if (a.in !== l.since && this.used() >= MONTH) return this.say(ws, { t: 'no', why: 'Talks have used up this month\'s free allowance' });
+      this.count(a); const old = [a.s, a.mids]; a.busy = Date.now(); a.s = null; a.in = l.since; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); await this.cut(...old);
       let s, r; try {
         ({ sessionId: s } = await this.sfu('POST', '/sessions/new'));
         // The relay forgets a track that has stopped, such as a screen that's no longer shared. The rest still counts
@@ -176,7 +178,7 @@ export class Stage {
       b.s = s; b.mids = mids; b.from = Date.now(); ws.serializeAttachment(b);
       this.say(ws, { t: 'offer', sdp: r.sessionDescription.sdp }); this.tellHost();
     } else if (m.t === 'answer') { if (a.s && typeof m.sdp === 'string') await this.sfu('PUT', `/sessions/${a.s}/renegotiate`, { sessionDescription: { type: 'answer', sdp: m.sdp } }); }
-    else if (m.t === 'leave') { this.count(a); const old = [a.s, a.mids]; a.s = null; a.hand = -1; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); this.tellHost(); await this.cut(...old); }
+    else if (m.t === 'leave') { this.count(a); const old = [a.s, a.mids]; a.s = null; a.in = 0; a.hand = -1; a.w = (a.w || 0) + 1; ws.serializeAttachment(a); this.tellHost(); await this.cut(...old); }
     else if (m.t === 'hand') { const who = Number.isInteger(m.who) && m.who >= 0 && m.who < 72 && l && a.s ? m.who : -1; if (who !== a.hand) { a.hand = who; a.up = Date.now(); ws.serializeAttachment(a); this.tellHost(); } this.say(ws, { t: 'hand', up: who >= 0 ? 1 : 0 }); }
   }
 

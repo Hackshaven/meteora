@@ -37,8 +37,12 @@ MODS.push(G=>{
       if(n!==join.n||s!==ws)return drop(p);send({t:'answer',sdp:p.localDescription.sdp});due=now()+20000}catch{drop(p);if(n===join.n)due=now()+5000}}
 
   /* Sound. A browser only lets a page make noise after a tap, so sitting down or the button on the card starts it */
-  async function play(){v.muted=!loud||hosting();try{await v.play()}catch{if(!v.muted){v.muted=true;loud=0;v.play().catch(()=>{})}}big.play().catch(()=>{})}
-  function hear1(on=1){if(on&&hosting())return G.say('This device is presenting, so the talk stays silent here',5);loud=on;if(on)try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}play()}
+  async function play(){v.muted=!loud||hosting();if(!v.muted&&news.live)try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+    // A new picture interrupts the old play(), which isn't the browser refusing to make noise
+    try{await v.play()}catch(e){if(e.name==='NotAllowedError'&&!v.muted){v.muted=true;loud=0;v.play().catch(()=>{})}}big.play().catch(()=>{})}
+  function hear1(on=1){if(on&&hosting())return G.say('This device is presenting, so the talk stays silent here',5);loud=on;play()}
+  // This device has started presenting in another tab. This one may be hidden, where tick() doesn't run
+  addEventListener('storage',e=>{if(e.key==='meteora-host'&&hosting())v.muted=true})
   addEventListener('pointerup',()=>{if(playing()&&v.paused)play()});
 
   function turn(){const w=v.videoWidth,h=v.videoHeight;if(!w||!news.live)return;const a=news.live.turn,s=a%180,k=Math.min(W/(s?h:w),T/(s?w:h));scr.scale.set(w*k,h*k,1);scr.rotation.z=-a*Math.PI/180;scr.visible=!!got}
@@ -53,7 +57,7 @@ MODS.push(G=>{
   return{tick(dt){const t=now(),on=inside();
     if(t-asked>(news.live||H.over(P.x,P.z,40)?45000:90000)&&!document.hidden&&!ws)ask();
     // A few seconds' grace, so stepping out and back doesn't drop the talk. A hidden page keeps listening
-    if(on){away=0;bell.hidden=true;open()}else if((ws||pc)&&(away+=dt)>6)leave();if(!on&&!v.muted)v.muted=true;else if(on&&loud&&v.muted&&got&&!hosting()&&!hush){hush=1;play().finally(()=>setTimeout(()=>hush=0,2000))}
+    if(on){away=0;bell.hidden=true;open()}else if((ws||pc)&&(away+=dt)>6)leave();if(!v.muted&&(!on||hosting()))v.muted=true;else if(on&&loud&&v.muted&&got&&!hosting()&&!hush){hush=1;play().finally(()=>setTimeout(()=>hush=0,2000))}
     if(ws&&news.live&&due&&t>due){due=t+20000;send({t:'watch'})}
     const b=!hall.over.hidden&&picture();if(big.hidden===b){big.hidden=!b;hall.over.classList.toggle('talk',b);if(b)big.play().catch(()=>{})}if(b)fill();scr.visible=picture();
     const k=face();if(k!==told){told=k;if(G.near&&G.near.id==='seat'&&G.cardId==='seat')G.near=null}}};
